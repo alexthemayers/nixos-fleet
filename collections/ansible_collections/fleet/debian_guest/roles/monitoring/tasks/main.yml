@@ -101,6 +101,72 @@
     dest: /etc/systemd/system/systemd_exporter.service
   notify: Restart systemd exporter
 
+# --- iperf3 throughput mesh (shared with NixOS network-testing.nix) --------
+
+# Same script and MagicDNS peer list as config/network-testing.nix. The OS
+# hostname on the builder is proxmox-dev-debian; slot identity is the
+# Tailscale name (debian_guest_tailscale_hostname → proxmox-dev).
+- name: Install iperf3 for the throughput mesh
+  ansible.builtin.apt:
+    name:
+      - iperf3
+      - python3
+    state: present
+
+- name: Ensure the node-exporter textfile directory exists for iperf metrics
+  ansible.builtin.file:
+    path: "{{ debian_guest_iperf_prom_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the iperf3 mesh coordinator script
+  ansible.builtin.copy:
+    src: "{{ debian_guest_iperf_coordinator_src }}"
+    dest: /usr/local/sbin/iperf3-speedtest-coordinator.py
+    mode: "0755"
+  notify: Restart iperf3 speedtest coordinator
+
+- name: Install the iperf3 server unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/iperf3.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=iperf3 server
+      After=network-online.target
+
+      [Service]
+      ExecStart=/usr/bin/iperf3 -s
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: Restart iperf3
+
+- name: Install the iperf3 mesh coordinator unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/iperf3-speedtest-coordinator.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Coordinated iperf3 network throughput speedtest daemon
+      After=network-online.target tailscaled.service
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      Environment=FLEET_IPERF_NODE={{ debian_guest_tailscale_hostname }}
+      Environment=FLEET_IPERF_PROM_DIR={{ debian_guest_iperf_prom_dir }}
+      ExecStart=/usr/bin/python3 -u /usr/local/sbin/iperf3-speedtest-coordinator.py
+      Restart=always
+      RestartSec=10s
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: Restart iperf3 speedtest coordinator
+
 # --- Tailscale client metrics ----------------------------------------------
 
 - name: Expose Tailscale client metrics
@@ -183,7 +249,7 @@
   ansible.builtin.systemd:
     daemon_reload: true
 
-- name: Enable the exporters and Vector
+- name: Enable the exporters, Vector, and iperf mesh
   ansible.builtin.systemd:
     name: "{{ item }}"
     enabled: true
@@ -193,6 +259,8 @@
     - systemd_exporter
     - tailscale-metrics
     - vector
+    - iperf3
+    - iperf3-speedtest-coordinator
   ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Enable Intel GPU telemetry

@@ -31,3 +31,17 @@
     state: restarted
     daemon_reload: true
   ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Restart iperf3
+  ansible.builtin.systemd:
+    name: iperf3
+    state: restarted
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Restart iperf3 speedtest coordinator
+  ansible.builtin.systemd:
+    name: iperf3-speedtest-coordinator
+    state: restarted
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

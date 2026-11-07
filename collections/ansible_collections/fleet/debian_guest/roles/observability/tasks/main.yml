@@ -11,7 +11,6 @@
       - fuse-overlayfs
       - crun
       - python3
-      - iperf3
     state: present
     update_cache: true
     cache_valid_time: 3600
@@ -202,21 +201,7 @@
        | reject('in', debian_guest_dashboards_wanted | map('regex_replace', '^', '/var/lib/grafana/dashboards/') | list)
        | list }}
 
-- name: Install iperf3
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/iperf3.service
-    mode: "0644"
-    content: |
-      [Unit]
-      Description=iperf3 server
-      After=network-online.target
-
-      [Service]
-      ExecStart=/usr/bin/iperf3 -s
-      Restart=always
-
-      [Install]
-      WantedBy=multi-user.target
+# iperf3 server + mesh coordinator: monitoring role (all debian guests).
 
 - name: Install the Alertmanager to ntfy webhook
   ansible.builtin.copy:
@@ -286,7 +271,7 @@
   changed_when: false
   when: not ansible_check_mode
 
-- name: Start iperf3, the webhook, and the stack
+- name: Start the webhook and the stack
   ansible.builtin.systemd:
     name: "{{ item }}"
     daemon_reload: true
@@ -294,7 +279,6 @@
     state: started
   loop:
     - observability-hosts
-    - iperf3
     - alertmanager-ntfy
     - ntfy
     - loki
