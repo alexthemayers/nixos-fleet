@@ -120,8 +120,11 @@ clears the record.
 
 ## 5. Mitigate (maintenance window)
 
-1. Flash the motherboard BIOS from `F6` to `>= F8` (current Arrow Lake-S
-   microcode and power-delivery fixes). `ProxmoxBIOSOutdated` tracks this.
+1. Flash the motherboard BIOS from `F6` to **F10** (floor was `>= F8`;
+   F10 is the current tip — Arrow Lake-S microcode and platform stability
+   fixes). Procedure and BIOS checklist:
+   [proxmox-bios-f10.md](proxmox-bios-f10.md).
+   `ProxmoxBIOSOutdated` tracks F6.
 2. Set the Intel Default / Baseline power profile in BIOS (disable Gigabyte
    multi-core enhancement / uncapped power limits).
 3. If memory instability persists, drop DDR5 from 5600 MT/s toward JEDEC
