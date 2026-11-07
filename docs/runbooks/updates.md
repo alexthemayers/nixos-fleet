@@ -70,8 +70,9 @@ Images are pinned by digest in the `apps` and `observability` role defaults
 newer tag, change the digest, then apply the role tag for that app:
 `make deploy-debian-guest ANSIBLE_ARGS="--tags <app>"`. Each app user keeps
 its own Podman store, so old images pile up: after a bump run
-`podman image prune -a` as that user. VM 109's 35 GiB root was 96% full on
-2026-11-04 (`NodeFilesystemAlmostOutOfSpace`), and apt needs room to unpack.
+`podman image prune -a` as that user. VM 109's root was 96% full on a 35 GiB
+disk on 2026-11-04 (`NodeFilesystemAlmostOutOfSpace`); it is now 100 GiB
+(`debian_guest_disk_gb`). Apt still needs room to unpack.
 Before raising a
 memory cap compare live RSS with the row in [memory.md](../memory.md). Grafana
 stalled at a 512 MiB `MemoryHigh` for exactly that reason.

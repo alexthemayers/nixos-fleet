@@ -16,6 +16,7 @@ debian_guest_ssh_keys:
 
 # linux-image-amd64 replaces the cloud kernel, which does not ship iavf.
 debian_guest_packages:
+  - cloud-guest-utils
   - firmware-misc-nonfree
   - linux-image-amd64
   - qemu-guest-agent
