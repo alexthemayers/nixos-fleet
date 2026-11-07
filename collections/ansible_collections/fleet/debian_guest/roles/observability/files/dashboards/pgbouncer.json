@@ -1879,7 +1879,7 @@
                         "name": "$datasource"
                       },
                       "spec": {
-                        "expr": "sum (rate(pgbouncer_databases_reserve_pool_size{database=~\"$db\"}[30m]))",
+                        "expr": "sum(pgbouncer_databases_reserve_pool{database=~\"$db\"})",
                         "format": "time_series",
                         "interval": "",
                         "intervalFactor": 1,

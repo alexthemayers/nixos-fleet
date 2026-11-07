@@ -87,7 +87,7 @@
     },
     {
       "type": "timeseries",
-      "title": "ZFS pool state",
+      "title": "Mapped series present",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -123,15 +123,42 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "zfs_pool{job=\"truenas_scale\"}",
-          "legendFormat": "{{pool}} {{state}}",
+          "expr": "count(disk_busy{job=\"truenas\"}) or vector(0)",
+          "legendFormat": "disk_busy",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(physical_memory{job=\"truenas\"}) or vector(0)",
+          "legendFormat": "physical_memory",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(clock_synced{job=\"truenas\"}) or vector(0)",
+          "legendFormat": "clock_synced",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(interface_operationstate{job=\"truenas\",interface=\"enp6s16\",state=\"up\"}) or vector(0)",
+          "legendFormat": "nic_up",
+          "refId": "D"
         }
       ]
     },
     {
       "type": "timeseries",
-      "title": "Disk utilization 15m avg",
+      "title": "Disk busy 15m avg (ms of ~1000)",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -167,7 +194,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "avg_over_time(disk_utilization{job=\"truenas_scale\"}[15m])",
+          "expr": "avg_over_time(disk_busy{job=\"truenas\"}[15m])",
           "legendFormat": "{{disk}}",
           "refId": "A"
         }
@@ -175,7 +202,7 @@
     },
     {
       "type": "timeseries",
-      "title": "CPU iowait",
+      "title": "Memory pressure % (excl. ARC)",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -192,7 +219,9 @@
             "drawStyle": "line",
             "lineWidth": 1,
             "fillOpacity": 10
-          }
+          },
+          "unit": "percent",
+          "max": 100
         },
         "overrides": []
       },
@@ -211,8 +240,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "cpu_total{job=\"truenas_scale\",kind=\"iowait\"}",
-          "legendFormat": "iowait",
+          "expr": "(1 - (physical_memory{job=\"truenas\",kind=\"available\"} + ignoring(kind,type,subtype) truenas_arcstats{job=\"truenas\",type=\"size\"}) / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100",
+          "legendFormat": "used",
           "refId": "A"
         }
       ]
@@ -255,7 +284,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "interface_operationstate{job=\"truenas_scale\",interface=\"enp6s16\",state=\"up\"}",
+          "expr": "interface_operationstate{job=\"truenas\",interface=\"enp6s16\",state=\"up\"}",
           "legendFormat": "enp6s16",
           "refId": "A"
         }
@@ -299,7 +328,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "clock_synced{job=\"truenas_scale\"}",
+          "expr": "clock_synced{job=\"truenas\"}",
           "legendFormat": "synced",
           "refId": "A"
         }

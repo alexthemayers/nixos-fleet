@@ -9,6 +9,9 @@ debian_guest_systemd_exporter_sha256: 2d995ca20249aeeac8f507173176ce5d162f17470a
 debian_guest_node_exporter_args:
   - "--web.listen-address={{ debian_guest_exporter_ip }}:9100"
   - --no-collector.thermal_zone
+  # Per-export NFS WRITE/COMMIT/LOOKUP latency (fleet-nfs + nfs alerts).
+  # Off by default in node_exporter 1.9+/1.12. ~700 series per mount.
+  - --collector.mountstats
   - --collector.textfile.directory=/var/lib/prometheus/node-exporter
 # Shared with NixOS config/network-testing.nix (MagicDNS peer list in the
 # script). playbook_dir → repo root is five levels up, same as vector.

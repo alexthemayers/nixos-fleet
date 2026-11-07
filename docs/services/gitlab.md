@@ -82,6 +82,17 @@ GitLab is integrated with the central PostgreSQL database instance:
       archives to `backup-relay@proxmox-dev:/var/backup-relay/gitlab_backups/`
       using `rsync` over SSH.
 
+## Metrics
+
+Prometheus scrapes two targets on `proxmox-gitlab-debian` (tailnet only):
+
+- **`gitlab`**: Rails `/-/metrics` on `:8080`
+- **`gitlab-sidekiq`**: Sidekiq SLIs (`gitlab_sli_sidekiq_*`) on `:8082`
+  bound to the guest tailnet IP (`debian_guest_exporter_ip`), same pattern
+  as node_exporter. Omnibus does not enforce `monitoring_whitelist` on this
+  exporter. A Sidekiq restart before `tailscale0` has an address fails to
+  bind the same way node_exporter does.
+
 ## Alerting
 
 Rules live in the `gitlab` group in
@@ -92,6 +103,6 @@ in the `backups` group. Dashboard: `fleet-gitlab` (backups:
 | Alert | Catches |
 |---|---|
 | `GitLabRailsErrorRate` | Rails SLI errors above 5% |
-| `GitLabSidekiqErrorRate` | Sidekiq execution errors above 5% |
+| `GitLabSidekiqErrorRate` | Sidekiq execution errors above 5% (`gitlab-sidekiq` job) |
 | `GitLabPumaQueueHigh` | Puma queued connections above 5 |
 | `GitLabHttp5xxRate` | `http_requests_total{status="5xx"}` above 5% |

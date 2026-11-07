@@ -75,7 +75,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_requests_total{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range]))",
+                        "expr": "sum(increase(caddy_http_requests_total{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range]))",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
                         "instant": false,
@@ -159,7 +159,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.99, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval])) by (le))",
+                        "expr": "histogram_quantile(0.99, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval])) by (le))",
                         "instant": false,
                         "legendFormat": "0.99",
                         "range": true
@@ -181,7 +181,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.95, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval])) by (le))",
+                        "expr": "histogram_quantile(0.95, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval])) by (le))",
                         "instant": false,
                         "legendFormat": "0.95",
                         "range": true
@@ -203,7 +203,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.90, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval])) by (le))",
+                        "expr": "histogram_quantile(0.90, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval])) by (le))",
                         "instant": false,
                         "legendFormat": "0.90",
                         "range": true
@@ -225,7 +225,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.75, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval])) by (le))",
+                        "expr": "histogram_quantile(0.75, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval])) by (le))",
                         "instant": false,
                         "legendFormat": "0.75",
                         "range": true
@@ -247,7 +247,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval])) by (le))",
+                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval])) by (le))",
                         "instant": false,
                         "legendFormat": "0.5",
                         "range": true
@@ -362,7 +362,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__rate_interval])) by (le)",
+                        "expr": "sum(increase(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__rate_interval])) by (le)",
                         "format": "heatmap",
                         "instant": false,
                         "interval": "$interval",
@@ -473,7 +473,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum(increase(caddy_http_request_size_bytes_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__rate_interval])) by (le)",
+                        "expr": "sum(increase(caddy_http_request_size_bytes_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__rate_interval])) by (le)",
                         "format": "heatmap",
                         "instant": false,
                         "interval": "$interval",
@@ -583,7 +583,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "rate(caddy_http_request_errors_total{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval])",
+                        "expr": "rate(caddy_http_request_errors_total{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval])",
                         "instant": false,
                         "legendFormat": "errors",
                         "range": true
@@ -697,7 +697,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range])) by (code)",
+                        "expr": "sum(increase(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range])) by (code)",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -845,7 +845,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range])) by (method)",
+                        "expr": "sum(increase(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range])) by (method)",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -932,7 +932,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_response_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__rate_interval])) by (le)",
+                        "expr": "sum(increase(caddy_http_response_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__rate_interval])) by (le)",
                         "format": "heatmap",
                         "instant": false,
                         "interval": "$interval",
@@ -1043,7 +1043,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum(increase(caddy_http_response_size_bytes_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__rate_interval])) by (le)",
+                        "expr": "sum(increase(caddy_http_response_size_bytes_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__rate_interval])) by (le)",
                         "format": "heatmap",
                         "instant": false,
                         "interval": "$interval",
@@ -1153,7 +1153,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(caddy_http_requests_total{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range]))",
+                        "expr": "sum(rate(caddy_http_requests_total{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range]))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -1234,7 +1234,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_response_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range])) by (le))",
+                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_response_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range])) by (le))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -1316,7 +1316,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_response_size_bytes_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range])) by (le))",
+                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_response_size_bytes_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range])) by (le))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -1398,7 +1398,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_request_size_bytes_sum{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range]))",
+                        "expr": "sum(increase(caddy_http_request_size_bytes_sum{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range]))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -1480,7 +1480,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_response_size_bytes_sum{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range]))",
+                        "expr": "sum(increase(caddy_http_response_size_bytes_sum{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range]))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -1563,7 +1563,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\", code=~\"4..\",host=~\"$host\"}[$__range])) / sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\"}[$__range]))",
+                        "expr": "sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\", code=~\"4..\",exported_host=~\"$vhost\"}[$__range])) / sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range]))",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
                         "instant": false,
@@ -1650,7 +1650,7 @@
                       "spec": {
                         "disableTextWrap": false,
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\", code=~\"5..\",host=~\"$host\"}[$__range])) / sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\"}[$__range]))",
+                        "expr": "sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\", code=~\"5..\",exported_host=~\"$vhost\"}[$__range])) / sum(increase(caddy_http_response_duration_seconds_count{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range]))",
                         "fullMetaSearch": false,
                         "includeNullMetadata": true,
                         "instant": false,
@@ -1736,7 +1736,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval])) by (method)",
+                        "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval])) by (method)",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -1908,7 +1908,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(caddy_http_request_size_bytes_sum{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval]))",
+                        "expr": "sum(rate(caddy_http_request_size_bytes_sum{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval]))",
                         "instant": false,
                         "legendFormat": "request",
                         "range": true
@@ -1930,7 +1930,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "-sum(rate(caddy_http_response_size_bytes_sum{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$interval]))",
+                        "expr": "-sum(rate(caddy_http_response_size_bytes_sum{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$interval]))",
                         "instant": false,
                         "legendFormat": "response",
                         "range": true
@@ -2221,7 +2221,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range])) by (le))",
+                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_request_duration_seconds_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range])) by (le))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -2346,7 +2346,7 @@
                   "group": "joinByField",
                   "spec": {
                     "options": {
-                      "byField": "host",
+                      "byField": "exported_host",
                       "mode": "outer"
                     }
                   }
@@ -2588,7 +2588,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_request_size_bytes_bucket{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range])) by (le))",
+                        "expr": "histogram_quantile(0.5, sum(rate(caddy_http_request_size_bytes_bucket{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range])) by (le))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -2670,7 +2670,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(caddy_http_request_errors_total{job=\"$job\",instance=\"$instance\",host=~\"$host\"}[$__range]))",
+                        "expr": "sum(increase(caddy_http_request_errors_total{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"}[$__range]))",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -2753,7 +2753,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(caddy_http_requests_in_flight{job=\"$job\",instance=\"$instance\",host=~\"$host\"})",
+                        "expr": "sum(caddy_http_requests_in_flight{job=\"$job\",instance=\"$instance\",exported_host=~\"$vhost\"})",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -2834,7 +2834,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\", code=~\"4..|5..\",host=~\"$host\"}[$interval])) by (code)",
+                        "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"$job\",instance=\"$instance\", code=~\"4..|5..\",exported_host=~\"$vhost\"}[$interval])) by (code)",
                         "instant": false,
                         "legendFormat": "__auto",
                         "range": true
@@ -3498,7 +3498,7 @@
       {
         "kind": "QueryVariable",
         "spec": {
-          "name": "host",
+          "name": "vhost",
           "current": {
             "text": "",
             "value": ""
@@ -3513,13 +3513,13 @@
             "version": "v0",
             "spec": {
               "qryType": 1,
-              "query": "label_values(host)",
+              "query": "label_values(caddy_http_requests_total, exported_host)",
               "refId": "PrometheusVariableQueryEditor-VariableQuery"
             }
           },
           "regex": "",
           "sort": "alphabeticalAsc",
-          "definition": "label_values(host)",
+          "definition": "label_values(caddy_http_requests_total, exported_host)",
           "options": [],
           "multi": false,
           "includeAll": true,

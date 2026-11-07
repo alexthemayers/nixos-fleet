@@ -241,7 +241,7 @@
     {
       "type": "timeseries",
       "title": "Major timeouts by export",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 36 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 },
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "fieldConfig": {
         "defaults": {
@@ -260,6 +260,37 @@
           "expr": "sum by (host, export) (increase(node_mountstats_nfs_operations_major_timeouts_total[15m]))",
           "legendFormat": "{{host}} {{export}}",
           "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Mountstats coverage (RPC hosts vs mountstats hosts)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 },
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "expr": "sum by (host) (rate(node_nfs_rpcs_total[15m])) > bool 1",
+          "legendFormat": "rpc {{host}}",
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "expr": "count by (host) (node_mountstats_nfs_age_seconds_total) or vector(0)",
+          "legendFormat": "mountstats {{host}}",
+          "refId": "B"
         }
       ]
     }

@@ -167,7 +167,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (instance) (rate(ntfy_http_requests_total{http_code=~\"5..\"}[5m])) / clamp_min(sum by (instance) (rate(ntfy_http_requests_total[5m])), 0.01) * 100",
+          "expr": "sum by (instance) (rate(ntfy_http_requests_total{http_code=~\"5..\"}[5m])) / clamp_min(sum by (instance) (rate(ntfy_http_requests_total[5m])), 0.01) * 100 or vector(0)",
           "legendFormat": "{{instance}}",
           "refId": "A"
         }

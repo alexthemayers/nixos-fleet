@@ -3078,10 +3078,10 @@
                         "name": "PBFA97CFB590B2093"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_backend_total{instance=\"$instance\"}[5m])",
+                        "expr": "irate(pg_stat_bgwriter_buffers_alloc_total{instance=\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
-                        "legendFormat": "buffers_backend"
+                        "legendFormat": "buffers_alloc"
                       }
                     },
                     "refId": "A",
@@ -3099,55 +3099,13 @@
                         "name": "PBFA97CFB590B2093"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_alloc_total{instance=\"$instance\"}[5m])",
-                        "format": "time_series",
-                        "intervalFactor": 1,
-                        "legendFormat": "buffers_alloc"
-                      }
-                    },
-                    "refId": "B",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "PBFA97CFB590B2093"
-                      },
-                      "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_backend_fsync_total{instance=\"$instance\"}[5m])",
-                        "format": "time_series",
-                        "intervalFactor": 1,
-                        "legendFormat": "backend_fsync"
-                      }
-                    },
-                    "refId": "C",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "PBFA97CFB590B2093"
-                      },
-                      "spec": {
-                        "expr": "irate(pg_stat_bgwriter_buffers_checkpoint_total{instance=\"$instance\"}[5m])",
+                        "expr": "irate(pg_stat_checkpointer_buffers_written_total{instance=\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "buffers_checkpoint"
                       }
                     },
-                    "refId": "D",
+                    "refId": "B",
                     "hidden": false
                   }
                 },
@@ -3632,7 +3590,7 @@
                         "name": "PBFA97CFB590B2093"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_checkpoint_write_time_total{instance=\"$instance\"}[5m])",
+                        "expr": "irate(pg_stat_checkpointer_write_time_total{instance=\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "write_time - Total amount of time that has been spent in the portion of checkpoint processing where files are written to disk."
@@ -3653,7 +3611,7 @@
                         "name": "PBFA97CFB590B2093"
                       },
                       "spec": {
-                        "expr": "irate(pg_stat_bgwriter_checkpoint_sync_time_total{instance=\"$instance\"}[5m])",
+                        "expr": "irate(pg_stat_checkpointer_sync_time_total{instance=\"$instance\"}[5m])",
                         "format": "time_series",
                         "intervalFactor": 1,
                         "legendFormat": "sync_time - Total amount of time that has been spent in the portion of checkpoint processing where files are synchronized to disk."

@@ -148,6 +148,10 @@ Proxmox hypervisor) and forwards to Loki on `proxmox-observability:3100`.
      ```nix
      extraFlags = [ "--collector.textfile.directory=/var/lib/prometheus-node-exporter" ];
      ```
+    * NFS clients also enable `--collector.mountstats` (NixOS
+      `config/observability.nix`, Debian guest defaults, Proxmox hypervisor
+      ARGS) for per-export `node_mountstats_*`
+      ([how-to-configure-nfs-mounts.md](how-to-configure-nfs-mounts.md)).
     * `openFirewall = false`. The node exporter option emits a firewall
       rule with no interface match, which published port `9100` on the
       public NIC of the cloud VMs. `tailscale0` is already a trusted
