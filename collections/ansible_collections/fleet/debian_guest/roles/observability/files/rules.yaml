@@ -735,9 +735,9 @@ groups:
           severity: "warning"
       - alert: "ProxmoxBIOSOutdated"
         annotations:
-          description: "The hypervisor is on BIOS F6, which carries early Arrow Lake-S microcode linked to transient VRM/SoC instability. Flash to >= F8 and set the Intel Default power profile: docs/runbooks/proxmox-hardware-crash.md."
-          summary: "Proxmox BIOS is on the known-unstable F6"
-        expr: "node_dmi_info{host=\"proxmox\",bios_version=\"F6\"} == 1"
+          description: "The hypervisor BIOS is {{ $labels.bios_version }} (floor is F10 with Arrow Lake-S microcode 0x121). Flash to F10 and set the Intel Default/Baseline power profile: docs/runbooks/proxmox-bios-f10.md."
+          summary: "Proxmox BIOS is older than the F10 floor"
+        expr: "node_dmi_info{host=\"proxmox\",bios_version!=\"F10\"} == 1"
         for: "10m"
         labels:
           severity: "warning"

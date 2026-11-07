@@ -10,13 +10,13 @@ Guest RAM sums: [memory.md](../memory.md). Crash triage:
 
 ## Hardware
 
-Inspected 2026-09-07. Confirm live values on the host before sizing a
+Inspected 2026-11-07. Confirm live values on the host before sizing a
 guest; `ProxmoxMemoryPressureHigh` and `ProxmoxCPUThrottlingActive` are
 the current signals.
 
 | Property | Value |
 |----------|-------|
-| Board / BIOS | Gigabyte `B860I AORUS PRO ICE` (Mini-ITX), AMI `F6`, 2025-03-11 |
+| Board / BIOS | Gigabyte `B860I AORUS PRO ICE` (Mini-ITX), AMI `F10`, 2026-06-11 (microcode `0x121`). Flash/settings: [proxmox-bios-f10.md](../runbooks/proxmox-bios-f10.md) |
 | CPU | Intel Core Ultra 5 225 — 6 P-cores (`cpu0-5`) + 4 E-cores (`cpu6-9`), no SMT |
 | RAM | 94 GiB physical. Guest commit is the sum in [memory.md](../memory.md). |
 | PVE | Debian/Proxmox VE; kernel from the hypervisor playbook |
