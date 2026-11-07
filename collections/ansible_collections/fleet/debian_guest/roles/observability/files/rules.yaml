@@ -1049,6 +1049,8 @@ groups:
           or
           label_replace(absent(physical_memory{job="truenas",kind="total"}), "series", "physical_memory_total", "", "")
           or
+          label_replace(absent(truenas_arcstats{job="truenas",type="size"}), "series", "truenas_arcstats_size", "", "")
+          or
           label_replace(absent(interface_operationstate{job="truenas",interface="enp6s16",state="up"}), "series", "interface_operationstate_enp6s16", "", "")
           or
           label_replace(absent(clock_synced{job="truenas"}), "series", "clock_synced", "", "")
@@ -1057,9 +1059,10 @@ groups:
           severity: "warning"
       - alert: "TrueNASMemoryLow"
         annotations:
-          description: "(1 - available/total) is {{ $value | printf \"%.0f\" }}% on {{ $labels.instance }} from truenas_meminfo."
-          summary: "TrueNAS free RAM is below 10%"
-        expr: "(1 - physical_memory{job=\"truenas\",kind=\"available\"} / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100 > 90\n"
+          description: "Non-reclaimable use (total - available - ARC size) is {{ $value | printf \"%.0f\" }}% on {{ $labels.instance }}. ARC is reclaimable cache and is not counted as pressure."
+          summary: "TrueNAS non-ARC memory pressure above 90%"
+        # available excludes ZFS ARC; ARC fills free RAM on purpose. Count ARC as reclaimable.
+        expr: "(1 - (physical_memory{job=\"truenas\",kind=\"available\"} + ignoring(kind,type,subtype) truenas_arcstats{job=\"truenas\",type=\"size\"}) / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100 > 90\n"
         for: "15m"
         labels:
           severity: "warning"

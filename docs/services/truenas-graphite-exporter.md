@@ -58,7 +58,7 @@ Dashboard: `fleet-truenas`.
 | `TrueNASMetricsStale` | Graphite push stopped (`graphite_last_processed_timestamp_seconds`) |
 | `TrueNASExporterDown` | scrape of `:9108` failed |
 | `TrueNASMappedSeriesMissing` | partial loss: expected mapped series absent while Graphite still flows |
-| `TrueNASMemoryLow` | `(1 - available/total)` above 90% from `physical_memory` |
+| `TrueNASMemoryLow` | non-reclaimable use `(total - available - ARC size) / total` above 90% (`available` excludes ARC on purpose) |
 | `TrueNASDiskSaturated` | `avg_over_time(disk_busy[15m])` above 900 ms busy / s |
 | `TrueNASPrimaryNicDown` | `enp6s16` operstate is not up |
 | `TrueNASClockUnsynced` | `clock_synced=0` |

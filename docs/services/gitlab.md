@@ -90,7 +90,8 @@ Prometheus scrapes two targets on `proxmox-gitlab-debian` (tailnet only):
 - **`gitlab-sidekiq`**: Sidekiq SLIs (`gitlab_sli_sidekiq_*`) on `:8082`
   bound to the guest tailnet IP (`debian_guest_exporter_ip`), same pattern
   as node_exporter. Omnibus does not enforce `monitoring_whitelist` on this
-  exporter.
+  exporter. A Sidekiq restart before `tailscale0` has an address fails to
+  bind the same way node_exporter does.
 
 ## Alerting
 

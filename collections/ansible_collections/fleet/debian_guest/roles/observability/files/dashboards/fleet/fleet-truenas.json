@@ -202,7 +202,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Memory used % (meminfo)",
+      "title": "Memory pressure % (excl. ARC)",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -240,7 +240,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(1 - physical_memory{job=\"truenas\",kind=\"available\"} / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100",
+          "expr": "(1 - (physical_memory{job=\"truenas\",kind=\"available\"} + ignoring(kind,type,subtype) truenas_arcstats{job=\"truenas\",type=\"size\"}) / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100",
           "legendFormat": "used",
           "refId": "A"
         }
