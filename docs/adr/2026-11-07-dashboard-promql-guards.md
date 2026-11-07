@@ -43,10 +43,12 @@ from Prometheus without a Grafana login.
   (graphite_exporter exits 1 on load), remote-write PromQL cannot linger
   without `remote_write`, and `node_mountstats_*` requires
   `--collector.mountstats` in the node_exporter ARGS that NFS clients use
-* Good, because `make check-live-promql` audits metric names from every
-  dashboard and rule `expr` against live `__name__` values
+* Good, because `make check-live-promql` audits metric **names** and
+  literal `metric{label=...}` selectors (no `$` variables) against live
+  series, so a wrong `kind=` cannot hide behind a present `__name__`
 * Bad, because the live job stays scheduled / manual and `allow_failure`
-  (tailnet and TSDB flakiness); it does not block merge
+  (tailnet and TSDB flakiness); it does not block merge. Template-variable
+  panels are still name-only until expanded
 
 ## Validation
 

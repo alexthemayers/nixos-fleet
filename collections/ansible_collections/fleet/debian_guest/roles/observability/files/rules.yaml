@@ -1039,9 +1039,19 @@ groups:
       # old charts). Do not leave vacuous pool/iowait alerts.
       - alert: "TrueNASMappedSeriesMissing"
         annotations:
-          description: "Graphite is flowing (TrueNASMetricsStale is quiet) but a mapped series expected from truenas-scale is absent. Netdata chart paths may have drifted again; capture :9109 and update graphite-mapping.yml."
-          summary: "TrueNAS mapped series {{ $labels.__name__ }} is missing"
-        expr: "absent(disk_busy{job=\"truenas\"})\nor\nabsent(physical_memory{job=\"truenas\",kind=\"available\"})\nor\nabsent(physical_memory{job=\"truenas\",kind=\"total\"})\nor\nabsent(interface_operationstate{job=\"truenas\",interface=\"enp6s16\",state=\"up\"})\nor\nabsent(clock_synced{job=\"truenas\"})\n"
+          description: "Graphite is flowing (TrueNASMetricsStale is quiet) but a mapped series expected from truenas-scale is absent ({{ $labels.series }}). Netdata chart paths may have drifted again; capture :9109 and update graphite-mapping.yml."
+          summary: "TrueNAS mapped series {{ $labels.series }} is missing"
+        # absent() drops __name__; label_replace stamps a stable series name.
+        expr: |
+          label_replace(absent(disk_busy{job="truenas"}), "series", "disk_busy", "", "")
+          or
+          label_replace(absent(physical_memory{job="truenas",kind="available"}), "series", "physical_memory_available", "", "")
+          or
+          label_replace(absent(physical_memory{job="truenas",kind="total"}), "series", "physical_memory_total", "", "")
+          or
+          label_replace(absent(interface_operationstate{job="truenas",interface="enp6s16",state="up"}), "series", "interface_operationstate_enp6s16", "", "")
+          or
+          label_replace(absent(clock_synced{job="truenas"}), "series", "clock_synced", "", "")
         for: "30m"
         labels:
           severity: "warning"
@@ -1049,7 +1059,7 @@ groups:
         annotations:
           description: "(1 - available/total) is {{ $value | printf \"%.0f\" }}% on {{ $labels.instance }} from truenas_meminfo."
           summary: "TrueNAS free RAM is below 10%"
-        expr: "(1 - physical_memory{job=\"truenas\",kind=\"available\"} / physical_memory{job=\"truenas\",kind=\"total\"}) * 100 > 90\n"
+        expr: "(1 - physical_memory{job=\"truenas\",kind=\"available\"} / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100 > 90\n"
         for: "15m"
         labels:
           severity: "warning"

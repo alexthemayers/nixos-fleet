@@ -58,8 +58,8 @@ Scrape tasks live in `prometheus.yml` with a default interval of `30s`:
   `debian_guest_node_exporter_args`, Proxmox hypervisor via ansible
   `packages` ARGS) so `node_mountstats_*` is per export. Alerts: `nfs`
   group ([how-to-configure-nfs-mounts.md](../how-to-configure-nfs-mounts.md)).
-  Dashboard: `fleet-nfs`. Rough series cost: ~8k for ~12 mounts; Prometheus
-  still has headroom under the 2.5G `MemoryMax` ([memory.md](../memory.md)).
+  Dashboard: `fleet-nfs`. After enable, head series ≈ 92k under the 2.5G
+  `MemoryMax` ([memory.md](../memory.md)).
 - **`tailscale exporter`** / **`tailscale-client-metrics`**: DERP vs direct
   ([tailscale.md](tailscale.md#alerting-derp-vs-direct)).
 - **`smokeping-probers`**: ICMP latency from the smokeping exporter.

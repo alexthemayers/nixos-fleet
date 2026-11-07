@@ -59,11 +59,11 @@ puma['min_threads'] = 1
 puma['max_threads'] = 4
 sidekiq['max_concurrency'] = 10
 # Sidekiq metrics for GitLabSidekiqErrorRate / fleet-gitlab. Default is
-# localhost:8082; bind on all interfaces so Prometheus can scrape over the
-# tailnet. nftables accepts only tailscale0 inbound; monitoring_whitelist
-# already includes 100.64.0.0/10.
+# localhost:8082. Bind the guest's tailnet IP only (same pattern as
+# node_exporter); Omnibus does not enforce monitoring_whitelist on this
+# exporter. monitoring role sets debian_guest_exporter_ip before gitlab.
 sidekiq['metrics_enabled'] = true
-sidekiq['listen_address'] = '0.0.0.0'
+sidekiq['listen_address'] = '{{ debian_guest_exporter_ip }}'
 sidekiq['listen_port'] = 8082
 gitlab_rails['env'] = {
   'RUBY_GC_MALLOC_LIMIT' => '67108864',

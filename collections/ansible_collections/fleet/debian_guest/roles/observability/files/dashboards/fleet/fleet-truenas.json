@@ -240,7 +240,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(1 - physical_memory{job=\"truenas\",kind=\"available\"} / physical_memory{job=\"truenas\",kind=\"total\"}) * 100",
+          "expr": "(1 - physical_memory{job=\"truenas\",kind=\"available\"} / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100",
           "legendFormat": "used",
           "refId": "A"
         }

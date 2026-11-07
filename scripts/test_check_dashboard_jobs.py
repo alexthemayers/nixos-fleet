@@ -159,6 +159,7 @@ class RemoteWriteAndMountstatsTests(unittest.TestCase):
 
     def test_mountstats_enabled_in_text(self) -> None:
         self.assertTrue(mod.mountstats_enabled_in_text("--collector.mountstats"))
+        self.assertTrue(mod.mountstats_enabled_in_text('enabledCollectors = [ "mountstats" ];'))
         self.assertFalse(mod.mountstats_enabled_in_text("--collector.textfile"))
 
 

@@ -47,6 +47,7 @@ DEBIAN_NODE_ARGS = (
     / "collections/ansible_collections/fleet/debian_guest/roles/monitoring/defaults/main.yml"
 )
 PROXMOX_NODE_ARGS = ROOT / "ansible/roles/packages/tasks/main.yml"
+NIXOS_NODE_ARGS = ROOT / "config/observability.nix"
 
 # Word-ish boundary so exported_host= and similar do not match host=.
 JOB_RE = re.compile(r'(?<![A-Za-z0-9_])job\s*(=|=~)\s*"([^"]+)"')
@@ -182,7 +183,14 @@ def metric_job_pairs(expr: str) -> list[tuple[str, str, str]]:
 
 
 def mountstats_enabled_in_text(text: str) -> bool:
-    return "--collector.mountstats" in text or "collector.mountstats" in text
+    # Debian/Proxmox ARGS use --collector.mountstats; NixOS enabledCollectors
+    # lists the bare name "mountstats".
+    return (
+        "--collector.mountstats" in text
+        or "collector.mountstats" in text
+        or '"mountstats"' in text
+        or "'mountstats'" in text
+    )
 
 
 def collect_exprs() -> list[tuple[str, str]]:
@@ -300,14 +308,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if mountstats_hits:
         missing_args: list[str] = []
-        if DEBIAN_NODE_ARGS.is_file() and not mountstats_enabled_in_text(
-            DEBIAN_NODE_ARGS.read_text()
-        ):
-            missing_args.append(str(DEBIAN_NODE_ARGS.relative_to(ROOT)))
-        if PROXMOX_NODE_ARGS.is_file() and not mountstats_enabled_in_text(
-            PROXMOX_NODE_ARGS.read_text()
-        ):
-            missing_args.append(str(PROXMOX_NODE_ARGS.relative_to(ROOT)))
+        for path in (DEBIAN_NODE_ARGS, PROXMOX_NODE_ARGS, NIXOS_NODE_ARGS):
+            if path.is_file() and not mountstats_enabled_in_text(path.read_text()):
+                missing_args.append(str(path.relative_to(ROOT)))
         if missing_args:
             failed = True
             where = ", ".join(sorted(mountstats_hits))

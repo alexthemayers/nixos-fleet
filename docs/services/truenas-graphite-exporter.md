@@ -35,7 +35,9 @@ Some older Netdata charts (`zfspool`, `disk_util`, system iowait) no longer
 appear in the Graphite stream. Do not leave vacuous alerts for them; capture
 `:9109` before remapping. `disk_space` charts are OS mounts (`_root`,
 `_var_log`), not `/mnt/ssd` or `/mnt/hdd`, so pool **capacity** is not in
-this feed.
+this feed. Pool **health** (`zpool status`) has no Graphite replacement yet —
+[#18](https://gitlab.alexmayers.co.za/nix/nixos-fleet/-/work_items/18)
+(do not resurrect the vacuous `TrueNASZfsPool*` alerts).
 
 ## Prometheus Scraper Integration
 
