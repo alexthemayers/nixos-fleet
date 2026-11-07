@@ -7,12 +7,22 @@ frameworks deployed across the `nixos-fleet` infrastructure.
 
 ## 📡 Distributed Bandwidth Monitoring (`iperf3-speedtest-coordinator`)
 
-* **Implementation:** [config/network-testing.nix](../config/network-testing.nix)
-* **Integration:** [config/observability.nix](../config/observability.nix) sets
-  `fleet.networkTesting.enable = true` on every fleet host
+* **Script:** [scripts/iperf3-speedtest-coordinator.py](../scripts/iperf3-speedtest-coordinator.py)
+  (shared peer list and scheduler).
+* **NixOS:** [config/network-testing.nix](../config/network-testing.nix);
+  [config/observability.nix](../config/observability.nix) sets
+  `fleet.networkTesting.enable = true`
   ([ADR](adr/2026-09-06-iperf3-mesh-on.md)).
+* **Debian Proxmox guests:** monitoring role installs `iperf3 -s` and the
+  same coordinator
+  ([ADR](adr/2026-11-07-iperf-mesh-debian-guests.md)).
 
-WAN/cross-site pairs stay capped at 120 Mbps. Set `fleet.networkTesting.enable = false` on a host
+**Peers (MagicDNS):** `proxmox-dev`, `proxmox-applications-debian`,
+`proxmox-gitlab-debian`, `proxmox-observability-debian`, `xcloud-caddy`,
+`xcloud-postgres`. Slot identity uses `FLEET_IPERF_NODE` (needed on the
+builder, whose OS hostname is `proxmox-dev-debian`).
+
+WAN/cross-site pairs stay capped at 120 Mbps. Set `fleet.networkTesting.enable = false` on a NixOS host
 only while investigating load on that box.
 
 ### System Architecture

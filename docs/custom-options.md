@@ -146,9 +146,13 @@ adding the name to `nixosHosts` **and** a `nodes` entry.
 ## iperf3 mesh (`fleet.networkTesting`)
 
 * **Implementation:** [config/network-testing.nix](../config/network-testing.nix)
+* **Script:** [scripts/iperf3-speedtest-coordinator.py](../scripts/iperf3-speedtest-coordinator.py)
 
-`enable` turns on the coordinated iperf3 daemon. `config/observability.nix` sets
-it on every fleet host ([monitoring.md](monitoring.md)). Dashboard: `fleet-iperf3`.
+`enable` turns on the coordinated iperf3 daemon on NixOS.
+`config/observability.nix` sets it on every NixOS fleet host; Debian
+Proxmox guests get the same script from the monitoring role
+([monitoring.md](monitoring.md),
+[ADR](adr/2026-11-07-iperf-mesh-debian-guests.md)). Dashboard: `fleet-iperf3`.
 
 ---
 

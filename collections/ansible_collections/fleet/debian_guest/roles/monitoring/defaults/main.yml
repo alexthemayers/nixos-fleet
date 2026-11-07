@@ -10,6 +10,10 @@ debian_guest_node_exporter_args:
   - "--web.listen-address={{ debian_guest_exporter_ip }}:9100"
   - --no-collector.thermal_zone
   - --collector.textfile.directory=/var/lib/prometheus/node-exporter
+# Shared with NixOS config/network-testing.nix (MagicDNS peer list in the
+# script). playbook_dir → repo root is five levels up, same as vector.
+debian_guest_iperf_coordinator_src: "{{ playbook_dir }}/../../../../../scripts/iperf3-speedtest-coordinator.py"
+debian_guest_iperf_prom_dir: /var/lib/prometheus/node-exporter
 # Fleet default (docs/memory.md). Cap Vector so a backed-up Loki cannot push
 # the guest into OOM; the disk buffer absorbs the outage instead of the heap.
 debian_guest_vector_memory_high: 192M
