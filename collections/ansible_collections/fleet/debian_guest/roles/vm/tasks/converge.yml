@@ -77,6 +77,9 @@
   check_mode: false
   changed_when: debian_guest_vm_after.stdout != debian_guest_vm_before.stdout
 
+- name: Grow the root disk to debian_guest_disk_gb
+  ansible.builtin.import_tasks: resize.yml
+
 - name: Read the VM state
   ansible.builtin.command:
     argv: [qm, status, "{{ debian_guest_vmid }}"]

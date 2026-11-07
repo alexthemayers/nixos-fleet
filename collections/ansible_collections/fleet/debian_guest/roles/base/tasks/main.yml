@@ -44,6 +44,30 @@
 - name: Apply repository changes before package installs
   ansible.builtin.meta: flush_handlers
 
+# After qm resize (vm role), fill the root partition and ext4 before apt so a
+# full filesystem can unpack packages. growpart ships on the cloud image;
+# debian_guest_packages also keeps cloud-guest-utils installed.
+- name: Require growpart for root disk expand
+  ansible.builtin.command:
+    argv: [growpart, --help]
+  register: debian_guest_growpart_help
+  changed_when: false
+  failed_when: debian_guest_growpart_help.rc != 0
+  check_mode: false
+
+- name: Install the root disk grow helper
+  ansible.builtin.copy:
+    src: grow-root.sh
+    dest: /usr/local/sbin/fleet-grow-root
+    mode: "0755"
+
+- name: Grow the root partition and filesystem to the block device
+  ansible.builtin.command:
+    argv: [/usr/local/sbin/fleet-grow-root]
+  register: debian_guest_grow_root
+  changed_when: "'changed' in debian_guest_grow_root.stdout"
+  check_mode: false
+
 - name: Install the base package set
   ansible.builtin.apt:
     name: "{{ debian_guest_packages }}"

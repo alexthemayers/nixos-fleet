@@ -9,6 +9,8 @@ debian_guest_sriov_mac: "82:cc:a5:22:e5:09"
 debian_guest_tailscale_port: "41653"
 debian_guest_secrets_file: "{{ playbook_dir }}/../../../../../secrets/proxmox-applications-debian/secrets.yaml"
 debian_guest_igpu: true
+# Podman keep-id layers need headroom; media stays on NFS.
+debian_guest_disk_gb: 100
 
 debian_guest_nfs_mounts:
   /mnt/nfs/media: truenas-scale:/mnt/hdd/media
