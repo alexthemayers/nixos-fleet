@@ -131,7 +131,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Remote-write sample failures",
+      "title": "Head series",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -167,7 +167,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "rate(prometheus_remote_storage_samples_failed_total[5m])",
+          "expr": "prometheus_tsdb_head_series",
           "legendFormat": "{{instance}}",
           "refId": "A"
         }

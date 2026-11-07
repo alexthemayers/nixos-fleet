@@ -708,6 +708,25 @@ mappings:
     match: "truenas\\.(.*)\\.truenas_disk_stats\\.busy\\.(.*)\\.busy"
     match_type: "regex"
     name: "disk_busy"
+  # TrueNAS Netdata renamed system.ram / system.cpu / disk_util / zfspool.
+  # Current charts: truenas_meminfo, truenas_cpu_usage, truenas_disk_stats.
+  # zfspool.state_* is no longer in the Graphite feed (confirmed 2026-11-07).
+  # Go RE2 has no backreferences — do not put \\2 in match.
+  - labels:
+      instance: "${1}"
+      job: "truenas"
+      kind: "${2}"
+    match: "truenas\\.(.*)\\.truenas_meminfo\\.(.*)"
+    match_type: "regex"
+    name: "physical_memory"
+  - labels:
+      cpu: "${2}"
+      instance: "${1}"
+      job: "truenas"
+      unit: "percent"
+    match: "truenas\\.(.*)\\.truenas_cpu_usage\\.cpu\\.(.*)"
+    match_type: "regex"
+    name: "cpu_usage"
   - labels:
       instance: "${1}"
       job: "truenas"

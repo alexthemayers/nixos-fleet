@@ -77,5 +77,90 @@ class LoadHostsTests(unittest.TestCase):
             path.unlink()
 
 
+class GraphiteJobTests(unittest.TestCase):
+    def test_metric_job_pairs(self) -> None:
+        expr = 'disk_busy{job="truenas_scale"} + up{job="truenas"}'
+        pairs = mod.metric_job_pairs(expr)
+        self.assertIn(("disk_busy", "=", "truenas_scale"), pairs)
+        self.assertIn(("up", "=", "truenas"), pairs)
+
+    def test_graphite_metric_jobs_reads_mapping(self) -> None:
+        mapping = (
+            "mappings:\n"
+            "  - name: disk_busy\n"
+            "    labels:\n"
+            "      job: truenas\n"
+            "    match: x\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as f:
+            f.write(mapping)
+            path = Path(f.name)
+        try:
+            got = mod.graphite_metric_jobs(path)
+            self.assertEqual(got["disk_busy"], {"truenas"})
+            self.assertEqual(mod.graphite_job_labels(path), {"truenas"})
+        finally:
+            path.unlink()
+
+    def test_wrong_graphite_job_detected(self) -> None:
+        pairs = mod.metric_job_pairs('disk_busy{job="truenas_scale"}')
+        mapped = {"disk_busy": {"truenas"}}
+        wrong = [
+            (metric, job)
+            for metric, _op, job in pairs
+            if metric in mapped and job not in mapped[metric]
+        ]
+        self.assertEqual(wrong, [("disk_busy", "truenas_scale")])
+
+    def test_graphite_match_rejects_backref(self) -> None:
+        mapping = (
+            "mappings:\n"
+            "  - name: physical_memory\n"
+            "    labels:\n"
+            "      job: truenas\n"
+            "    match: 'truenas\\\\.(.*)\\\\.mem\\\\.(available|total)\\\\.\\\\2'\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as f:
+            f.write(mapping)
+            path = Path(f.name)
+        try:
+            errs = mod.graphite_match_errors(path)
+            self.assertTrue(any("backreference" in e for e in errs))
+        finally:
+            path.unlink()
+
+    def test_graphite_match_ok(self) -> None:
+        mapping = (
+            "mappings:\n"
+            "  - name: physical_memory\n"
+            "    labels:\n"
+            "      job: truenas\n"
+            "    match: 'truenas\\\\.(.*)\\\\.truenas_meminfo\\\\.(.*)'\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as f:
+            f.write(mapping)
+            path = Path(f.name)
+        try:
+            self.assertEqual(mod.graphite_match_errors(path), [])
+        finally:
+            path.unlink()
+
+
+class RemoteWriteAndMountstatsTests(unittest.TestCase):
+    def test_has_remote_write_false_on_scrape_only(self) -> None:
+        text = "scrape_configs:\n  - job_name: prometheus\n"
+        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as f:
+            f.write(text)
+            path = Path(f.name)
+        try:
+            self.assertFalse(mod.has_remote_write(path))
+        finally:
+            path.unlink()
+
+    def test_mountstats_enabled_in_text(self) -> None:
+        self.assertTrue(mod.mountstats_enabled_in_text("--collector.mountstats"))
+        self.assertFalse(mod.mountstats_enabled_in_text("--collector.textfile"))
+
+
 if __name__ == "__main__":
     raise SystemExit(unittest.main(verbosity=2))

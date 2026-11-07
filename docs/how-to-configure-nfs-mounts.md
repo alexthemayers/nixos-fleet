@@ -87,8 +87,12 @@ the `nfs` group
 `fleet-nfs`. Runbook: [nfs-congestion.md](runbooks/nfs-congestion.md).
 
 `node_nfs_*` is per host and already scraped. `node_mountstats_*` is per
-`export` after `collector.mountstats` (needs a node_exporter restart on
-each NFS client).
+`export` after `--collector.mountstats` on the real NFS clients
+(`proxmox-applications-debian`, `proxmox-gitlab-debian`, the `proxmox`
+hypervisor, and NixOS hosts that enable it in `config/observability.nix`).
+Redeploy and restart `prometheus-node-exporter` (or the guest unit) before
+expecting series. Rough cost: ~8k series for ~12 mounts against Prometheus
+2.5G `MemoryMax`.
 
 | Alert | When | Meaning |
 |-------|------|---------|
@@ -98,6 +102,7 @@ each NFS client).
 | `NfsShareCommitSlow` | COMMIT p̄ >1s at >0.5/s | fsync-to-NAS; wrong protocol for DBs |
 | `NfsShareLookupSlow` | LOOKUP >20/s and >100ms | Directory walk on raw NFS |
 | `NfsShareMajorTimeouts` | any major timeout | Server not answering |
+| `NfsMountstatsMissing` | NFS RPC activity without mountstats series | collector not enabled on that client |
 
 `nconnect=8` and `noatime` are in `config/nfs-mount.nix` for every
 consumer of that helper. GitLab's mount sets the same by hand because

@@ -76,11 +76,12 @@ other Nix evals on the 12 GiB builder:
 - [`scripts/ansible-lint.sh`](../scripts/ansible-lint.sh) (roles + playbook syntax-check)
 - [`scripts/check-jellyfin-xml.sh`](../scripts/check-jellyfin-xml.sh)
 - [`scripts/shellcheck.sh`](../scripts/shellcheck.sh)
-- [`scripts/check-obs-config.sh`](../scripts/check-obs-config.sh) (promtool + amtool + dashboard jobs via `.#ci-tools`)
+- [`scripts/check-obs-config.sh`](../scripts/check-obs-config.sh) (promtool + amtool + [`check-dashboard-jobs.py`](../scripts/check-dashboard-jobs.py) via `.#ci-tools`; Graphite job labels, remote-write leftovers, mountstats ARGS)
 - [`scripts/check-secrets-keys.py`](../scripts/check-secrets-keys.py) (required key names; no decrypt)
 - `make test-router-reboot` (pure helpers; no live router)
+- `make test-check-dashboard-jobs` (pure helpers for the dashboard job guard)
 - `nix build .#packages.x86_64-linux.jellyfin-io-bench` on the GitLab builder
-- `live-promql` job (`allow_failure`): scheduled/manual only; `make check-live-promql`
+- `live-promql` job (`allow_failure`): scheduled/manual only; `make check-live-promql` audits every dashboard/rule metric name against live Prometheus on the tailnet ([2026-11-07-dashboard-promql-guards](adr/2026-11-07-dashboard-promql-guards.md)). Local Darwin needs PyYAML (`nix-shell -p python3Packages.pyyaml` or `.#ci-tools` on PATH).
 
 No select stage, no child pipeline, no deploy jobs. `SSH_PRIVATE_KEY` is
 not used by CI.

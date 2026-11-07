@@ -48,6 +48,12 @@ in
     enable = true;
     runAsLocalSuperUser = true;
     dataSourceName = "user=postgres host=/run/postgresql port=5433 sslmode=disable";
+    # Off by default in 0.20. PG17 moved checkpoint stats here; postmaster
+    # gives pg_postmaster_start_time_seconds for the postgres_exporter board.
+    extraFlags = [
+      "--collector.postmaster"
+      "--collector.stat_checkpointer"
+    ];
   };
   services.prometheus.exporters.pgbouncer = {
     enable = true;

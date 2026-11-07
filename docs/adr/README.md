@@ -93,6 +93,7 @@ on 2026-11-06.
 | iperf3 mesh includes Ansible Debian Proxmox guests | [2026-11-07-iperf-mesh-debian-guests](2026-11-07-iperf-mesh-debian-guests.md) | [monitoring.md](../monitoring.md) |
 | Desktops stay out of packet-loss alerts | [2026-09-01-workstation-probe-alerts](2026-09-01-workstation-probe-alerts.md) | [tailscale.md](../services/tailscale.md) |
 | Hardware, VFIO, SR-IOV, GPU series | [2026-09-07-hardware-and-vfio-monitoring](2026-09-07-hardware-and-vfio-monitoring.md) | [proxmox-host.md](../services/proxmox-host.md) |
+| Dashboard/rule PromQL checked statically and live | [2026-11-07-dashboard-promql-guards](2026-11-07-dashboard-promql-guards.md) | [prometheus.md](../services/prometheus.md), [grafana.md](../services/grafana.md) |
 
 ## Media
 

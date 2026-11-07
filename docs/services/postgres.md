@@ -15,6 +15,11 @@ dedicated database node, **`xcloud-postgres`**.
 - **PgBouncer (External API)**: Listens on the standard port **`5432`** (accepts connections from the Tailscale network
   `100.64.0.0/10`).
 - **Exporter**: Exposes prometheus metrics on `9187` (Postgres Exporter) and pgbouncer metrics.
+  Postgres exporter 0.20 enables `--collector.postmaster` and
+  `--collector.stat_checkpointer` (`services/postgres.nix` `extraFlags`) so
+  boards can use `pg_postmaster_start_time_seconds` and
+  `pg_stat_checkpointer_*` (PG17 moved checkpoint stats off bgwriter).
+  `MemoryMax` stays 48M ([memory.md](../memory.md)).
 
 ## Secrets Management
 
@@ -111,3 +116,6 @@ backend. Dashboards: Postgres Exporter, PgBouncer.
 | `PgBouncerWaitingClients` | clients waiting on a pool for 1m |
 | `PgBouncerPoolNearCapacity` | current / pool_size above 85% **and** waiting clients |
 | `PgBouncerClientsNearMax` | client slots above 85% of 200 |
+
+PgBouncer dashboard reserve-pool panel uses gauge
+`pgbouncer_databases_reserve_pool` (not `*_size`, and not `rate()`).

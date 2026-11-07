@@ -358,6 +358,14 @@ groups:
         for: "10m"
         labels:
           severity: "critical"
+      - alert: "NfsMountstatsMissing"
+        annotations:
+          description: "{{ $labels.host }} is doing NFS RPCs but node_exporter has no mountstats series. Enable --collector.mountstats and restart prometheus-node-exporter. Without it the per-export latency alerts are blind. docs/runbooks/nfs-congestion.md."
+          summary: "NFS mountstats missing on {{ $labels.host }}"
+        expr: "sum by (host) (rate(node_nfs_rpcs_total[15m])) > 1\nunless on (host)\ncount by (host) (node_mountstats_nfs_age_seconds_total)\n"
+        for: "30m"
+        labels:
+          severity: "warning"
   - name: "prometheus"
     rules:
       - alert: "PrometheusBadConfig"
@@ -412,33 +420,6 @@ groups:
           summary: "Prometheus drops samples with out-of-order timestamps."
         expr: "rate(prometheus_target_scrapes_sample_out_of_order_total[5m]) > 0"
         for: "10m"
-        labels:
-          severity: "warning"
-      - alert: "PrometheusRemoteStorageFailures"
-        annotations:
-          description: "Prometheus {{$labels.instance}} failed to send {{ printf \"%.1f\" $value }}% of the samples to {{ $labels.remote_name}}:{{ $labels.url }}"
-          runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/prometheus/prometheusremotestoragefailures"
-          summary: "Prometheus fails to send samples to remote storage."
-        expr: "(\n  (rate(prometheus_remote_storage_failed_samples_total[5m]) or rate(prometheus_remote_storage_samples_failed_total[5m]))\n/\n  (\n    (rate(prometheus_remote_storage_failed_samples_total[5m]) or rate(prometheus_remote_storage_samples_failed_total[5m]))\n  +\n    (rate(prometheus_remote_storage_succeeded_samples_total[5m]) or rate(prometheus_remote_storage_samples_total[5m]))\n  )\n)\n* 100\n> 1\n"
-        for: "15m"
-        labels:
-          severity: "critical"
-      - alert: "PrometheusRemoteWriteBehind"
-        annotations:
-          description: "Prometheus {{$labels.instance}} remote write is {{ printf \"%.1f\" $value }}s behind for {{ $labels.remote_name}}:{{ $labels.url }}."
-          runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/prometheus/prometheusremotewritebehind"
-          summary: "Prometheus remote write is behind."
-        expr: "(\n  max_over_time(prometheus_remote_storage_queue_highest_timestamp_seconds[5m])\n-\n  max_over_time(prometheus_remote_storage_queue_highest_sent_timestamp_seconds[5m])\n)\n> 120\n"
-        for: "15m"
-        labels:
-          severity: "critical"
-      - alert: "PrometheusRemoteWriteDesiredShards"
-        annotations:
-          description: "Prometheus {{$labels.instance}} remote write desired shards calculation wants to run {{ $value }} shards for queue {{ $labels.remote_name}}:{{ $labels.url }}, which is more than the max of {{ printf `prometheus_remote_storage_shards_max{instance=\"%s\"}` $labels.instance | query | first | value }}."
-          runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/prometheus/prometheusremotewritedesiredshards"
-          summary: "Prometheus remote write desired shards calculation wants to run more than configured max shards."
-        expr: "(\n  max_over_time(prometheus_remote_storage_shards_desired[5m])\n>\n  max_over_time(prometheus_remote_storage_shards_max[5m])\n)\n"
-        for: "15m"
         labels:
           severity: "warning"
       - alert: "PrometheusTargetLimitHit"
@@ -1053,43 +1034,30 @@ groups:
         for: "5m"
         labels:
           severity: "critical"
-      - alert: "TrueNASZfsPoolNotOnline"
+      # zfs_pool and cpu_total{kind="iowait"} left the Netdata Graphite feed
+      # (truenas_disk_stats / truenas_cpu_usage / truenas_meminfo replace the
+      # old charts). Do not leave vacuous pool/iowait alerts.
+      - alert: "TrueNASMappedSeriesMissing"
         annotations:
-          description: "Pool {{ $labels.pool }} on {{ $labels.instance }} reported state={{ $labels.state }}. Media and VM roots live here. Check `zpool status` on truenas-scale."
-          summary: "TrueNAS ZFS pool {{ $labels.pool }} is {{ $labels.state }}"
-        expr: "zfs_pool{job=\"truenas_scale\",state!=\"online\"} == 1"
-        for: "2m"
-        labels:
-          severity: "critical"
-      - alert: "TrueNASZfsPoolMissingOnline"
-        annotations:
-          description: "{{ $labels.pool }} still reports state gauges but none of them is online=1."
-          summary: "TrueNAS ZFS pool {{ $labels.pool }} has no online series"
-        expr: "count by (instance, pool) (zfs_pool{job=\"truenas_scale\"}) > 0\nunless\ncount by (instance, pool) (zfs_pool{job=\"truenas_scale\",state=\"online\"} == 1)\n"
-        for: "5m"
-        labels:
-          severity: "critical"
-      - alert: "TrueNASMemoryLow"
-        annotations:
-          description: "used/(used+free) is {{ $value | printf \"%.0f\" }}% on {{ $labels.instance }}. Cached/ARC is excluded on purpose."
-          summary: "TrueNAS free RAM is below 10%"
-        expr: "physical_memory{job=\"truenas_scale\",kind=\"used\"}\n/\n(\n  physical_memory{job=\"truenas_scale\",kind=\"used\"}\n  +\n  physical_memory{job=\"truenas_scale\",kind=\"free\"}\n) * 100 > 90\n"
-        for: "15m"
+          description: "Graphite is flowing (TrueNASMetricsStale is quiet) but a mapped series expected from truenas-scale is absent. Netdata chart paths may have drifted again; capture :9109 and update graphite-mapping.yml."
+          summary: "TrueNAS mapped series {{ $labels.__name__ }} is missing"
+        expr: "absent(disk_busy{job=\"truenas\"})\nor\nabsent(physical_memory{job=\"truenas\",kind=\"available\"})\nor\nabsent(physical_memory{job=\"truenas\",kind=\"total\"})\nor\nabsent(interface_operationstate{job=\"truenas\",interface=\"enp6s16\",state=\"up\"})\nor\nabsent(clock_synced{job=\"truenas\"})\n"
+        for: "30m"
         labels:
           severity: "warning"
-      - alert: "TrueNASHighIOWait"
+      - alert: "TrueNASMemoryLow"
         annotations:
-          description: "CPU iowait on {{ $labels.instance }} has been above 40% for 15m. Check pool disks and NFS clients."
-          summary: "TrueNAS iowait is {{ $value | printf \"%.0f\" }}%"
-        expr: "cpu_total{job=\"truenas_scale\",kind=\"iowait\"} > 40"
+          description: "(1 - available/total) is {{ $value | printf \"%.0f\" }}% on {{ $labels.instance }} from truenas_meminfo."
+          summary: "TrueNAS free RAM is below 10%"
+        expr: "(1 - physical_memory{job=\"truenas\",kind=\"available\"} / physical_memory{job=\"truenas\",kind=\"total\"}) * 100 > 90\n"
         for: "15m"
         labels:
           severity: "warning"
       - alert: "TrueNASDiskSaturated"
         annotations:
-          description: "{{ $labels.disk }} utilization is {{ $value | printf \"%.0f\" }}% on {{ $labels.instance }}."
+          description: "{{ $labels.disk }} busy time is {{ $value | printf \"%.0f\" }} ms (of ~1000 ms/s) averaged over 15m on {{ $labels.instance }}."
           summary: "TrueNAS disk {{ $labels.disk }} is saturated"
-        expr: "avg_over_time(disk_utilization{job=\"truenas_scale\"}[15m]) > 90"
+        expr: "avg_over_time(disk_busy{job=\"truenas\"}[15m]) > 900"
         for: "15m"
         labels:
           severity: "warning"
@@ -1097,7 +1065,7 @@ groups:
         annotations:
           description: "enp6s16 operstate is not up. NFS and the TrueNAS UI go through this interface."
           summary: "TrueNAS primary NIC enp6s16 is down"
-        expr: "interface_operationstate{job=\"truenas_scale\",interface=\"enp6s16\",state=\"up\"} == 0"
+        expr: "interface_operationstate{job=\"truenas\",interface=\"enp6s16\",state=\"up\"} == 0"
         for: "2m"
         labels:
           severity: "critical"
@@ -1105,7 +1073,7 @@ groups:
         annotations:
           description: "clock_synced=0 on {{ $labels.instance }}. ZFS and metric timestamps will drift."
           summary: "TrueNAS clock is not synced"
-        expr: "clock_synced{job=\"truenas_scale\"} == 0"
+        expr: "clock_synced{job=\"truenas\"} == 0"
         for: "15m"
         labels:
           severity: "warning"

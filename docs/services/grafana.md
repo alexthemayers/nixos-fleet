@@ -45,12 +45,14 @@ The Grafana instance is configured to auto-provision datasources and dashboards 
       (`http://127.0.0.1:9090`, 62 days).
     - **Loki**: `http://127.0.0.1:3100` (max lines `1000`).
     - **Alertmanager**: `http://127.0.0.1:9093`.
-- **Dashboards**: Dashboards are loaded from `./grafana/dashboards` in the flake
-  (`foldersFromFilesStructure`). Community JSON stays at that root. Fleet-authored
-  boards live in `./grafana/dashboards/fleet/` and appear in Grafana as the
-  `fleet` folder. The tree is copied to the Nix store at deploy.
+- **Dashboards**: Provisioned from the Ansible observability role
+  ([`roles/observability/files/dashboards/`](../../collections/ansible_collections/fleet/debian_guest/roles/observability/files/dashboards/))
+  into `/var/lib/grafana/dashboards` (`foldersFromFilesStructure`). Community
+  JSON stays at that root. Fleet-authored boards live in `dashboards/fleet/`
+  and appear in Grafana as the `fleet` folder. Apply with
+  `make deploy-debian-observability`.
     - Prefer a community dashboard (grafana.com or the exporter's upstream) over a custom one. Rewrite the datasource
-      to the provisioned Prometheus and drop or fix panels whose `expr` does not match scraped series.
+      to the provisioned Prometheus (`uid: PBFA97CFB590B2093`) and drop or fix panels whose `expr` does not match scraped series.
     - Community imports (already in-tree): Caddy, Caddy Hosts, Caddy standalone,
       Node Exporter, PgBouncer, Postgres Exporter, Systemd Exporter, Tailscale
       API, Tailscale machine. The Keycloak Quarkus MicroProfile import is gone:
@@ -60,15 +62,19 @@ The Grafana instance is configured to auto-provision datasources and dashboards 
       have no working community mixin for these labels. Panel `expr` values are
       the same metrics as `collections/ansible_collections/fleet/debian_guest/roles/observability/files/rules.yaml`.
     - Mapping: node/system/crash-loops → Node + Systemd; postgres/pgbouncer →
-      those two; caddy → Caddy; keycloak → `fleet-keycloak`; tailscale-mesh →
-      Tailscale + `fleet-smokeping`; blackbox → `fleet-blackbox`; redis →
-      `fleet-redis`; loki → `fleet-loki`; vector → `fleet-vector`; gitlab/runner →
-      `fleet-gitlab`; ntfy → `fleet-ntfy`; alertmanager → `fleet-alertmanager`;
-      truenas → `fleet-truenas` (`job="truenas_scale"`); smartctl → `fleet-smartctl`; GrafanaAlerts →
+      those two; caddy → Caddy Hosts (`exported_host` / `$vhost`); keycloak →
+      `fleet-keycloak`; tailscale-mesh → Tailscale + `fleet-smokeping`; blackbox →
+      `fleet-blackbox`; redis → `fleet-redis`; loki → `fleet-loki`; vector →
+      `fleet-vector`; gitlab/runner → `fleet-gitlab` (Sidekiq SLIs from
+      `gitlab-sidekiq`); ntfy → `fleet-ntfy`; alertmanager → `fleet-alertmanager`;
+      truenas → `fleet-truenas` (mapped series `job="truenas"`; exporter
+      `job="truenas_scale"`); smartctl → `fleet-smartctl`; GrafanaAlerts →
       `fleet-grafana`; prometheus → `fleet-prometheus`; backups/kernel →
       `fleet-backups-kernel`; updates/reboots → `fleet-updates`; hardware/sriov/gpu → `fleet-hardware`;
       media-automation → `fleet-media-automation`; immich → `fleet-immich`;
       iperf3 mesh → `fleet-iperf3`; NFS client congestion → `fleet-nfs`.
+    - Static and live PromQL guards:
+      [2026-11-07-dashboard-promql-guards](../adr/2026-11-07-dashboard-promql-guards.md).
 - **Console Log format**: Configured to output logs in `json` format for ingestion by Vector/Loki.
 
 ## Key Configurations

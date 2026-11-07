@@ -53,29 +53,34 @@ Scrape tasks live in `prometheus.yml` with a default interval of `30s`:
 - **`postgres_pgbouncer`**: Scrapes PgBouncer exporter on `xcloud-postgres`.
 - **`systemd exporter`**: Fleet systemd units (crash-loop series live here). Includes the Debian guests `proxmox-applications-debian` and `proxmox-gitlab-debian` (binary from `fleet.debian_guest.monitoring`, bound to the tailnet address).
 - **`node exporter`**: CPU, memory, disk, network, systemd counts on `:9100`
-  for every inventory host. `collector.mountstats` is on: per-export NFS
-  WRITE/COMMIT/LOOKUP latency and vfs events. Alerts: `nfs` group
-  ([how-to-configure-nfs-mounts.md](../how-to-configure-nfs-mounts.md)).
-  Dashboard: `fleet-nfs`.
+  for every inventory host. `--collector.mountstats` is enabled on NFS
+  clients (NixOS via `config/observability.nix`, Debian guests via
+  `debian_guest_node_exporter_args`, Proxmox hypervisor via ansible
+  `packages` ARGS) so `node_mountstats_*` is per export. Alerts: `nfs`
+  group ([how-to-configure-nfs-mounts.md](../how-to-configure-nfs-mounts.md)).
+  Dashboard: `fleet-nfs`. Rough series cost: ~8k for ~12 mounts; Prometheus
+  still has headroom under the 2.5G `MemoryMax` ([memory.md](../memory.md)).
 - **`tailscale exporter`** / **`tailscale-client-metrics`**: DERP vs direct
   ([tailscale.md](tailscale.md#alerting-derp-vs-direct)).
 - **`smokeping-probers`**: ICMP latency from the smokeping exporter.
   Dashboard: `fleet-smokeping`.
-- **`keycloak`**, **`grafana`**, **`gitlab`**, **`gitlab-runner`**,
-  **`vikunja`**, **`ntfy`**, **`oauth2-proxy`**, **`vector`**,
-  **`redis`**: native `/metrics` or the matching exporter on the service host.
-  Redis is three exporters on `xcloud-postgres:9121`/`9122`/`9123`
+- **`keycloak`**, **`grafana`**, **`gitlab`**, **`gitlab-sidekiq`**,
+  **`gitlab-runner`**, **`vikunja`**, **`ntfy`**, **`oauth2-proxy`**,
+  **`vector`**, **`redis`**: native `/metrics` or the matching exporter on
+  the service host. `gitlab` is Rails `/-/metrics` on `:8080`;
+  `gitlab-sidekiq` is Sidekiq SLIs on `proxmox-gitlab-debian:8082` (tailnet
+  only). Redis is three exporters on `xcloud-postgres:9121`/`9122`/`9123`
   (`oauth2-proxy`, `vikunja`, `paperless`), labelled `redis_instance`.
   Hostname:port jobs get a `host` relabel from the address. Blackbox URL
   probes do not (instance is the URL). Eval fails if a hostname:port job
   omits that relabel.
-- **`loki`**: Scrapes `proxmox-observability:3100`. Cluster alerts:
+- **`loki`**: Scrapes `proxmox-observability-debian:3100`. Cluster alerts:
   [loki.md](loki.md#alerting).
 - **`smartctl`**: `proxmox:9633` (ansible `smartctl_exporter` on the
   hypervisor).
 - **`truenas_scale`**: Graphite exporter bridge on
-  `proxmox-observability:9108`. Mapped series use `job="truenas"`. Defined
-  via the graphite mapping in
+  `proxmox-observability-debian:9108`. Mapped series use `job="truenas"`.
+  Defined via the graphite mapping in
   [`roles/observability/files/graphite-mapping.yml`](../../collections/ansible_collections/fleet/debian_guest/roles/observability/files/graphite-mapping.yml).
   Alerts:
   [truenas-graphite-exporter.md](truenas-graphite-exporter.md#alerting).
@@ -115,7 +120,8 @@ exactly the case for `node_systemd_unit_state`.
 ## Alerting
 
 `prometheus_*` rules (config reload, TSDB) are in the `prometheus` group.
-SMART is `smartctl` (hypervisor `:9633`), including
+There is no remote-write; do not re-add `prometheus_remote_storage_*`
+panels or alerts. SMART is `smartctl` (hypervisor `:9633`), including
 `SmartctlNvmeWearHigh` / `Critical` on `smartctl_device_percentage_used`.
 Backups and kernel OOM are `backups` / `kernel-stability`. Dashboards:
 `fleet-prometheus`, `fleet-smartctl`, `fleet-backups-kernel`.
@@ -127,3 +133,9 @@ Updates are the `updates` group: `HostSecurityUpdatesPending` (3 d),
 node-exporter-collectors apt timer; the series is absent when nothing is
 pending). Dashboard: `fleet-updates`. Process:
 [updates.md](../runbooks/updates.md).
+
+Dashboard and rule PromQL are gated in CI by
+`make check-dashboard-jobs` (static; via `check-obs-config`) and
+`make check-live-promql` (scheduled/manual, `allow_failure`, needs
+tailnet). ADR:
+[2026-11-07-dashboard-promql-guards](../adr/2026-11-07-dashboard-promql-guards.md).

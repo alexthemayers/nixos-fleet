@@ -82,6 +82,15 @@ GitLab is integrated with the central PostgreSQL database instance:
       archives to `backup-relay@proxmox-dev:/var/backup-relay/gitlab_backups/`
       using `rsync` over SSH.
 
+## Metrics
+
+Prometheus scrapes two targets on `proxmox-gitlab-debian` (tailnet only):
+
+- **`gitlab`**: Rails `/-/metrics` on `:8080`
+- **`gitlab-sidekiq`**: Sidekiq SLIs (`gitlab_sli_sidekiq_*`) on `:8082`
+  (`gitlab.rb` listen `0.0.0.0:8082`, `monitoring_whitelist` includes the
+  tailnet; firewall opens `:8082` on `tailscale0` only)
+
 ## Alerting
 
 Rules live in the `gitlab` group in
@@ -92,6 +101,6 @@ in the `backups` group. Dashboard: `fleet-gitlab` (backups:
 | Alert | Catches |
 |---|---|
 | `GitLabRailsErrorRate` | Rails SLI errors above 5% |
-| `GitLabSidekiqErrorRate` | Sidekiq execution errors above 5% |
+| `GitLabSidekiqErrorRate` | Sidekiq execution errors above 5% (`gitlab-sidekiq` job) |
 | `GitLabPumaQueueHigh` | Puma queued connections above 5 |
 | `GitLabHttp5xxRate` | `http_requests_total{status="5xx"}` above 5% |

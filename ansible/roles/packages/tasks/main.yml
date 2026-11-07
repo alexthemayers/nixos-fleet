@@ -44,7 +44,7 @@
       # Disables broken ACPI thermal_zone collector (generates invalid argument errors on Arrow Lake).
       # Accurate core/package temperatures are collected via the hwmon/coretemp collector.
       # Enabling additional collectors for more detailed Proxmox host metrics (ksmd, qdisc, processes, cgroups, interrupts, tcpstat, textfile).
-      ARGS="--no-collector.thermal_zone --collector.ksmd --collector.qdisc --collector.processes --collector.cgroups --collector.interrupts --collector.tcpstat --collector.textfile.directory=/var/lib/prometheus/node-exporter"
+      ARGS="--no-collector.thermal_zone --collector.ksmd --collector.qdisc --collector.processes --collector.cgroups --collector.interrupts --collector.tcpstat --collector.mountstats --collector.textfile.directory=/var/lib/prometheus/node-exporter"
   notify: restart prometheus-node-exporter
 
 - name: Ensure prometheus-node-exporter service is enabled and started

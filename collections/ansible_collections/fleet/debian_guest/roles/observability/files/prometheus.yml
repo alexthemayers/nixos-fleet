@@ -276,6 +276,19 @@ scrape_configs:
     static_configs:
       - targets:
           - "proxmox-gitlab-debian:8080"
+  # Sidekiq exporter (gitlab_sli_sidekiq_*). Omnibus defaults to
+  # 127.0.0.1:8082; gitlab.rb binds it on the guest so Prometheus can scrape.
+  - job_name: "gitlab-sidekiq"
+    metrics_path: "/metrics"
+    relabel_configs:
+      - regex: "([^:]+):.*"
+        replacement: "$1"
+        source_labels:
+          - "__address__"
+        target_label: "host"
+    static_configs:
+      - targets:
+          - "proxmox-gitlab-debian:8082"
   - job_name: "gitlab-runner"
     relabel_configs:
       - regex: "([^:]+):.*"

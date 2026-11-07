@@ -211,7 +211,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(vector_component_discarded_events_total{component_id=\"loki\"}[15m]) or increase(vector_component_errors_total{component_id=\"loki\"}[15m])",
+          "expr": "increase(vector_component_discarded_events_total{component_id=\"loki\"}[15m]) or increase(vector_component_errors_total{component_id=\"loki\"}[15m]) or vector(0)",
           "legendFormat": "{{host}} {{__name__}}",
           "refId": "A"
         }
@@ -432,7 +432,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(loki_boltdb_shipper_compact_tables_operation_total{status=\"failure\"}[1h])",
+          "expr": "increase(loki_boltdb_shipper_compact_tables_operation_total{status=\"failure\"}[1h]) or vector(0)",
           "legendFormat": "{{instance}}",
           "refId": "A"
         }
@@ -610,7 +610,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(loki_compactor_apply_retention_operation_total{status=\"failure\"}[1h])",
+          "expr": "increase(loki_compactor_apply_retention_operation_total{status=\"failure\"}[1h]) or vector(0)",
           "legendFormat": "{{instance}}",
           "refId": "A"
         }
@@ -840,7 +840,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "increase(loki_ingester_wal_corruptions_total[1h])",
+          "expr": "increase(loki_ingester_wal_corruptions_total[1h]) or vector(0)",
           "legendFormat": "{{type}}",
           "refId": "A"
         }
