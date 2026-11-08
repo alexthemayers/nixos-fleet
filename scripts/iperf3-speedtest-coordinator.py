@@ -5,6 +5,14 @@ Every mesh peer runs this. Scheduling is epoch-based so only one directed
 pair runs every 10s. Identity for slot matching is FLEET_IPERF_NODE (MagicDNS
 short name) when set, otherwise the OS hostname. Textfile metrics go to
 FLEET_IPERF_PROM_DIR (NixOS node_exporter vs Debian package paths differ).
+
+The iperf3 binary is FLEET_IPERF3_BIN when set (both unit definitions set it to
+an absolute path), otherwise `iperf3` from PATH.
+
+Pairs that leave the home site run capped at WAN_CAP. The exported bits per
+second for those pairs is therefore the cap, not the link: a flat 120 Mbps is
+healthy, and manual uncapped runs reach roughly 250-300 Mbps. Local
+proxmox-to-proxmox pairs run uncapped. docs/monitoring.md
 """
 from __future__ import annotations
 
@@ -24,6 +32,22 @@ NODES = [
     "xcloud-caddy",
     "xcloud-postgres",
 ]
+
+
+# Cross-site (WAN/Tailscale) pairs are capped so the 2 s test cannot choke the
+# link that carries real traffic. Do not raise it without reading
+# docs/monitoring.md: the WAN alerts assume this value.
+WAN_CAP = "120M"
+
+
+def iperf_command(source_node: str, target_node: str, binary: str | None = None) -> list[str]:
+    """The iperf3 client command for one directed pair."""
+    binary = binary or os.environ.get("FLEET_IPERF3_BIN") or "iperf3"
+    is_local = source_node.startswith("proxmox-") and target_node.startswith("proxmox-")
+    cmd = [binary, "-c", target_node, "-t", "2", "-J"]
+    if not is_local:
+        cmd += ["-b", WAN_CAP]
+    return cmd
 
 
 def main() -> None:
@@ -137,12 +161,7 @@ def main() -> None:
         failed = 0
 
         try:
-            is_local = source_node.startswith("proxmox-") and target_node.startswith(
-                "proxmox-"
-            )
-            cmd = ["iperf3", "-c", target_node, "-t", "2", "-J"]
-            if not is_local:
-                cmd += ["-b", "120M"]
+            cmd = iperf_command(source_node, target_node)
 
             res = subprocess.run(
                 cmd,

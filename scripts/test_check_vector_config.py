@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -154,6 +155,92 @@ class ConfigDirDefaultTests(unittest.TestCase):
             self.assertTrue(
                 mod.default_path_problems(((defaults, "cfg_dir", Path(tmp)),), Path(tmp))
             )
+
+
+class ResolvedConfigDirTests(unittest.TestCase):
+    """resolved_config_dir fills `playbook_dir` into the role default."""
+
+    def resolve(self, text: str, playbook_dir: Path) -> Path | None:
+        with tempfile.TemporaryDirectory() as tmp:
+            defaults = Path(tmp) / "defaults.yml"
+            defaults.write_text(text)
+            return mod.resolved_config_dir(defaults, "cfg_dir", playbook_dir)
+
+    def test_plain_path(self) -> None:
+        got = self.resolve('cfg_dir: "{{ playbook_dir }}/x"\n', Path("/a/b"))
+        self.assertEqual(got, Path("/a/b/x"))
+
+    def test_backslashes_in_the_playbook_dir_are_kept_literally(self) -> None:
+        # As a re.sub template these would be read as group references or
+        # escapes (`\1`, `\g<x>`, `\d`) and raise or change the path.
+        for weird in (r"/a/\1/b", r"/a/\g<x>/b", r"/a/\d/b", "/a/\\\\/b"):
+            with self.subTest(weird=weird):
+                got = self.resolve('cfg_dir: "{{ playbook_dir }}/x"\n', Path(weird))
+                self.assertEqual(got, Path(os.path.normpath(weird + "/x")))
+
+    def test_variable_without_a_value_is_none(self) -> None:
+        self.assertIsNone(self.resolve("cfg_dir:\n", Path("/a")))
+
+    def test_missing_variable_is_none(self) -> None:
+        self.assertIsNone(self.resolve("other: 1\n", Path("/a")))
+
+    def test_empty_defaults_file_is_none(self) -> None:
+        self.assertIsNone(self.resolve("", Path("/a")))
+
+    def test_non_string_value_is_none(self) -> None:
+        self.assertIsNone(self.resolve("cfg_dir: 7\n", Path("/a")))
+
+    def test_value_without_the_placeholder_is_none(self) -> None:
+        self.assertIsNone(self.resolve('cfg_dir: "/etc/vector"\n', Path("/a")))
+
+
+class VectorPinTests(unittest.TestCase):
+    """The hypervisor and the guests must pin the same Vector apt version."""
+
+    def pins(self, a: str | None, b: str | None):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        paths = []
+        for name, value in (("a.yml", a), ("b.yml", b)):
+            path = Path(tmp.name) / name
+            path.write_text("" if value is None else f'v: "{value}"\n')
+            paths.append((path, "v"))
+        return tuple(paths)
+
+    def test_repo_pins_agree(self) -> None:
+        self.assertEqual(mod.vector_pin_problems(), [])
+
+    def test_equal_pins_pass(self) -> None:
+        self.assertEqual(mod.vector_pin_problems(self.pins("0.61.0-1", "0.61.0-1")), [])
+
+    def test_different_pins_fail_and_name_both(self) -> None:
+        problems = mod.vector_pin_problems(self.pins("0.61.0-1", "0.62.0-1"))
+        self.assertEqual(len(problems), 1)
+        self.assertIn("0.61.0-1", problems[0])
+        self.assertIn("0.62.0-1", problems[0])
+
+    def test_missing_variable_fails(self) -> None:
+        problems = mod.vector_pin_problems(self.pins("0.61.0-1", None))
+        self.assertTrue(any("not a non-empty version string" in p for p in problems))
+
+    def test_blank_pin_fails(self) -> None:
+        problems = mod.vector_pin_problems(self.pins("  ", "0.61.0-1"))
+        self.assertTrue(any("not a non-empty version string" in p for p in problems))
+
+    def test_unreadable_file_fails(self) -> None:
+        pins = ((Path("/nonexistent/vars.yml"), "v"),)
+        self.assertTrue(any("cannot read" in p for p in mod.vector_pin_problems(pins)))
+
+    def test_apt_tasks_use_the_pins(self) -> None:
+        # A pin nobody installs from is decoration.
+        for path, var in (
+            (ROOT / "ansible/roles/vector/tasks/main.yml", "vector_version"),
+            (
+                ROOT / "collections/ansible_collections/fleet/debian_guest/roles/monitoring/tasks/main.yml",
+                "debian_guest_vector_version",
+            ),
+        ):
+            self.assertIn(f'"vector={{{{ {var} }}}}"', path.read_text(), str(path))
 
 
 if __name__ == "__main__":

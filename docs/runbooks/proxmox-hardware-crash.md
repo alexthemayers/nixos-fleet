@@ -124,7 +124,7 @@ clears the record.
    F10 is the current tip — Arrow Lake-S microcode and platform stability
    fixes). Procedure and BIOS checklist:
    [proxmox-bios-f10.md](proxmox-bios-f10.md).
-   `ProxmoxBIOSOutdated` tracks F6.
+   `ProxmoxBIOSOutdated` fires on any `bios_version` other than `F10`.
 2. Set the Intel Default / Baseline power profile in BIOS (disable Gigabyte
    multi-core enhancement / uncapped power limits).
 3. If memory instability persists, drop DDR5 from 5600 MT/s toward JEDEC

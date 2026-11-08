@@ -181,18 +181,24 @@
     path: /nix/var/nix/profiles/default/bin/nix
   register: debian_guest_nix_bin
 
+# Pinned installer, no `curl | bash` and no `|| true`: a failed download, a
+# changed script or a failed install stops the play here
+# (docs/adr/2026-11-06-pin-ansible-downloads.md).
+- name: Download the pinned Nix installer
+  when: not debian_guest_nix_bin.stat.exists
+  ansible.builtin.get_url:
+    url: "https://releases.nixos.org/nix/nix-{{ debian_guest_nix_version }}/install"
+    dest: /root/nix-install.sh
+    checksum: "sha256:{{ debian_guest_nix_installer_sha256 }}"
+    owner: root
+    group: root
+    mode: "0700"
+
 - name: Install multi-user Nix
   when: not debian_guest_nix_bin.stat.exists
-  ansible.builtin.shell: |
-    set -euo pipefail
-    curl -fsSL -o /tmp/nix-install.sh https://nixos.org/nix/install
-    # The installer prompts on a tty. stdin is not one here. `yes` exits
-    # with SIGPIPE after the installer has finished, so ignore that.
-    yes | bash /tmp/nix-install.sh --daemon || true
-    test -x /nix/var/nix/profiles/default/bin/nix
-  args:
-    executable: /bin/bash
-  changed_when: true
+  ansible.builtin.command:
+    argv: [/bin/bash, /root/nix-install.sh, --daemon, --yes]
+    creates: /nix/var/nix/profiles/default/bin/nix
 
 - name: Start the runner and its Podman service
   ansible.builtin.systemd:

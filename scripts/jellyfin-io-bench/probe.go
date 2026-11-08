@@ -158,7 +158,7 @@ func runProbe(ctx context.Context, cacheDir, healthURL, xmlPath string) ProbeRep
 		rep.Units = append(rep.Units, su)
 		if u == "mnt-nfs-jellyfin-cache.automount" && props["LoadState"] == "not-found" {
 			rep.Notes = append(rep.Notes,
-				"systemd automount for the cache is not in the running generation (ad-hoc mount only). Next deploy of apps-1 installs it.")
+				"systemd automount for the cache is not in the running generation (ad-hoc mount only). Next deploy of proxmox-applications-debian installs it.")
 		}
 		if u == "mnt-nfs-jellyfin-cache.automount" && props["LoadState"] == "loaded" &&
 			props["TimeoutIdleUSec"] != "" && props["TimeoutIdleUSec"] != "infinity" && props["TimeoutIdleUSec"] != "0" {

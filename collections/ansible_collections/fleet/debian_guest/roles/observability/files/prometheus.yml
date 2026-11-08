@@ -343,6 +343,8 @@ scrape_configs:
           - "xcloud-postgres:9598"
           - "gaming:9598"
           - "proxmox:9598"
+          - "proxmox-applications-debian:9598"
+          - "proxmox-gitlab-debian:9598"
           - "proxmox-observability-debian:9598"
           - "proxmox-dev:9598"
   - job_name: "loki"

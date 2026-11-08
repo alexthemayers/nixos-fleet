@@ -22,9 +22,9 @@ fi
 NIX=$(nix_bin)
 use_builder_cache
 # Child nix commands (deploy-rs runs its own nix) do not see the --option
-# flags on the outer `nix develop`. The running daemon nix.conf is still
-# Attic-only until this host is switched. NIX_CONFIG is the client config
-# for every nix in this process. max-jobs = 1 matches the 12 GiB builder.
+# flags on the outer `nix develop`. NIX_CONFIG is the client config for every
+# nix in this process, so it names cache.nixos.org whatever the builder's own
+# nix.conf says. max-jobs = 1 matches the 12 GiB builder.
 export NIX_CONFIG="substituters = ${BUILDER_SUBSTITUTERS}
 trusted-public-keys = ${BUILDER_TRUSTED_PUBLIC_KEYS}
 extra-substituters =

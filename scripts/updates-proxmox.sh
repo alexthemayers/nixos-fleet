@@ -25,7 +25,7 @@ cd "$(dirname "$0")/.."
 APP_VMS="109 110 111 112"
 # Stop order is the reverse of start order. TrueNAS (VM 100) is last to stop
 # and first to start: every other guest root is NFS on it.
-STOP_ORDER="112 111 110 109"
+STOP_ORDER=(112 111 110 109)
 VF_COUNT=16
 
 usage() {
@@ -172,7 +172,7 @@ EOF
 cmd_shutdown_guests() {
 	local vmid rc
 	need_confirm shutdown-guests
-	for vmid in $STOP_ORDER; do
+	for vmid in "${STOP_ORDER[@]}"; do
 		rc=0
 		vm_running "$vmid" || rc=$?
 		case "$rc" in
@@ -184,14 +184,14 @@ cmd_shutdown_guests() {
 		*) die "could not read the state of VM $vmid" ;;
 		esac
 	done
-	require_stopped $STOP_ORDER
+	require_stopped "${STOP_ORDER[@]}"
 	echo "OK: guests 109 to 112 stopped. TrueNAS (VM 100) is still up."
 }
 
 cmd_shutdown_truenas() {
 	local rc=0
 	need_confirm shutdown-truenas
-	require_stopped $STOP_ORDER
+	require_stopped "${STOP_ORDER[@]}"
 	vm_running 100 || rc=$?
 	case "$rc" in
 	0)
@@ -208,7 +208,7 @@ cmd_shutdown_truenas() {
 cmd_reboot() {
 	local before
 	need_confirm reboot
-	require_stopped 100 $STOP_ORDER
+	require_stopped 100 "${STOP_ORDER[@]}"
 	before=$(boot_id "$PROXMOX_HOST")
 	echo "rebooting $PROXMOX_HOST"
 	# ssh drops while the host goes down; that is expected.

@@ -35,6 +35,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
+# shellcheck disable=SC2016 # Nix interpolation, not shell
 APPLY='v: { toplevel = "${v.config.system.build.toplevel}"; system = v.pkgs.stdenv.hostPlatform.system; }'
 
 # One host per nix process. A single mapAttrs over every nixosConfiguration

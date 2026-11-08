@@ -48,7 +48,6 @@ debian_guest_obs_units:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=62d
       - --web.listen-address=:9090
-      - --web.enable-lifecycle
       - --log.format=json
   - name: loki
     description: Loki

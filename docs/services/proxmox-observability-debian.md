@@ -62,7 +62,9 @@ Dashboards live under `roles/observability/files/dashboards/` and copy to
 Prometheus, Alertmanager, Loki, ntfy, blackbox, and graphite-exporter when
 their files change. Prometheus is restarted, not reloaded: its config and
 rules are single-file bind mounts, and `copy` replaces the inode, so
-`/-/reload` re-reads the old file.
+`/-/reload` re-reads the old file. For that reason Prometheus runs without
+`--web.enable-lifecycle`: `/-/reload` and `/-/quit` answer 403, and nothing in the
+repo calls them (`/-/ready` and `/-/healthy` are not gated by the flag).
 
 Prometheus `external_labels.__replica__` is
 `proxmox-observability-debian` (renamed from `proxmox-observability` —

@@ -1,0 +1,127 @@
+# promtool unit tests for TrueNASZpoolUnhealthy, TrueNASZpoolCheckFailing and
+# TrueNASZpoolMetricStale. Run by scripts/check-obs-config.sh. Series shapes
+# match what ansible/roles/monitoring/files/truenas-zpool-metrics.py writes:
+# one series per pool and state, 1 for the current state. docs/services/truenas-graphite-exporter.md
+rule_files:
+  - ../../collections/ansible_collections/fleet/debian_guest/roles/observability/files/rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # --- pool state -----------------------------------------------------------
+  - interval: 1m
+    input_series:
+      # hdd goes DEGRADED from the start and stays there.
+      - series: 'truenas_zpool_state{host="proxmox",pool="hdd",state="online"}'
+        values: "0x30"
+      - series: 'truenas_zpool_state{host="proxmox",pool="hdd",state="degraded"}'
+        values: "1x30"
+      # boot-pool is not listed by zpool list: the collector marks it missing.
+      - series: 'truenas_zpool_state{host="proxmox",pool="boot-pool",state="online"}'
+        values: "0x30"
+      - series: 'truenas_zpool_state{host="proxmox",pool="boot-pool",state="missing"}'
+        values: "1x30"
+      # ssd is healthy throughout.
+      - series: 'truenas_zpool_state{host="proxmox",pool="ssd",state="online"}'
+        values: "1x30"
+      - series: 'truenas_zpool_state{host="proxmox",pool="ssd",state="degraded"}'
+        values: "0x30"
+      # A pool that blips DEGRADED for one scrape only (a resilver check, a
+      # pool import) is gone before `for: 2m` elapses.
+      - series: 'truenas_zpool_state{host="proxmox",pool="scratch",state="online"}'
+        values: "1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+      - series: 'truenas_zpool_state{host="proxmox",pool="scratch",state="degraded"}'
+        values: "0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TrueNASZpoolUnhealthy
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              host: proxmox
+              pool: boot-pool
+              state: missing
+            exp_annotations:
+              summary: "ZFS pool boot-pool is missing on TrueNAS"
+              description: 'zpool list on TrueNAS reports boot-pool as missing ("missing" means an expected pool is not listed at all). Read the pool''s status in the TrueNAS UI (Storage) or with zpool status -v inside VM 100 before touching any disk.'
+          - exp_labels:
+              severity: critical
+              host: proxmox
+              pool: hdd
+              state: degraded
+            exp_annotations:
+              summary: "ZFS pool hdd is degraded on TrueNAS"
+              description: 'zpool list on TrueNAS reports hdd as degraded ("missing" means an expected pool is not listed at all). Read the pool''s status in the TrueNAS UI (Storage) or with zpool status -v inside VM 100 before touching any disk.'
+      # Not yet: the condition has held for less than `for: 2m`.
+      - eval_time: 1m
+        alertname: TrueNASZpoolUnhealthy
+        exp_alerts: []
+
+  # --- the query itself ------------------------------------------------------
+  - interval: 1m
+    input_series:
+      # The NAS stops answering from minute 0 on.
+      - series: 'truenas_zpool_query_success{host="proxmox"}'
+        values: "0x30"
+      - series: 'truenas_zpool_query_timestamp_seconds{host="proxmox"}'
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: TrueNASZpoolCheckFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              host: proxmox
+            exp_annotations:
+              summary: "TrueNAS pool health cannot be read"
+              description: "The hypervisor could not read zpool list from VM 100 for 10 minutes (VM stopped, qemu-guest-agent not answering, or zpool errored). Pool health is unknown, not good. Check qm status 100 and journalctl -u truenas-zpool-metrics on proxmox."
+      # The collector is running, so it is not stale.
+      - eval_time: 25m
+        alertname: TrueNASZpoolMetricStale
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      # One failed run between good ones is not a page.
+      - series: 'truenas_zpool_query_success{host="proxmox"}'
+        values: "1 1 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+      - series: 'truenas_zpool_query_timestamp_seconds{host="proxmox"}'
+        values: "0+60x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: TrueNASZpoolCheckFailing
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      # The timer died at minute 0: the timestamp stops moving.
+      - series: 'truenas_zpool_query_timestamp_seconds{host="proxmox"}'
+        values: "0x40"
+      - series: 'truenas_zpool_query_success{host="proxmox"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: TrueNASZpoolMetricStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              host: proxmox
+            exp_annotations:
+              summary: "TrueNAS pool health collector has stopped"
+              description: "truenas-zpool-metrics on proxmox has not written a result for over 10 minutes, or the series is gone. Check systemctl status truenas-zpool-metrics.timer on proxmox."
+
+  - interval: 1m
+    input_series:
+      # The series is gone altogether (textfile removed, node_exporter down).
+      - series: 'up{host="proxmox",job="node exporter"}'
+        values: "1x40"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: TrueNASZpoolMetricStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              host: proxmox
+            exp_annotations:
+              summary: "TrueNAS pool health collector has stopped"
+              description: "truenas-zpool-metrics on proxmox has not written a result for over 10 minutes, or the series is gone. Check systemctl status truenas-zpool-metrics.timer on proxmox."

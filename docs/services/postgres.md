@@ -59,6 +59,14 @@ starvation and optimize memory overhead:
   otherwise inherits `default_pool_size=4`, and Immich queued then
   `query_wait_timeout`. Immich at 8 still timed out during upload bursts
   (API + microservices).
+- **Vikunja's own pool must not exceed its `pool_size`.** In session mode each
+  Vikunja database connection holds a backend for its whole life. Vikunja
+  defaults to 100 open connections; the per-minute cron jobs then queued a 4th
+  client at PgBouncer, which dropped it at `query_wait_timeout` (120 s), and
+  Vikunja exited and restarted every 3 minutes (2026-11-08). The apps role sets
+  `database.maxopenconnections` and `maxidleconnections` to 3, equal to
+  `pool_size`; `scripts/test_vikunja_pool.py` fails CI if they drift apart.
+  `PgBouncerWaitingClients` and `ServiceCrashLooping` caught it.
 - **Ignored startup parameters**: `ignore_startup_parameters` lists
   `extra_float_digits`, `search_path` and `default_transaction_isolation`.
   PgBouncer rejects any other startup parameter and the client exits at once

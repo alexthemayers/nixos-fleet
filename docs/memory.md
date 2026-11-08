@@ -27,7 +27,7 @@ no longer part of the guest commit.
 | `vector` | fleet default, `proxmox-applications-debian`, `proxmox-gitlab-debian` | 192M | 256M | | Loki outage is a 256 MiB disk buffer; cap RAM ([monitoring.md](monitoring.md)). The Debian guests set it in `fleet.debian_guest.monitoring` |
 | `vector` | `xcloud-postgres` | 96M | 128M | | Below fleet 256M; Alloy's Go heap is gone ([ADR](adr/2026-09-08-vector-replaces-alloy.md)) |
 | `loki` | `proxmox-observability-debian` | 640M | 768M | | Filesystem store, 62 days |
-| `prometheus` | `proxmox-observability-debian` | 2G | 2.5G | | Local TSDB, 62 days. Took the cap Mimir had. After NFS `mountstats` on ~12 mounts: `prometheus_tsdb_head_series` ≈ 92k (2026-11-07); still under the cap |
+| `prometheus` | `proxmox-observability-debian` | 2G | 2.5G | | Local TSDB, 62 days. Took the cap Mimir had. After NFS `mountstats` on ~12 mounts: `prometheus_tsdb_head_series` ≈ 92k (2026-11-07), 94.5k on 2026-11-08 (7-day max 96.5k). RSS 431 MiB, 7-day max 662 MiB, so the 2.5G cap holds about 3.8x the peak |
 | `grafana` | `proxmox-observability-debian` | 1G | 1G | | Grafana 13 sat near 720 MiB after provisioning. 512M MemoryHigh stalled the accept loop (`mem_cgroup` high events) and the UI stopped answering. Host had ~6 GiB free |
 | `alertmanager` | `proxmox-observability-debian` | 128M | 256M | | Anon ~55M under podman at idle |
 | `ntfy` | `proxmox-observability-debian` | 128M | 256M | | Anon ~55M under podman at idle |
@@ -42,12 +42,12 @@ no longer part of the guest commit.
 | `prometheus-redis-exporter-paperless` | `xcloud-postgres` | — | 32M | | 1 GiB hub |
 | `prometheus-systemd-exporter` | `xcloud-postgres` | — | 48M | | 1 GiB hub |
 | `prometheus-smokeping-exporter` | `xcloud-postgres` | — | 64M | | 1 GiB hub |
-| `radarr` | apps-1 | 768M | 1G | | 384-movie library refresh sat at 372/384M |
-| `sonarr` | apps-1 | 768M | 1G | | 53-series refresh sat at 340/384M |
-| `prowlarr` | apps-1 | 512M | 768M | | Indexer proxy; no media mount |
-| `qbittorrent` | apps-1 | 640M | 1G | | Download client; live RSS was ~40M at 512M cap |
-| `flaresolverr` | apps-1 | 1G | 2G | | Chromium session-not-created at 1G on 1337x |
-| `bazarr` | apps-1 | 384M | 512M | | Subtitle downloads; no Chromium |
+| `radarr` | `proxmox-applications-debian` | 768M | 1G | | 384-movie library refresh sat at 372/384M |
+| `sonarr` | `proxmox-applications-debian` | 768M | 1G | | 53-series refresh sat at 340/384M |
+| `prowlarr` | `proxmox-applications-debian` | 512M | 768M | | Indexer proxy; no media mount |
+| `qbittorrent` | `proxmox-applications-debian` | 640M | 1G | | Download client; live RSS was ~40M at 512M cap |
+| `flaresolverr` | `proxmox-applications-debian` | 1G | 2G | | Chromium session-not-created at 1G on 1337x |
+| `bazarr` | `proxmox-applications-debian` | 384M | 512M | | Subtitle downloads; no Chromium |
 | `immich-server` | `proxmox-applications-debian` | 1536M | 2G | | Nest API + microservices; live peak ~1.5G |
 | `immich-machine-learning` | `proxmox-applications-debian` | 2G | 3G | | CPU ONNX; native peak was 3G under OpenVINO |
 | `jellyfin` | `proxmox-applications-debian` | 3G | 3G | | 4K HDR QSV transcode. 768M/1536M stalled in `mem_cgroup_handle_over_high` with no segments written. Idle RSS ~500M |

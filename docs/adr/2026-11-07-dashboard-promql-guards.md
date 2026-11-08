@@ -44,17 +44,27 @@ from Prometheus without a Grafana login.
   without `remote_write`, and `node_mountstats_*` requires
   `--collector.mountstats` in the node_exporter ARGS that NFS clients use
 * Good, because `make check-live-promql` audits metric **names** and
-  literal `metric{label=...}` selectors (no `$` variables) against live
-  series, so a wrong `kind=` cannot hide behind a present `__name__`
+  literal `metric{label=...}` selectors against live series, so a wrong
+  `kind=` cannot hide behind a present `__name__`
+* Good, because (2026-11-08) it also fails when a loaded rule has
+  `health != ok` or a `lastError`, when the loaded rule set differs from
+  `rules.yaml` (a stale bind mount after a reload), and when any dashboard
+  expr errors on evaluation. Grafana variables are substituted
+  (`$__rate_interval`, `$interval` become `5m`; a label matcher on a
+  variable becomes any non-empty value). An expr with a variable it cannot
+  substitute is skipped and counted, and `scripts/test_check_live_promql.py`
+  fails in merge CI if any real dashboard expr would be skipped. An empty
+  dashboard result is not an error
 * Bad, because the live job stays scheduled / manual and `allow_failure`
-  (tailnet and TSDB flakiness); it does not block merge. Template-variable
-  panels are still name-only until expanded
+  (tailnet and TSDB flakiness); it does not block merge. It cannot tell a
+  semantically wrong but well-formed expr from a right one
 
 ## Validation
 
 * `make check-dashboard-jobs` (via `make check-obs-config` / `make ci`)
 * `make check-live-promql` against `proxmox-observability-debian:9090`
 * Unit tests in `scripts/test_check_dashboard_jobs.py`
+* Unit tests in `scripts/test_check_live_promql.py` (`make test-check-live-promql`, in CI)
 
 ## Pros and Cons of the Options
 

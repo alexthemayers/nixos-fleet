@@ -27,17 +27,8 @@ if ! python3 "$ROOT/scripts/check-alert-rules.py" "$RULES"; then
   fi
 fi
 
-resolve_promtool() {
-  if command -v promtool >/dev/null 2>&1; then
-    command -v promtool
-    return 0
-  fi
-  # shellcheck source=scripts/nix-common.sh
-  source "$ROOT/scripts/nix-common.sh"
-  local out
-  out=$(nix_build_with_builder 'nixpkgs#prometheus.cli') || return 1
-  printf '%s' "$out/bin/promtool"
-}
+# shellcheck source=scripts/nix-common.sh
+source "$ROOT/scripts/nix-common.sh"
 
 echo "Resolving promtool..."
 if ! promtool=$(resolve_promtool) || [ ! -x "$promtool" ]; then

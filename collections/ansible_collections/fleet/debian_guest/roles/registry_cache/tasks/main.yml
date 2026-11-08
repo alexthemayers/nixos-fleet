@@ -51,6 +51,21 @@
   loop_control:
     label: "{{ item.name }}"
 
+# The group was renumbered to 980 after blobs already existed. The directory
+# task above only fixes the top level, so 532 docker-cache entries kept GID 993
+# (now `clock`) at mode 0770. Owner and group only; no `mode`, so a deploy does
+# not re-chmod every blob.
+- name: Keep cache data owned by the registry user and group
+  ansible.builtin.file:
+    path: "/mnt/ssd/container-registry/cache/{{ item.name }}"
+    state: directory
+    owner: "{{ debian_guest_registry_uid }}"
+    group: "{{ debian_guest_registry_gid }}"
+    recurse: true
+  loop: "{{ debian_guest_registry_caches }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Create rootless Podman homes for each cache
   ansible.builtin.file:
     path: "/var/lib/docker-registry-cache/{{ item.name }}-registry-cache"

@@ -42,8 +42,8 @@ Scrape tasks live in `prometheus.yml` with a default interval of `30s`:
   ```
   Alerts: [blackbox-exporter.md](blackbox-exporter.md).
 - **`blackbox_http_internal`**: same prober, `fleet.internalHttpProbeTargets`
-  (*arr stack and FlareSolverr on apps-1).
-- **`blackbox`**: scrapes the exporter process on `proxmox-observability:9115`.
+  (*arr stack and FlareSolverr on `proxmox-applications-debian`).
+- **`blackbox`**: scrapes the exporter process on `proxmox-observability-debian:9115`.
 - **`caddy`**: Scrapes HTTP proxy performance metrics from `xcloud-caddy:2019`.
 - **`prometheus`**: Scrapes `proxmox-observability:9090`.
 - **`alertmanager`**: Scrapes `proxmox-observability:9093`. Alerts:
@@ -58,8 +58,13 @@ Scrape tasks live in `prometheus.yml` with a default interval of `30s`:
   `debian_guest_node_exporter_args`, Proxmox hypervisor via ansible
   `packages` ARGS) so `node_mountstats_*` is per export. Alerts: `nfs`
   group ([how-to-configure-nfs-mounts.md](../how-to-configure-nfs-mounts.md)).
-  Dashboard: `fleet-nfs`. After enable, head series ≈ 92k under the 2.5G
-  `MemoryMax` ([memory.md](../memory.md)).
+  Dashboard: `fleet-nfs`. After enable, head series were ≈ 92k; on
+  2026-11-08 they were 94.5k (7-day max 96.5k, average 68k), with RSS 431 MiB
+  (7-day max 662 MiB) against `MemoryHigh` 2G and `MemoryMax` 2.5G
+  ([memory.md](../memory.md)). Judge headroom by RSS against the cap, not by the
+  series count. A linear extrapolation from the 7-day peak puts `MemoryHigh`
+  near 300k series; compaction and queries are not linear, so treat that as an
+  upper bound and recheck RSS after any large scrape change.
 - **`tailscale exporter`** / **`tailscale-client-metrics`**: DERP vs direct
   ([tailscale.md](tailscale.md#alerting-derp-vs-direct)).
 - **`smokeping-probers`**: ICMP latency from the smokeping exporter.
@@ -147,6 +152,20 @@ incidents (about 100/s and 2,600/s). Raw memory against the cap is not
 alertable: page cache fills every unit to `MemoryHigh` on purpose. Dashboard:
 `fleet-unit-memory`. Both alerts are unit-tested with synthetic series in
 `scripts/rule-tests/unit-memory.test.yaml`, run by `make check-obs-config`.
+
+`HostMemoryStalled` (`avg_over_time(rate(node_pressure_memory_waiting_seconds_total[5m])[30m:5m]) > 0.5`
+for 15 m, warning, same group) is the unit-agnostic backstop: it reads kernel
+memory pressure from node_exporter's `pressure` collector, so a stall on any
+cgroup pages even when no unit's `memory.high` counter is exported. It comes
+from the 2026-11-08 blackbox incident, which stalled
+`proxmox-observability-debian` for 10-19 hours a day from 2026-11-05 with no
+alert. Healthy hosts sit at 0.00-0.02. When it fires, find the unit with
+`UnitMemoryThrottled` and `fleet-unit-memory`, then rank per-unit stall with
+`awk '/^some/' /sys/fs/cgroup/system.slice/*/memory.pressure` (a restarted
+unit's counters reset, which hides the culprit). I/O pressure is deliberately
+not alerted: five hosts sit above 0.25 for 4-38% of the time in normal
+operation. Tested in `scripts/rule-tests/host-memory-stalled.test.yaml`
+(sustained, bursty, moderate and healthy shapes).
 
 Dashboard and rule PromQL are gated in CI by
 `make check-dashboard-jobs` (static; via `check-obs-config`) and

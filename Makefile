@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
+.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
 
 # Single source of truth for the fleet inventory used by the operator targets.
 # Keep in sync with config/fleet-inventory.nix; scripts/check-inventory.sh
@@ -84,7 +84,7 @@ lint:
 	./scripts/lint.sh
 
 # Full local gate matching GitLab `test` (except jellyfin-io-bench build).
-ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-updates-scripts test-postgres-collation-metric test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
+ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-updates-scripts test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
 
 # Offline ansible-lint for ansible/ and fleet.debian_guest. Not folded into
 # make lint (Nix flake check stays Nix-only).
@@ -152,6 +152,30 @@ test-apps-image-pull:
 # unit-memory-throttle.sh publishes per-unit memory.high events for UnitMemoryThrottled.
 test-unit-memory-throttle:
 	python3 ./scripts/test_unit_memory_throttle.py
+
+# check-live-promql.py logic (no live Prometheus): substitution, rule parity, errors.
+test-check-live-promql:
+	python3 ./scripts/test_check_live_promql.py
+
+# nix_bin must fail with a message when Nix is missing, not exit silently.
+test-nix-common:
+	python3 ./scripts/test_nix_common.py
+
+# The iperf3 coordinator caps cross-site pairs at 120M and takes an explicit binary path.
+test-iperf-coordinator:
+	python3 ./scripts/test_iperf_coordinator.py
+
+# grow-root.sh must refuse a non-ext4 or non-last-partition root before it changes anything.
+test-grow-root:
+	python3 ./scripts/test_grow_root.py
+
+# truenas-zpool-metrics.py must fail closed: no pool series when the query fails.
+test-truenas-zpool-metrics:
+	python3 ./scripts/test_truenas_zpool_metrics.py
+
+# Vikunja's maxopenconnections must not exceed its PgBouncer session pool_size.
+test-vikunja-pool:
+	python3 ./scripts/test_vikunja_pool.py
 
 # Pure helpers in check-dashboard-jobs.py (no flake eval).
 test-check-dashboard-jobs:

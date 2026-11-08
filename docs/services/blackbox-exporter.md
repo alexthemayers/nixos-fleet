@@ -1,7 +1,7 @@
 # Prometheus Blackbox Exporter Service Configuration
 
 The Blackbox Exporter probes public HTTPS endpoints. It runs on
-**`proxmox-observability`**.
+**`proxmox-observability-debian`**.
 
 ## Networking and Ports
 

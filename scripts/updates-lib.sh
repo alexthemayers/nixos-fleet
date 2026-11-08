@@ -32,6 +32,7 @@ rsh() {
 rsh_stdin() {
 	local host=$1
 	shift
+	# shellcheck disable=SC2029 # the remote shell runs the joined command; expanding here is the point
 	ssh "${UPDATES_SSH_OPTS[@]}" "root@$host" "$@"
 }
 

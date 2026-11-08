@@ -43,7 +43,8 @@ may be a film (`movie.nfo`) or a series (`tvshow.nfo`).
    again, then lock.
 
 Dashboard edits to `collections/ansible_collections/fleet/debian_guest/roles/apps/files/jellyfin/**/*.xml` do not survive a
-restart. Change fetchers in git and deploy apps-1.
+restart. Change fetchers in git and deploy
+`proxmox-applications-debian` (`make deploy-debian-guest`).
 
 ## Split a multi-movie folder
 

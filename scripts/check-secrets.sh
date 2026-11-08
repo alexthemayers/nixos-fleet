@@ -16,6 +16,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# Prefix every line of $1 with four spaces.
+indent() {
+  local line
+  while IFS= read -r line; do
+    printf '    %s\n' "$line"
+  done <<<"$1"
+}
+
 HOSTS=$(nix eval --json '.#nixosConfigurations' --apply builtins.attrNames |
   python3 -c 'import sys,json; print(" ".join(json.load(sys.stdin)))')
 
@@ -52,13 +60,13 @@ print("\n".join(sorted(walk(json.load(sys.stdin)))))
 
   if [ -n "$missing" ]; then
     echo "$host: MISSING (declared in Nix, absent from $file):"
-    echo "$missing" | sed 's/^/    /'
+    indent "$missing"
     status=1
   fi
 
   if [ -n "$unused" ]; then
     echo "$host: unused (stored but never declared):"
-    echo "$unused" | sed 's/^/    /'
+    indent "$unused"
   fi
 
   if [ -z "$missing" ] && [ -z "$unused" ]; then

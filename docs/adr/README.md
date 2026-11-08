@@ -98,6 +98,7 @@ on 2026-11-06.
 | Hardware, VFIO, SR-IOV, GPU series | [2026-09-07-hardware-and-vfio-monitoring](2026-09-07-hardware-and-vfio-monitoring.md) | [proxmox-host.md](../services/proxmox-host.md) |
 | Dashboard/rule PromQL checked statically and live | [2026-11-07-dashboard-promql-guards](2026-11-07-dashboard-promql-guards.md) | [prometheus.md](../services/prometheus.md), [grafana.md](../services/grafana.md) |
 | A unit throttled at `MemoryHigh` is alerted from `memory.events` (blackbox sat throttled with `up` = 1) | [2026-11-08-unit-memory-throttle-alert](2026-11-08-unit-memory-throttle-alert.md) | [prometheus.md](../services/prometheus.md), [monitoring.md](../monitoring.md) |
+| TrueNAS pool health is read with `zpool list` over the guest agent (Graphite lost `zfspool`) | [2026-11-08-truenas-zpool-health-textfile](2026-11-08-truenas-zpool-health-textfile.md) | [truenas-graphite-exporter.md](../services/truenas-graphite-exporter.md) |
 
 ## Media
 

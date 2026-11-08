@@ -28,16 +28,31 @@ The Ansible roles resolve `config/vector/` from `playbook_dir`
 `make check-vector-config` checks both defaults point at the repo's
 `config/vector/`.
 
+Those paths are written into `scripts/check-vector-config.py` on purpose
+(`GUEST_TEMPLATE`, `PVE_TEMPLATE`, `CONFIG_DIR_DEFAULTS`, `NIX_HOSTS`), so the
+check cannot pass by following a moved file. If you add a consumer, move a role
+or rename a defaults variable, update those constants in the same change;
+the check fails with a missing-file or missing-variable error until you do.
+
 Each consumer sets only `inputs` and `endpoint` on the sink and its own
 `journald` source. NixOS hosts read the whole journal
 (`current_boot_only = false`). Debian trixie is systemd 257, where Vector
-0.57 rejects that, so the Debian guests and the Proxmox host use `true`.
+rejects that (seen on 0.57; the fleet runs 0.61.0), so the Debian guests and
+the Proxmox host use `true`.
+
+The Debian guests and the Proxmox host install Vector from the Datadog apt repo
+at a pinned version, `debian_guest_vector_version` and `vector_version`
+(`0.61.0-1`), so a repo update cannot change the pipeline under a deploy. The
+NixOS hosts take theirs from nixpkgs. `make check-vector-config` fails if the
+two pins differ. To bump: change both, run the check, then deploy the guests
+and the hypervisor.
 
 ## Change the pipeline
 
-Edit the shared file, then run `make check-vector-config`. It renders every
-consumer, fails if one differs from the shared files, and runs
-`vector validate` on each render. On Darwin, set `ALLOW_NO_VECTOR=1` to skip
+Edit the shared file, then run `make check-vector-config`. It renders five
+configs (the three NixOS hosts, the one guest template that serves all four
+Debian guests, and the hypervisor template), fails if one differs from the
+shared files, and runs `vector validate` on each render. On Darwin, set `ALLOW_NO_VECTOR=1` to skip
 the validate step; CI runs it.
 
 Roll out with `make deploy-host HOST=...` (NixOS), `make deploy-debian-*`

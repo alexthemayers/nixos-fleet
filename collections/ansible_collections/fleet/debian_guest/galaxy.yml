@@ -6,8 +6,9 @@ readme: README.md
 authors:
   - Alex Mayers <a.mayers102@gmail.com>
 description: >
-  Install and maintain proxmox-applications-debian, the Debian replacement
-  platform for proxmox-applications-1.
+  Install and maintain the Debian guests: proxmox-applications-debian,
+  proxmox-gitlab-debian, proxmox-observability-debian and the proxmox-dev
+  builder.
 license:
   - UNLICENSED
 tags:
