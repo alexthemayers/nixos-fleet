@@ -12,6 +12,7 @@ path is exercised without touching a disk. What must hold:
 """
 
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -19,6 +20,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Not "bash" by name through a fixed PATH: the CI image keeps bash in the Nix
+# store, not in /usr/bin or /bin.
+BASH = shutil.which("bash")
 SCRIPT = (
     ROOT
     / "collections/ansible_collections/fleet/debian_guest/roles/base/files/grow-root.sh"
@@ -82,7 +86,8 @@ class GrowRootTests(unittest.TestCase):
         full = {
             "BLOCK_SIZE": str(block_size),
             "FS_BLOCKS": str(fs_bytes // block_size),
-            "PATH": f"{self.bin}:/usr/bin:/bin",
+            # Shims first; every other tool (awk, ...) comes from the real PATH.
+            "PATH": f"{self.bin}:{os.environ['PATH']}",
             "GROW_ROOT_SYSFS": str(self.sysfs),
             "CALLS": str(self.calls),
             "FS_TYPE": "ext4",
@@ -92,7 +97,7 @@ class GrowRootTests(unittest.TestCase):
             **{k: str(v) for k, v in env.items()},
         }
         return subprocess.run(
-            ["bash", str(SCRIPT)], env=full, capture_output=True, text=True, check=False
+            [BASH, str(SCRIPT)], env=full, capture_output=True, text=True, check=False
         )
 
     def called(self):
