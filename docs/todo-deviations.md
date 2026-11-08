@@ -20,6 +20,20 @@ Keep it short and true. Topology and product freezes live in
   so `/var/backup/postgresql` grew to 3.3G and filled the root disk to 86%.
   Now `RuntimeDirectory=postgresql-backup` and the scratch file is
   `$RUNTIME_DIRECTORY/verify.txt`. See [services/postgres.md](services/postgres.md).
+- **`postgresqlBackup.timer` was not `Persistent`** — fixed. A reboot cleared the
+  timer's last-trigger stamp, `systemd_timer_last_trigger_seconds` read 0, and
+  `BackupTimerStale` paged on a healthy backup after the 2026-11-08 kernel
+  reboot (the 02:00 dump had landed and passed `zstd -t`). The timer now sets
+  `Persistent=true`, which also runs a dump the host slept through;
+  `config/eval-guards.nix` fails evaluation without it. The alert stays
+  until the next 02:00 run writes a stamp. See
+  [services/postgres.md](services/postgres.md).
+- **PgBouncer rejected Vikunja 2.8.0's `default_transaction_isolation`** —
+  fixed. `ignore_startup_parameters` only listed `extra_float_digits` and
+  `search_path`, so the container exited within 200 ms of every start with
+  `FATAL: unsupported startup parameter`. The parameter is now ignored (the
+  server default is read committed); `config/eval-guards.nix` fails evaluation
+  if any of the three is dropped. See [services/postgres.md](services/postgres.md).
 - **Prometheus kept running stale config and rules** — the observability role
   notified a `/-/reload` handler, but `prometheus.yml` and `rules.yaml` are
   bind-mounted as single files and `copy` writes a new inode, so the container

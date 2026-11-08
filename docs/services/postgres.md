@@ -59,6 +59,15 @@ starvation and optimize memory overhead:
   otherwise inherits `default_pool_size=4`, and Immich queued then
   `query_wait_timeout`. Immich at 8 still timed out during upload bursts
   (API + microservices).
+- **Ignored startup parameters**: `ignore_startup_parameters` lists
+  `extra_float_digits`, `search_path` and `default_transaction_isolation`.
+  PgBouncer rejects any other startup parameter and the client exits at once
+  (`FATAL: unsupported startup parameter`). Vikunja's pgx sends
+  `search_path` (2.5+) and `default_transaction_isolation` (2.8+); the second
+  crash-looped Vikunja 2.8.0 on 2026-11-08. The server default is read
+  committed, so ignoring the parameter changes nothing a session gets.
+  `config/eval-guards.nix` fails evaluation if one is dropped. A new client
+  that crash-loops with that message needs its parameter added here.
 - **Idle servers**: `server_idle_timeout=60` so auth_query and unused
   transaction-mode backends do not sit for days. That timeout does not
   drop a server assigned to a session client.
@@ -100,6 +109,10 @@ PostgreSQL runs version **17** with vector extensions `pgvector` and `vectorchor
       pass reaches the `find -delete` that frees `/var/backup/postgresql`. `postStart` runs as `postgres`, so the
       scratch file must live under the unit's `RuntimeDirectory` — a plain `/run/...` path is not writable and fails
       the unit every night while leaving the archives to pile up.
+    - **Persistent timer**: `postgresqlBackup.timer` sets `Persistent=true` (`services/postgres.nix`, guarded in
+      `config/eval-guards.nix`). The `BackupTimerStale` alert reads `systemd_timer_last_trigger_seconds`, which is 0
+      for a timer with no stamp. Without `Persistent`, a reboot cleared the stamp and the alert fired on a healthy
+      backup (2026-11-08). A dump missed while the host was down now runs at boot.
 
 ## Alerting
 
@@ -116,6 +129,58 @@ backend. Dashboards: Postgres Exporter, PgBouncer.
 | `PgBouncerWaitingClients` | clients waiting on a pool for 1m |
 | `PgBouncerPoolNearCapacity` | current / pool_size above 85% **and** waiting clients |
 | `PgBouncerClientsNearMax` | client slots above 85% of 200 |
+| `PostgresCollationVersionMismatch` | a database's recorded collation version differs from glibc's (critical, 10m) |
+| `PostgresCollationCheckStale` | the collation timer has not written for 30m, or the series is gone |
 
 PgBouncer dashboard reserve-pool panel uses gauge
 `pgbouncer_databases_reserve_pool` (not `*_size`, and not `rate()`).
+
+The collation alerts read `pg_database_collation_mismatch` and
+`pg_collation_check_timestamp_seconds`, written every 5 minutes by
+`postgres-collation-metric.timer` ([script](../../scripts/postgres-collation-metric.sh),
+node_exporter textfile directory, no `postgres_exporter` query). Panels
+**Postgres collation mismatch** and **Collation check age** are on the
+`fleet-updates` dashboard.
+([2026-11-08-postgres-collation-drift](../adr/2026-11-08-postgres-collation-drift.md))
+
+## Collation after a glibc bump
+
+A `flake.lock` bump can move glibc. Postgres records the collation version
+each database was built under; when glibc differs, the journal warns
+`database "…" has a collation version mismatch` and text btree indexes may
+be mis-ordered until rebuilt. First seen 2026-11-08 (glibc 2.42 to 2.44, all
+nine databases).
+
+Check (the socket is on port 5433, not the default):
+
+```bash
+sudo -u postgres psql -p 5433 -Atc "select datname, datcollversion,
+  pg_database_collation_actual_version(oid) from pg_database order by 1"
+```
+
+Repair, one database at a time, smallest first. It is online
+(`REINDEX ... CONCURRENTLY`), so the apps keep running. It rebuilds only
+indexes whose collation is the default (oid 100); vector and other
+non-collation indexes are untouched. User indexes only: no catalog index
+uses the default collation here (checked per database with
+`indrelid < 16384`).
+
+```sql
+-- in each database; \gexec runs each generated statement on its own
+select format('REINDEX INDEX CONCURRENTLY %s', i.indexrelid::regclass)
+from pg_index i
+where exists (select 1 from unnest(i.indcollation) x where x = 100)
+  and i.indrelid >= 16384
+order by pg_relation_size(i.indexrelid)
+\gexec
+
+select count(*) from pg_index where not indisvalid;  -- must be 0
+ALTER DATABASE "<name>" REFRESH COLLATION VERSION;
+```
+
+Stop on the first error and fix invalid `_ccnew` leftovers before going on.
+A unique index that fails to rebuild holds duplicates: that is the data the
+alert exists to catch. Before starting, check free space on
+`/var/lib/postgresql` (the largest index is 34 MB, in `immich`) and that
+last night's `postgresqlBackup` landed. 2026-11-08: 1,770 indexes in about
+40 s.

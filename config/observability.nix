@@ -140,8 +140,14 @@ in
   systemd.services.vector.serviceConfig.MemoryMax = "256M";
   systemd.services.vector.serviceConfig.MemoryHigh = "192M";
 
-  # nixpkgs exporter. MagicDNS miss used to fail activation; Restart=always
-  # plus after=nss-lookup is enough.
+  # nixpkgs exporter. It resolves every target once at startup and exits 1 on a
+  # miss. A switch that bumps Tailscale restarts tailscaled, MagicDNS is
+  # briefly gone, the restarted exporter misses a name, and
+  # switch-to-configuration counts the unit in auto-restart as failed, so
+  # deploy-rs rolled xcloud-caddy back (2026-11-08). Restart=always and
+  # after=nss-lookup do not cover that. restartIfChanged = false leaves the
+  # running exporter alone through the switch; restart it after the switch
+  # (docs/runbooks/updates.md, Nix hosts).
   services.prometheus.exporters.smokeping = {
     enable = true;
     listenAddress = "0.0.0.0";
@@ -163,6 +169,7 @@ in
       "systemd-resolved.service"
       "nss-lookup.target"
     ];
+    restartIfChanged = false;
     serviceConfig.Restart = "always";
     serviceConfig.RestartSec = "10s";
   };
