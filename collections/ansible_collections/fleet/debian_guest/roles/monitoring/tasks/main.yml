@@ -8,9 +8,19 @@
   changed_when: false
   check_mode: false
 
+- name: Require a tailnet IPv4 address
+  ansible.builtin.assert:
+    that:
+      - debian_guest_tailscale_ipv4.stdout_lines | length > 0
+      - debian_guest_tailscale_ipv4.stdout_lines | first is match('^100\\.\\d+\\.\\d+\\.\\d+$')
+    fail_msg: >-
+      `tailscale ip -4` printed {{ debian_guest_tailscale_ipv4.stdout_lines }};
+      an exporter needs a 100.x tailnet address to bind. The first line is used.
+    quiet: true
+
 - name: Remember the exporter listen address
   ansible.builtin.set_fact:
-    debian_guest_exporter_ip: "{{ debian_guest_tailscale_ipv4.stdout | trim }}"
+    debian_guest_exporter_ip: "{{ debian_guest_tailscale_ipv4.stdout_lines | first }}"
 
 # The collectors package carries the apt, nvme and smartmon timers. They write
 # /var/lib/prometheus/node-exporter, the textfile directory set below. The apt

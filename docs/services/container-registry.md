@@ -37,13 +37,14 @@ attachment is configured:
 ## Key Configurations
 
 - **Rootless Podman Cache Containers**: Caches are deployed using rootless Podman containers run as the system user
-  `docker-registry`. Sub-uid/gid mappings are defined to isolate container operations:
-  ```nix
-  users.users.docker-registry = {
-    subUidRanges = [ { startUid = 500000; count = 65536; } ];
-    subGidRanges = [ { startGid = 500000; count = 65536; } ];
-  };
-  ```
+  `docker-registry` (UID 994, GID 980). The `registry_cache` role pins the sub-uid/gid range
+  (`docker-registry:500000:65536` in `/etc/subuid` and `/etc/subgid`) that isolates container operations.
+- **Cache data ownership**: everything under `/mnt/ssd/container-registry/cache/*` is `994:980`, mode `0770`. The
+  role re-asserts owner and group recursively on every apply, because the group was renumbered to 980 after blobs
+  existed and 532 docker-cache entries kept the old GID 993 (now `clock`) until 2026-11-08. Check:
+  `find /mnt/ssd/container-registry/cache \( ! -user 994 -o ! -group 980 \)` must print nothing. Entries under
+  `/var/lib/docker-registry-cache/*/.local` are rootless Podman layer files mapped through the sub-uid range and
+  are expected to carry other owners.
 - **Weekly Garbage Collection**: A oneshot systemd service (`container-registry-gc`) runs at Sunday 04:00:00 to clean up
   untagged cached layers across all registries using:
   ```bash
@@ -68,4 +69,4 @@ attachment is configured:
     non-zero with `Path not found`. The GC treats that one message as an empty
     cache and skips it, so an unused mirror does not fail the whole unit.
 - **Registry Mirrors**: Host nodes route their container runtime pull requests to these local caches by overriding
-  `/etc/containers/registries.conf` (e.g. mapping `docker.io` requests to `proxmox-applications-2:5000`).
+  `/etc/containers/registries.conf` (e.g. mapping `docker.io` requests to `proxmox-gitlab-debian:5000`).

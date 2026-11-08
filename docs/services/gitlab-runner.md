@@ -66,12 +66,18 @@ To isolate build environments and keep them secure, the runner uses
 - **Registry Mirrors Integration**: Overwrites
   `/etc/containers/registries.conf` for Podman runtimes to force the
   runner to pull image layers from the local caches (e.g.
-  `proxmox-applications-2:5000` for Docker Hub) rather than downloading
+  `proxmox-gitlab-debian:5000` for Docker Hub) rather than downloading
   them over the WAN on every job run.
 - **Concurrency**: Set to a maximum of `10` concurrent jobs; the docker
   executor `limit` is 4. The `test` job also takes
   `resource_group: proxmox-dev-nix` so a flake check does not overlap
   other Nix work on the 12 GiB VM.
+- **Config directory mode**: the `builder` role keeps `/etc/gitlab-runner` at
+  `0750 root:gitlab-runner` and `config.toml` at `0640`. A `gitlab-runner`
+  package upgrade resets the directory to `0700` (seen 2026-11-08 after
+  19.5.3); the runner itself runs as root, so nothing breaks, but the drift is
+  real. `make deploy-debian-dev ANSIBLE_ARGS='--tags builder'` restores it and
+  restarts nothing.
 - **DynamicUser Disabled**: Dynamic system users are disabled on the
   systemd service to prevent group and file permission conflicts when
   interacting with the socket.
