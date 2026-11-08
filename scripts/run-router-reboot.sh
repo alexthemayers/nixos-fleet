@@ -27,14 +27,17 @@ args=$(printf '%q ' "$cmd" "$@")
 
 rsync -lt scripts/router-reboot.py "$HOST:$DIR/router-reboot.py"
 rsync -lt secrets/router/secrets.yaml "$HOST:$DIR/secrets.yaml"
+# shellcheck disable=SC2029 # $DIR is expanded here on purpose
 ssh "$HOST" "chown root:root $DIR/* && chmod 700 $DIR/router-reboot.py && chmod 600 $DIR/secrets.yaml"
 
 if [ "$cmd" = status ]; then
+	# shellcheck disable=SC2029 # $DIR and $args are expanded here on purpose
 	ssh "$HOST" "cd $DIR && python3 router-reboot.py $args"
 	exit $?
 fi
 
 unit="router-reboot-$(date +%s)"
+# shellcheck disable=SC2029 # $LOG, $unit and $DIR are expanded here on purpose
 ssh "$HOST" ": > $LOG && systemd-run --quiet --unit=$unit --working-directory=$DIR \
 	-p StandardOutput=append:$LOG -p StandardError=append:$LOG \
 	python3 router-reboot.py $args"

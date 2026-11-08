@@ -6,6 +6,19 @@ Covers docs/, README.md, AGENTS.md, .cursor/. ADRs are historical: links are
 not checked, and scripts/* and make targets are not checked either.
 Only code spans and fenced code lines are read as make commands, so prose
 such as "make it work" is ignored.
+
+Link forms (see link_targets; each one is pinned by a test):
+  checked    inline `[t](path)` and images `![t](path)`; a title
+             `[t](path "title")`; an angle-bracket destination `[t](<path>)`;
+             percent-encoded paths (`my%20file.md`); one level of balanced
+             parentheses in a path; reference definitions `[ref]: path`
+             (the `[t][ref]` use sites are not needed: the definition is the
+             link); links inside code spans and fences too.
+  stripped   a `#fragment` or `?query`: the file must exist, the anchor is NOT
+             validated. A fragment-only link (`#section`) is skipped.
+  ignored    external schemes (`https:`, `mailto:`, ...), autolinks
+             `<https://...>`, raw HTML (`<a href>`), footnote definitions
+             `[^1]: text`, and a reference use with no definition.
 """
 
 from __future__ import annotations
@@ -13,9 +26,18 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
-LINK_RE = re.compile(r"\]\(([^)#\s]+)(#[^)]*)?\)")
+# `](` destination [title] `)`. The destination is `<...>` or a run of
+# non-space characters with at most one level of balanced parentheses.
+INLINE_LINK_RE = re.compile(
+    r"\]\(\s*(<[^>\n]*>|(?:[^()\s]|\([^()\s]*\))+)"
+    r"(?:\s+(?:\"[^\"\n]*\"|'[^'\n]*'))?\s*\)"
+)
+# `[label]: destination` at the start of a line. `[^1]:` is a footnote.
+REF_DEF_RE = re.compile(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)", re.MULTILINE)
+EXTERNAL_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 SCRIPT_RE = re.compile(r"(?:^|[\s`\"'(])/?(scripts/[A-Za-z0-9_.-]+\.(?:sh|py))\b")
 
 # `make foo` anywhere in an inline code span (after `&&`, `;`, `||` or a pipe
@@ -27,11 +49,27 @@ MAKE_CMD_RE = re.compile(
 MAKE_LINE_RE = re.compile(r"^\s*(?:\$ )?make\s+([a-z][a-z0-9_-]*)(?![a-z0-9_*-])")
 MAKE_TARGET_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_.-]*)\s*:(?!=)", re.MULTILINE)
 
-SKIP_PREFIXES = (
-    "http://",
-    "https://",
-    "mailto:",
-)
+
+def link_targets(text: str) -> list[str]:
+    """Repo-relative file targets of every checked link in `text`.
+
+    The destination is unwrapped from `<...>`, stripped of `#fragment` and
+    `?query`, then percent-decoded. External schemes and fragment-only links are
+    dropped. Order is document order within each form.
+    """
+    out: list[str] = []
+    raw = [m.group(1) for m in INLINE_LINK_RE.finditer(text)]
+    raw += [m.group(1) for m in REF_DEF_RE.finditer(text)]
+    for dest in raw:
+        if dest.startswith("<") and dest.endswith(">"):
+            dest = dest[1:-1]
+        if EXTERNAL_SCHEME_RE.match(dest):
+            continue
+        # Split on the raw text first: an encoded %23 or %3F is part of the name.
+        dest = unquote(dest.split("#", 1)[0].split("?", 1)[0])
+        if dest:
+            out.append(dest)
+    return out
 
 
 def make_targets() -> set[str]:
@@ -85,10 +123,7 @@ def main() -> int:
 
         # ADRs keep historical links to deleted stubs; do not fail those.
         if not adr:
-            for m in LINK_RE.finditer(text):
-                target = m.group(1)
-                if target.startswith(SKIP_PREFIXES) or target.startswith("#"):
-                    continue
+            for target in link_targets(text):
                 # template placeholders in adr-template
                 if "YYYY-MM-DD" in target:
                     continue

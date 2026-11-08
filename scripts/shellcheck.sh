@@ -17,5 +17,6 @@ if [ "$1" = "scripts/*.sh" ]; then
   exit 1
 fi
 
-shellcheck --severity=warning "$@"
+# -x follows `source` directives; SCRIPTDIR lets `# shellcheck source=nix-common.sh` resolve.
+shellcheck --severity=style -x --source-path=SCRIPTDIR "$@"
 echo "✓ shellcheck ok ($# scripts)"
