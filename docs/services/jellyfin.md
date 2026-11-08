@@ -140,7 +140,7 @@ See [jellyfin-metadata.md](../runbooks/jellyfin-metadata.md).
   ([jellyfin-metadata.md](../runbooks/jellyfin-metadata.md)).
 - **Refresh**: Identify the item, confirm the NFO `tmdbid`, lock it.
   Do not "Replace all metadata" on a library.
-- **Audit**: `make jellyfin-library-audit` SSHes to apps-1 and reports
+- **Audit**: `make jellyfin-library-audit` SSHes to `proxmox-applications-debian` and reports
   missing sidecars, multi-movie folders, nested season packs, rarsets,
   and AppleDouble `._*`
   ([jellyfin-metadata.md](../runbooks/jellyfin-metadata.md)).

@@ -47,7 +47,7 @@ Edge vhosts (facts in the registry files, not here):
   `health_uri`: a health check that marked the only upstream down
   would 502 every request while `immich-server` restarts.
 - `gitlab`, `registry` &rarr; `proxmox-gitlab-debian` (`:8080` and `:5005`)
-- `grafana`, `ntfy` &rarr; `proxmox-observability`
+- `grafana`, `ntfy` &rarr; `proxmox-observability-debian`
 
 There are **no** `prometheus.alexmayers.co.za` or
 `alertmanager.alexmayers.co.za` vhosts. The other unlisted

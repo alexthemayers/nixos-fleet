@@ -223,7 +223,7 @@
             "uid": "${datasource}"
           },
           "expr": "intel_gpu_frequency_actual_mhz{gt=\"gt1\",host=\"proxmox-applications-debian\"}",
-          "legendFormat": "apps-1 GT1",
+          "legendFormat": "apps GT1",
           "refId": "A"
         }
       ]

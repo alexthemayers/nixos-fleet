@@ -85,7 +85,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Unit state (apps-1)",
+      "title": "Unit state (proxmox-applications-debian)",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -129,7 +129,7 @@
     },
     {
       "type": "timeseries",
-      "title": "UDP buffer errors (apps-1)",
+      "title": "UDP buffer errors (proxmox-applications-debian)",
       "gridPos": {
         "h": 8,
         "w": 24,

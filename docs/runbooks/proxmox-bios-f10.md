@@ -247,8 +247,12 @@ journalctl -k -b | grep -i BERT || true
 
 Prometheus / alerts:
 
-- `node_dmi_info{host="proxmox",bios_version="F6"}` becomes absent →
-  **`ProxmoxBIOSOutdated` clears automatically** (expr matches F6 only).
+- `node_dmi_info{host="proxmox",bios_version="F6"}` becomes absent and
+  `bios_version="F10"` appears → **`ProxmoxBIOSOutdated` clears
+  automatically**. The expr is `node_dmi_info{host="proxmox",bios_version!="F10"} == 1`,
+  so any other version (F6, F8, a future beta) fires it. Check the loaded rule
+  in Prometheus, not just the absence of an alert: the host reports F10, which
+  silences both this expr and the old F6-only one.
 - Confirm `node_hardware_pci_driver_bound{device_name="igpu"} == 1`,
   SR-IOV gauges, and no new `ProxmoxHardwareErrorBERT`.
 - Dashboard: `fleet-hardware`.

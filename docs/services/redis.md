@@ -14,8 +14,8 @@ Paperless with it.
 | Instance       | Port | Consumer                         |
 |----------------|------|----------------------------------|
 | `oauth2-proxy` | 6379 | oauth2-proxy sessions on `xcloud-caddy` |
-| `vikunja`      | 6380 | Vikunja on apps-1 and apps-2     |
-| `paperless`    | 6381 | Paperless on apps-1              |
+| `vikunja`      | 6380 | Vikunja on `proxmox-applications-debian` |
+| `paperless`    | 6381 | Paperless on `proxmox-applications-debian` |
 
 ## Authentication and firewall
 
