@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
+.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
 
 # Single source of truth for the fleet inventory used by the operator targets.
 # Keep in sync with config/fleet-inventory.nix; scripts/check-inventory.sh
@@ -84,7 +84,7 @@ lint:
 	./scripts/lint.sh
 
 # Full local gate matching GitLab `test` (except jellyfin-io-bench build).
-ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-updates-scripts test-postgres-collation-metric test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
+ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-updates-scripts test-postgres-collation-metric test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
 
 # Offline ansible-lint for ansible/ and fleet.debian_guest. Not folded into
 # make lint (Nix flake check stays Nix-only).
@@ -140,6 +140,10 @@ test-updates-scripts:
 # postgres-collation-metric.sh with a fake psql: a failing query publishes nothing.
 test-postgres-collation-metric:
 	python3 ./scripts/test_postgres_collation_metric.py
+
+# The Tailscale exporter env file must reach `podman --env-file` unquoted.
+test-obs-tailscale-env:
+	python3 ./scripts/test_obs_tailscale_env.py
 
 # Podman units pull their pinned image outside the unit's MemoryHigh.
 test-apps-image-pull:

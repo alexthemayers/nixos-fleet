@@ -141,13 +141,28 @@
     mode: "0600"
   no_log: true
 
+# `podman --env-file` keeps quote characters in values (a systemd
+# EnvironmentFile strips them). The sops blob is written systemd-style with
+# quoted values, so the exporter sent "<id>" and "<secret>" and Tailscale
+# answered 401 "API token invalid" on every start after the file changed
+# (2026-11-08). The credentials are alphanumeric, so stripping quotes is safe.
 - name: Install the Tailscale exporter environment
   ansible.builtin.copy:
     dest: /etc/observability/tailscale-exporter.env
-    content: "{{ debian_guest_secrets.tailscale.exporter_env }}"
+    content: |-
+      {{ debian_guest_secrets.tailscale.exporter_env | replace('"', '') | replace("'", '') }}
     owner: tailscale-exporter
     group: tailscale-exporter
     mode: "0600"
+  no_log: true
+
+# grep exits 1 when nothing matches. 0 means a quote is still there, 2 means
+# the file is unreadable; both fail the deploy.
+- name: Check the Tailscale exporter environment has no quoted values
+  ansible.builtin.command: grep -cE "[\"']" /etc/observability/tailscale-exporter.env
+  register: debian_guest_obs_ts_env_quotes
+  changed_when: false
+  failed_when: debian_guest_obs_ts_env_quotes.rc != 1
   no_log: true
 
 - name: Install the ntfy webhook environment
