@@ -60,13 +60,18 @@
     src: grow-root.sh
     dest: /usr/local/sbin/fleet-grow-root
     mode: "0755"
+  register: debian_guest_grow_root_script
 
+# Runs in check mode too (it is idempotent and says whether it would grow),
+# unless the script itself is about to be installed or replaced: then there is
+# nothing trustworthy to run yet.
 - name: Grow the root partition and filesystem to the block device
   ansible.builtin.command:
     argv: [/usr/local/sbin/fleet-grow-root]
   register: debian_guest_grow_root
-  changed_when: "'changed' in debian_guest_grow_root.stdout"
+  changed_when: debian_guest_grow_root.stdout | trim == 'changed'
   check_mode: false
+  when: not (ansible_check_mode and debian_guest_grow_root_script is changed)
 
 - name: Install the base package set
   ansible.builtin.apt:
