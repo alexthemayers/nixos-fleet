@@ -182,6 +182,10 @@ only thing that sees that. See [prometheus.md](services/prometheus.md)
 `m3pro`) is in the `vector` group in
 [`roles/observability/files/rules.yaml`](../collections/ansible_collections/fleet/debian_guest/roles/observability/files/rules.yaml). Dashboard:
 `fleet-vector`.
+The `vector` scrape job must list every host in the `node exporter` job except
+`m3pro` (the operator laptop). The apps and GitLab guests ran Vector unscraped
+until 2026-11-08, so `VectorTargetDown` could not fire for them;
+`scripts/check-prometheus-scrapes.py` now fails CI on that drift.
 
 ---
 

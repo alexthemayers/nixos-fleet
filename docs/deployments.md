@@ -87,7 +87,7 @@ other Nix evals on the 12 GiB builder:
 - `make test-updates-scripts` (`updates-*.sh` against a fake `ssh`; refusal paths only)
 - `make test-check-dashboard-jobs` (pure helpers for the dashboard job guard)
 - `nix build .#packages.x86_64-linux.jellyfin-io-bench` on the GitLab builder
-- `live-promql` job (`allow_failure`): scheduled/manual only; `make check-live-promql` audits every dashboard/rule metric name against live Prometheus on the tailnet ([2026-11-07-dashboard-promql-guards](adr/2026-11-07-dashboard-promql-guards.md)). Local Darwin needs PyYAML (`nix-shell -p python3Packages.pyyaml` or `.#ci-tools` on PATH).
+- `live-promql` job (`allow_failure`): scheduled/manual only; `make check-live-promql` audits every dashboard/rule metric name and literal rule selector, requires every loaded rule to be healthy and to match `rules.yaml`, and evaluates every dashboard expr, against live Prometheus on the tailnet ([2026-11-07-dashboard-promql-guards](adr/2026-11-07-dashboard-promql-guards.md)). Cadence: a weekly GitLab pipeline schedule (CI/CD, Schedules; it is not stored in the repo), and a manual `web` pipeline or `make check-live-promql` after every observability deploy that changed `rules.yaml` or a dashboard, once Prometheus has been restarted. Local Darwin needs PyYAML (`nix-shell -p python3Packages.pyyaml` or `.#ci-tools` on PATH).
 
 No select stage, no child pipeline, no deploy jobs. `SSH_PRIVATE_KEY` is
 not used by CI.
@@ -148,7 +148,7 @@ gate and has no tailnet.
 | [scripts/check-inventory.sh](../scripts/check-inventory.sh) | `make check-inventory` | Makefile ↔ Nix; calls debian-inventory |
 | [scripts/check-debian-inventory.sh](../scripts/check-debian-inventory.sh) | (via `check-inventory`) | Debian guests ⊆ `fleet.inventory.hosts` |
 | [scripts/check-jellyfin-xml.sh](../scripts/check-jellyfin-xml.sh) | `make check-jellyfin-xml` | well-formed XML under apps role; **in CI** |
-| [scripts/shellcheck.sh](../scripts/shellcheck.sh) | `make shellcheck` | `scripts/*.sh`; **in CI** via `.#ci-tools` |
+| [scripts/shellcheck.sh](../scripts/shellcheck.sh) | `make shellcheck` | `scripts/*.sh` at `--severity=style` with `-x` (follows `source`); an intentional client-side `ssh` expansion or Nix `${}` carries a `# shellcheck disable=` with its reason; **in CI** via `.#ci-tools` |
 | [scripts/check-secrets.sh](../scripts/check-secrets.sh) | `make check-secrets` | age key decrypt; **not CI** |
 | [scripts/check-secrets-keys.py](../scripts/check-secrets-keys.py) | `make check-secrets-keys` | required key names; **in CI**; no decrypt |
 | [scripts/check-prometheus-rules.sh](../scripts/check-prometheus-rules.sh) | `make check-prometheus-rules` | hygiene + promtool on committed `rules.yaml` |
@@ -179,6 +179,12 @@ gate and has no tailnet.
 | [scripts/test_apps_image_pull.py](../scripts/test_apps_image_pull.py) | `make test-apps-image-pull` | the apps role pulls each pinned registry image as the app user, with `TMPDIR` on disk, before the unit starts (the unit's tmpfs `TMPDIR` counts against `MemoryHigh`); local builds are skipped; **in CI** |
 | [scripts/test_unit_memory_throttle.py](../scripts/test_unit_memory_throttle.py) | `make test-unit-memory-throttle` | `unit-memory-throttle.sh` against a fake cgroup tree (wrong counter, uncapped units, atomic write) and the monitoring-role tasks that install it on every guest; **in CI** |
 | [scripts/test_postgres_collation_metric.py](../scripts/test_postgres_collation_metric.py) | `make test-postgres-collation-metric` | fake `psql`; a failing or empty query publishes nothing; **in CI** |
+| [scripts/test_vikunja_pool.py](../scripts/test_vikunja_pool.py) | `make test-vikunja-pool` | Vikunja's `database.maxopenconnections` is set and no larger than its PgBouncer session `pool_size` ([postgres.md](services/postgres.md)); **in CI** |
+| [scripts/test_truenas_zpool_metrics.py](../scripts/test_truenas_zpool_metrics.py) | `make test-truenas-zpool-metrics` | `truenas-zpool-metrics.py` against a stubbed `qm`: a failed, partial or malformed query publishes no pool series, an expected pool that is not listed reads `missing` ([truenas-graphite-exporter.md](services/truenas-graphite-exporter.md)); **in CI** |
+| [scripts/test_check_live_promql.py](../scripts/test_check_live_promql.py) | `make test-check-live-promql` | the live PromQL audit's variable substitution, loaded-rule health and parity checks, and HTTP error path; every real dashboard expr must be resolvable; **in CI** |
+| [scripts/test_nix_common.py](../scripts/test_nix_common.py) | `make test-nix-common` | `nix_bin` in `nix-common.sh` prints a clear error and fails when Nix is missing, and the candidate and `PATH` order holds; **in CI** |
+| [scripts/test_iperf_coordinator.py](../scripts/test_iperf_coordinator.py) | `make test-iperf-coordinator` | the coordinator caps cross-site pairs at 120M and leaves local Proxmox pairs uncapped (the exported WAN value is the cap, [monitoring.md](monitoring.md)); both units set `FLEET_IPERF3_BIN`; **in CI** |
+| [scripts/test_grow_root.py](../scripts/test_grow_root.py) | `make test-grow-root` | `grow-root.sh` (base role, every Debian guest) with shimmed `findmnt`/`lsblk`/`growpart`/`tune2fs`: it supports only an **ext4 root that is the last partition** and refuses anything else with exit 1 before it changes a thing. It resizes only when the partition is at least one block longer than the ext4 block count (`tune2fs -l`), never by `findmnt` usable bytes, so a converged guest reports no change; **in CI** |
 
 `make edit-secrets HOST=` / `make updatekeys` for sops. Ansible
 (`make deploy-proxmox-host`) is not Nix; see
