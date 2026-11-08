@@ -134,6 +134,20 @@ node-exporter-collectors apt timer; the series is absent when nothing is
 pending). Dashboard: `fleet-updates`. Process:
 [updates.md](../runbooks/updates.md).
 
+Throttled units are in the `unit-crash-loops` group beside the restart
+alerts. A unit over `MemoryHigh` is throttled, not killed, so systemd says
+`active` and `up` can stay 1 while it serves nothing (blackbox at 64M and
+Vaultwarden at 128M on 2026-11-08). `UnitMemoryThrottled`
+(`rate(fleet_unit_memory_high_events_total[10m]) > 20` for 10 m, warning) reads
+`memory.events` from a node-exporter textfile written every 30 s by
+`unit-memory-throttle.sh` on every Debian guest. `UnitMemoryMetricStale`
+(`unit-memory.prom` older than 600 s) says when that file stops updating.
+The threshold sits between healthy units (about 0.01 events/s) and the two
+incidents (about 100/s and 2,600/s). Raw memory against the cap is not
+alertable: page cache fills every unit to `MemoryHigh` on purpose. Dashboard:
+`fleet-unit-memory`. Both alerts are unit-tested with synthetic series in
+`scripts/rule-tests/unit-memory.test.yaml`, run by `make check-obs-config`.
+
 Dashboard and rule PromQL are gated in CI by
 `make check-dashboard-jobs` (static; via `check-obs-config`) and
 `make check-live-promql` (scheduled/manual, `allow_failure`, needs

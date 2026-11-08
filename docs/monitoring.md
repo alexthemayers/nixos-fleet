@@ -164,6 +164,15 @@ Proxmox hypervisor) and forwards to Loki on `proxmox-observability:3100`.
       fire for them and the registry caches on `proxmox-gitlab-debian`
       restart-looped unseen for a day.
 
+The Debian guests also run `unit-memory-throttle.timer` (every 30 s,
+`roles/monitoring`). It writes `fleet_unit_memory_high_events_total`,
+`fleet_unit_memory_high_bytes` and `fleet_unit_memory_current_bytes` per
+capped service to `/var/lib/prometheus/node-exporter/unit-memory.prom`, from
+each cgroup's `memory.events`, because no exporter publishes it. A unit over
+`MemoryHigh` is throttled rather than killed, and `UnitMemoryThrottled` is the
+only thing that sees that. See [prometheus.md](services/prometheus.md)
+(Alerting) and [memory.md](memory.md). Test: `make test-unit-memory-throttle`.
+
 `VectorTargetDown` (`up{job="vector"} == 0` for 5m, excluding `gaming` /
 `m3pro`) is in the `vector` group in
 [`roles/observability/files/rules.yaml`](../collections/ansible_collections/fleet/debian_guest/roles/observability/files/rules.yaml). Dashboard:

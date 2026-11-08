@@ -26,6 +26,7 @@ There is no internal load balancer.
 | Garage decommissioned (zvol retained) | [2026-11-06-decommission-garage](2026-11-06-decommission-garage.md) | [proxmox-observability-debian.md](../services/proxmox-observability-debian.md) |
 | VM roots stay on TrueNAS NFS | [2026-09-07-nfs-vm-roots](2026-09-07-nfs-vm-roots.md) | [proxmox-host.md](../services/proxmox-host.md) |
 | `xcloud-postgres` is 1 GiB | [2026-09-04-xcloud-postgres-1g](2026-09-04-xcloud-postgres-1g.md) | [postgres.md](../services/postgres.md), [memory.md](../memory.md) |
+| Postgres collation drift after a glibc bump is alerted and fixed by targeted reindex | [2026-11-08-postgres-collation-drift](2026-11-08-postgres-collation-drift.md) | [postgres.md](../services/postgres.md) |
 | Two host lists plus `check-inventory` | [2026-08-29-inventory-check](2026-08-29-inventory-check.md) | [deployments.md](../deployments.md) |
 | App enablement is `fleet.apps`, not host files | [2026-09-18-fleet-apps-enable-by-host](2026-09-18-fleet-apps-enable-by-host.md) | [custom-options.md](../custom-options.md) |
 
@@ -42,6 +43,8 @@ the flake on 2026-11-04.
 | Decommission Attic; deploy from the builder store | [2026-11-03-decommission-attic](2026-11-03-decommission-attic.md) | [deployments.md](../deployments.md) |
 | rpi4 decommissioned; no aarch64-linux NixOS hosts | [2026-11-06-decommission-rpi4](2026-11-06-decommission-rpi4.md) | [deployments.md](../deployments.md) |
 | CI is lint only; operator deploys; no staging | [2026-11-05-ci-lint-only](2026-11-05-ci-lint-only.md) | [deployments.md](../deployments.md) |
+| The smokeping exporter is not restarted by a switch (a Tailscale bump rolled xcloud-caddy back) | [2026-11-08-smokeping-no-restart-on-switch](2026-11-08-smokeping-no-restart-on-switch.md) | [updates.md](../runbooks/updates.md) |
+| Podman images are pulled by the role, outside the unit's memory cap (a Vaultwarden pull stalled 7 minutes at `MemoryHigh`) | [2026-11-08-pull-images-outside-the-unit](2026-11-08-pull-images-outside-the-unit.md) | [updates.md](../runbooks/updates.md), [memory.md](../memory.md) |
 | Proxmox hypervisor is Ansible; vault stays local | [2026-08-31-proxmox-ansible](2026-08-31-proxmox-ansible.md) | [proxmox-host.md](../services/proxmox-host.md) |
 | Debian apps guest is its own Ansible collection | [2026-11-01-debian-applications-guest](2026-11-01-debian-applications-guest.md) | [proxmox-applications-debian.md](../services/proxmox-applications-debian.md) |
 | GitLab moves to a Debian guest in that collection | [2026-11-03-debian-gitlab-guest](2026-11-03-debian-gitlab-guest.md) | [proxmox-gitlab-debian.md](../services/proxmox-gitlab-debian.md) |
@@ -94,6 +97,7 @@ on 2026-11-06.
 | Desktops stay out of packet-loss alerts | [2026-09-01-workstation-probe-alerts](2026-09-01-workstation-probe-alerts.md) | [tailscale.md](../services/tailscale.md) |
 | Hardware, VFIO, SR-IOV, GPU series | [2026-09-07-hardware-and-vfio-monitoring](2026-09-07-hardware-and-vfio-monitoring.md) | [proxmox-host.md](../services/proxmox-host.md) |
 | Dashboard/rule PromQL checked statically and live | [2026-11-07-dashboard-promql-guards](2026-11-07-dashboard-promql-guards.md) | [prometheus.md](../services/prometheus.md), [grafana.md](../services/grafana.md) |
+| A unit throttled at `MemoryHigh` is alerted from `memory.events` (blackbox sat throttled with `up` = 1) | [2026-11-08-unit-memory-throttle-alert](2026-11-08-unit-memory-throttle-alert.md) | [prometheus.md](../services/prometheus.md), [monitoring.md](../monitoring.md) |
 
 ## Media
 
