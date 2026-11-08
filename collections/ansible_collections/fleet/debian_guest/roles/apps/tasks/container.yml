@@ -1,6 +1,10 @@
 ---
 # Install one rootless Podman unit from debian_guest_podman_apps.
-# podman run pulls the digest-pinned image on first start.
+# The digest-pinned image is pulled here, outside the unit. The unit sets
+# TMPDIR to /run/user/<uid>, a tmpfs that counts against MemoryHigh, so a pull
+# inside it is throttled to a standstill: Vaultwarden 1.37.5 sat 7 minutes with
+# 41k memory.high events on 2026-11-08, against 7 s outside the cap. Local
+# builds (localhost/) have nothing to pull.
 - name: Create the application home directory
   ansible.builtin.file:
     path: "{{ item.home | default('/var/lib/' ~ item.user) }}"
@@ -8,6 +12,58 @@
     owner: "{{ item.user }}"
     group: "{{ item.group | default(item.user) }}"
     mode: "0750"
+
+- name: Create the runtime directory podman needs for a pull
+  ansible.builtin.file:
+    path: "/run/user/{{ (debian_guest_app_users | selectattr('name', 'equalto', item.user) | first).uid }}"
+    state: directory
+    owner: "{{ item.user }}"
+    group: "{{ item.group | default(item.user) }}"
+    mode: "0700"
+  when: not item.image.startswith('localhost/')
+
+- name: Check the pinned image is in the app user's storage
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - "{{ item.user }}"
+      - --
+      - env
+      - "HOME={{ item.home | default('/var/lib/' ~ item.user) }}"
+      - "XDG_RUNTIME_DIR=/run/user/{{ (debian_guest_app_users | selectattr('name', 'equalto', item.user) | first).uid }}"
+      - TMPDIR=/var/tmp
+      - podman
+      - image
+      - exists
+      - "{{ item.image }}"
+    chdir: /
+  register: debian_guest_apps_image_present
+  changed_when: false
+  failed_when: debian_guest_apps_image_present.rc not in [0, 1]
+  when: not item.image.startswith('localhost/')
+
+- name: Pull the pinned image outside the unit's memory cap
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - "{{ item.user }}"
+      - --
+      - env
+      - "HOME={{ item.home | default('/var/lib/' ~ item.user) }}"
+      - "XDG_RUNTIME_DIR=/run/user/{{ (debian_guest_app_users | selectattr('name', 'equalto', item.user) | first).uid }}"
+      - TMPDIR=/var/tmp
+      - podman
+      - pull
+      - --quiet
+      - "{{ item.image }}"
+    chdir: /
+  register: debian_guest_apps_image_pull
+  changed_when: true
+  when:
+    - not item.image.startswith('localhost/')
+    - debian_guest_apps_image_present.rc | default(0) == 1
 
 - name: Remove stale native drop-ins
   ansible.builtin.file:

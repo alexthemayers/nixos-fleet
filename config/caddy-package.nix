@@ -5,5 +5,5 @@ pkgs.caddy.withPlugins {
     "github.com/mholt/caddy-l4@v0.1.1"
     "github.com/mholt/caddy-ratelimit@v0.1.1-0.20260612195517-5625512f24f6"
   ];
-  hash = "sha256-OdX+ZDWIZdKKiYklXzfSrPX1ZcIsVbmjsN8FUfQEiyY=";
+  hash = "sha256-GvBGfsbdwtFGfLkjTQX+l0d1/Fn/4eydtwR9wyxBEKM=";
 }

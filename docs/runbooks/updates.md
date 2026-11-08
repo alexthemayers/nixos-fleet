@@ -31,8 +31,8 @@ of truth for what the gates are.
 | Step | Target |
 |------|--------|
 | Check first | `make updates-status` (non-zero when a host is unreachable) |
-| Monthly window, one guest | `make updates-guest HOST=<guest>`: snapshot, `apt-get upgrade`, `systemctl reboot` inside the guest when asked, then the verify table. On 110 it refuses unless `gitlab-ce` is held. On 112 it stops the runner and leaves it stopped when a step fails |
-| One `gitlab-ce` stop | `BACKUPS_CONFIRMED=yes make updates-gitlab VERSION=19.2.10-ce.0`: the version must already be in `proxmox-gitlab-debian.yml`; refuses a stop that is not next and a missing hold; unholds, runs the `gitlab` role, holds again on any exit, waits for readiness and for batched background migrations |
+| Monthly window, one guest | `make updates-guest HOST=<guest>`: snapshot, `apt-get upgrade`, `systemctl reboot` inside the guest when asked, then the verify table. On 110 it refuses unless `gitlab-ce` is held. On 112 it stops the runner and leaves it stopped when a step fails. When apt restarted `tailscaled` without a reboot and the guest has NFS mounts that require it (VM 109), it waits for MagicDNS to resolve `truenas-scale`, clears a stale Podman `alive` marker for any user with no processes, runs `reset-failed` and `start multi-user.target`, then verifies. If MagicDNS does not come back it halts |
+| One `gitlab-ce` stop | `BACKUPS_CONFIRMED=yes make updates-gitlab VERSION=19.2.10-ce.0`: the version must already be in `proxmox-gitlab-debian.yml`; refuses a stop that is not next and a missing hold; unholds, runs the `gitlab` role (one retry for the advisory-lock release failure, see [GitLab](#gitlab)), holds again on any exit, waits for readiness and for batched background migrations |
 | Quarterly window | `make updates-proxmox CMD=<step>`, in the order below |
 | Snapshot cleanup | `make updates-snapshots CMD=list`, then `CMD=prune` (only `pre-update-*` older than 7 days) |
 
@@ -49,7 +49,8 @@ Quarterly steps, in order:
    the log); nothing else.
 5. `CONFIRM=yes CMD=shutdown-guests`: 112, 111, 110, 109. TrueNAS stays up.
 6. A TrueNAS update, when due, goes here in the web UI. Wait until
-   `ssh root@truenas-scale true` and NFS answer.
+   `qm guest exec 100 -- /usr/sbin/zfs list -H -o name ssd` answers from the
+   hypervisor and NFS is up (TrueNAS has no SSH service; port 22 is closed).
 7. `CONFIRM=yes CMD=shutdown-truenas`, then `CONFIRM=yes CMD=reboot`. It
    refuses while any VM runs and waits for a new boot id.
 8. `CMD=start-guests` when `onboot` raced the NFS mount (see
@@ -114,9 +115,28 @@ Then check that `HostRebootRequired` is clear.
 ### Container images
 
 Images are pinned by digest in the `apps` and `observability` role defaults
-(`debian_guest_obs_images` and `debian_guest_podman_apps`). Check upstream for a
-newer tag, change the digest, then apply the role tag for that app:
-`make deploy-debian-guest ANSIBLE_ARGS="--tags <app>"`. Each app user keeps
+(`debian_guest_obs_images` and `debian_guest_podman_apps`). The comment beside
+each digest is the tag it was resolved from; keep the two together. Read the
+running version first (OCI `version` label, or the app's own version endpoint,
+for example Prometheus `/api/v1/status/buildinfo`), check upstream for a newer
+tag, resolve that tag's manifest digest, and change both. Immich pins the
+linux/amd64 child manifest, not the index, so the OpenVINO build matches the
+host. Stateful apps (Immich, Keycloak, Vikunja, Vaultwarden, Actual, Jellyfin)
+stay within their major; the arr apps are bumped across a major only on
+purpose. Jellyfin's date-stamped tags are its unstable stream, not releases.
+Before a bump, dump the app's Postgres database and tar the SQLite or file
+data dirs (Vaultwarden, Actual) off the VM. Then apply the role tag for that
+app: `make deploy-debian-guest ANSIBLE_ARGS="--tags <app>"`. The role pulls the
+new digest first, as the app user with `TMPDIR=/var/tmp`, but it does not
+restart the unit: run `systemctl restart <unit>` afterwards and check the
+running digest. The pull has to happen outside the unit because the unit's
+`TMPDIR` is a tmpfs that counts against `MemoryHigh`: Vaultwarden's 128M cap
+throttled an in-unit pull to a standstill for 7 minutes on 2026-11-08 (41k
+`memory.high` events in `memory.events`; the same pull took 7 s outside).
+`scripts/test_apps_image_pull.py` guards it. If a unit had to be killed and
+`podman` then fails with `cannot re-exec process to join the existing user
+namespace`, `/run/user/<uid>/libpod/tmp/pause.pid` names a dead PID: remove it,
+and only when `pgrep -u <user>` finds nothing. Each app user keeps
 its own Podman store, so old images pile up: after a bump run
 `podman image prune -a` as that user. VM 109's root was 96% full on a 35 GiB
 disk on 2026-11-04 (`NodeFilesystemAlmostOutOfSpace`); it is now 100 GiB
@@ -133,12 +153,34 @@ and before you start:
 
 1. `gitlab-backup create` on VM 110, then wait for `gitlab-backup-sync`.
 2. A ZFS snapshot on TrueNAS of the GitLab and registry datasets. The
-   qcow2 snapshot does not cover the loop images on NFS.
+   qcow2 snapshot does not cover the loop images on NFS. TrueNAS has no SSH
+   service, so run `zfs` inside VM 100 through the guest agent from the
+   hypervisor (read-only `zfs list` checked 2026-11-08):
+   `ssh root@proxmox 'for ds in ssd/gitlab ssd/container-registry; do qm guest exec 100 -- /usr/sbin/zfs snapshot $ds@pre-gitlab-<version>-<date>; done'`.
+   List them with `qm guest exec 100 -- /usr/sbin/zfs list -t snapshot -H -o name -r ssd/gitlab ssd/container-registry`.
 3. A fresh dump of the `gitlab` database from `xcloud-postgres`. A schema
    migration cannot be undone by the old package ([restore-gitlab.md](restore-gitlab.md)).
+   Stream it to the builder and read its table of contents back (about 190 MB
+   of database, 20 MB dump):
+   `ssh root@xcloud-postgres 'sudo -u postgres pg_dump -p 5433 -h /run/postgresql -Fc gitlab' | ssh root@proxmox-dev 'cat > /root/pre-update-dumps/gitlab-before-<version>-<date>.dump'`,
+   then `pg_restore -l` on the Postgres host (`proxmox-dev` has no
+   `pg_restore`) must list `projects`, `users`, and `schema_migrations`.
 
 Then change `debian_guest_gitlab_version`, `apt-mark unhold gitlab-ce`,
-`make deploy-debian-gitlab ANSIBLE_ARGS="--tags gitlab"`, and hold it again.
+`make deploy-debian-gitlab ANSIBLE_ARGS="--tags gitlab"`, and hold it again
+(`make updates-gitlab` does all of it).
+
+The deploy can fail after every migration committed with
+`ActiveRecord::ConcurrentMigrationError ... Failed to release advisory lock`
+and an aborted `gitlab-ctl reconfigure`. GitLab takes a session-level lock for
+the migration, and PgBouncer runs `gitlab` in transaction mode
+([services/postgres.md](../services/postgres.md); raw Postgres on 5433 stays
+closed), so the release can land on another server connection. It happened on
+both 19.0 to 19.2 and 19.2 to 19.5 (2026-11-08). `make updates-gitlab` retries
+the deploy once, and only when the output has that message and
+`gitlab-rake db:migrate:status` lists applied migrations and no `down` row. The
+retry has nothing to migrate and finishes reconfigure. Any other failure, a
+pending migration, or a second failure halts with `gitlab-ce` held.
 
 ### Nix hosts
 
@@ -149,6 +191,21 @@ then deploy from `proxmox-dev` (`make deploy-host HOST=…` /
 Do `xcloud-postgres` and `xcloud-caddy` one at a time: both are single
 points of failure. Reboot only for a kernel change.
 
+After each switch, restart `prometheus-smokeping-exporter` once `tailscaled`
+has settled (`restartIfChanged = false`, so the switch leaves the old binary
+running;
+[2026-11-08-smokeping-no-restart-on-switch](../adr/2026-11-08-smokeping-no-restart-on-switch.md)),
+and read the journal for the units you changed.
+
+Build both closures on the builder before activating either: a nixpkgs bump
+can change the Caddy plugin hash in `config/caddy-package.nix` (the build
+fails with `hash mismatch ... caddy-src-with-plugins`; take the `got:` hash).
+After switching `xcloud-postgres`, check for a glibc move: if
+`PostgresCollationVersionMismatch` fires or the journal says `collation
+version mismatch`, follow
+[Collation after a glibc bump](../services/postgres.md#collation-after-a-glibc-bump)
+before any GitLab stop, whose migrations build indexes.
+
 ## Quarterly hypervisor window
 
 Expect 10 to 12 minutes with every service down (2026-11-04: about 5 for
@@ -158,7 +215,9 @@ the guests to shut down, 2 for the host to boot, TrueNAS then a 90 s delay
 1. Check [the pending list](#check-first), the alerts, and that last night's
    backups landed. Tell anyone who uses Jellyfin.
 2. Snapshot VMs 109 to 112 (`qm snapshot`). Export the TrueNAS config and
-   check that the last scrub was clean. Snapshot the datasets on TrueNAS (the hypervisor has no ZFS pool).
+   check that the last scrub was clean. Snapshot the datasets on TrueNAS (the hypervisor has no ZFS pool;
+   TrueNAS has no SSH, so use `qm guest exec 100 -- /usr/sbin/zfs ...` as in
+   [GitLab](#gitlab)).
 3. `make proxmox-host-check`. **Do not pass `--tags packages` or any tag
    that includes the `packages` role: the `apt_upgrade` task inherits that
    tag and runs a full `dist-upgrade`.** Run the upgrade on purpose:
@@ -180,7 +239,9 @@ the guests to shut down, 2 for the host to boot, TrueNAS then a 90 s delay
    `onboot` set starts them again in order.
 7. **Verify:**
    * `uname -r` is the new kernel, `pveversion` is current
-   * SR-IOV VFs exist: `ip -br link | grep -c enp2s0f1v`
+   * SR-IOV VFs exist: `cat /sys/class/net/enp2s0f1np1/device/sriov_numvfs`
+     is 16. Do not count `enp2s0f1v*` netdevs: VFs held by running VMs are on
+     `vfio-pci` and have none (11 netdevs is normal with five VFs passed through)
    * the iGPU is bound: `lspci -nnk -s 00:02.0` shows `vfio-pci`, and the
      `node_hardware_pci_driver_bound{device_name="igpu"}` series is 1
    * `qm list` shows 100 and 109 to 112 running, and VMs 101, 102, 103, 106

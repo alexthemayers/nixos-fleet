@@ -72,7 +72,8 @@ The Grafana instance is configured to auto-provision datasources and dashboards 
       `fleet-grafana`; prometheus → `fleet-prometheus`; backups/kernel →
       `fleet-backups-kernel`; updates/reboots → `fleet-updates`; hardware/sriov/gpu → `fleet-hardware`;
       media-automation → `fleet-media-automation`; immich → `fleet-immich`;
-      iperf3 mesh → `fleet-iperf3`; NFS client congestion → `fleet-nfs`.
+      iperf3 mesh → `fleet-iperf3`; NFS client congestion → `fleet-nfs`;
+      unit `MemoryHigh` throttling → `fleet-unit-memory`.
     - Static and live PromQL guards:
       [2026-11-07-dashboard-promql-guards](../adr/2026-11-07-dashboard-promql-guards.md).
 - **Console Log format**: Configured to output logs in `json` format for ingestion by Vector/Loki.

@@ -44,7 +44,7 @@ in the monthly window: [updates.md](../runbooks/updates.md).
 
 ## GitLab
 
-Omnibus `gitlab-ce` held at `19.0.4-ce.0`. `apt-mark hold` and an
+Omnibus `gitlab-ce` held at `19.5.3-ce.0`. `apt-mark hold` and an
 unattended-upgrades blacklist stop a newer package from migrating the
 database. User `gitlab` is uid/gid 165, the ids from VM 102, so the
 loop image is not chowned.

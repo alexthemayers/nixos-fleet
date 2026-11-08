@@ -96,7 +96,11 @@ in
         idle_transaction_timeout = 0;
 
         # extra_float_digits: libpq/JDBC. search_path: pgx (Vikunja 2.5+).
-        ignore_startup_parameters = "extra_float_digits,search_path";
+        # default_transaction_isolation: pgx (Vikunja 2.8+). Without it the
+        # container exits at once with "unsupported startup parameter". The
+        # server default is read committed (checked 2026-11-08), so ignoring
+        # it does not change what a session gets.
+        ignore_startup_parameters = "extra_float_digits,search_path,default_transaction_isolation";
       };
 
       databases = {
@@ -350,6 +354,11 @@ in
     location = "/var/backup/postgresql";
     startAt = "*-*-* 02:00:00";
   };
+  # Persistent keeps the last-trigger stamp across a reboot. Without it the
+  # timer reads 0 after boot and BackupTimerStale fires on a healthy backup
+  # (it did on 2026-11-08, after the kernel reboot). It also runs a dump the
+  # host slept through. gitlab-backup.timer already sets it.
+  systemd.timers.postgresqlBackup.timerConfig.Persistent = true;
   systemd.services.postgresqlBackup = {
     environment.PGPORT = "5433";
     # postStart runs as postgres, which cannot write to /run itself. Let systemd
@@ -386,6 +395,38 @@ in
 
       ${pkgs.findutils}/bin/find /var/backup/postgresql -maxdepth 1 -type f -name '*.sql.zstd' -delete
     '';
+  };
+
+  # A nixpkgs bump that moves glibc changes the collation version the OS
+  # provides; every database then needs its text indexes rebuilt. Export the
+  # drift so PostgresCollationVersionMismatch fires instead of the next deploy
+  # leaving it silent (docs/services/postgres.md, "Collation after a glibc
+  # bump"). Written to the node_exporter textfile directory that
+  # config/network-testing.nix creates (0775 root:node-exporter).
+  systemd.services.postgres-collation-metric = {
+    description = "Write Postgres collation drift metrics for node_exporter";
+    after = [ "postgresql.service" ];
+    path = [
+      config.services.postgresql.package
+      pkgs.coreutils
+    ];
+    environment = {
+      PSQL = "psql -p 5433 -h /run/postgresql";
+      PROM_DIR = "/var/lib/prometheus-node-exporter";
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      User = "postgres";
+      SupplementaryGroups = [ "node-exporter" ];
+      ExecStart = "${pkgs.bash}/bin/bash ${../scripts/postgres-collation-metric.sh}";
+    };
+  };
+  systemd.timers.postgres-collation-metric = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnUnitActiveSec = "5min";
+    };
   };
 
   # Vector is DynamicUser; journaldAccess already adds systemd-journal.

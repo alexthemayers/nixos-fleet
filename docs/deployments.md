@@ -169,11 +169,16 @@ gate and has no tailnet.
 | [scripts/jellyfin-library-audit.sh](../scripts/jellyfin-library-audit.sh) | `make jellyfin-library-audit` | read-only; SSH to proxmox-applications-debian |
 | [scripts/updates-status.sh](../scripts/updates-status.sh) | `make updates-status` | read-only apart from `apt-get update`; fails on an unreachable host ([runbook](runbooks/updates.md)) |
 | [scripts/updates-guest.sh](../scripts/updates-guest.sh) | `make updates-guest HOST=` | snapshot, `apt-get upgrade`, in-guest reboot, verify; refuses 110 without the `gitlab-ce` hold |
-| [scripts/updates-gitlab.sh](../scripts/updates-gitlab.sh) | `make updates-gitlab VERSION=` | one required stop; unhold, `gitlab` role, hold on any exit, readiness + migrations; needs `BACKUPS_CONFIRMED=yes` |
+| [scripts/updates-gitlab.sh](../scripts/updates-gitlab.sh) | `make updates-gitlab VERSION=` | one required stop; unhold, `gitlab` role, one retry on the advisory-lock release failure, hold on any exit, readiness + migrations; needs `BACKUPS_CONFIRMED=yes` |
 | [scripts/updates-proxmox.sh](../scripts/updates-proxmox.sh) | `make updates-proxmox CMD=` | `check`, `snapshot`, `upgrade`, `dkms-gate`, `shutdown-guests`, `shutdown-truenas`, `reboot`, `start-guests`, `verify`; outage steps need `CONFIRM=yes` |
 | [scripts/updates-snapshots.sh](../scripts/updates-snapshots.sh) | `make updates-snapshots CMD=` | `list`, `prune` (only `pre-update-*` older than 7 days) |
 | [scripts/updates-lib.sh](../scripts/updates-lib.sh) | (sourced) | host table, `rsh`, snapshot and verify helpers for the `updates-*` scripts |
 | [scripts/test_updates_scripts.py](../scripts/test_updates_scripts.py) | `make test-updates-scripts` | fake `ssh`/`make`/`ansible-playbook` on `PATH`; refusal paths; **in CI** |
+| [scripts/postgres-collation-metric.sh](../scripts/postgres-collation-metric.sh) | `postgres-collation-metric.timer` on `xcloud-postgres` | writes `pg_database_collation_mismatch` for the textfile collector ([postgres.md](services/postgres.md#collation-after-a-glibc-bump)) |
+| [scripts/test_obs_tailscale_env.py](../scripts/test_obs_tailscale_env.py) | `make test-obs-tailscale-env` | the exporter env task strips quotes and the deploy check fails on a leftover one; **in CI** |
+| [scripts/test_apps_image_pull.py](../scripts/test_apps_image_pull.py) | `make test-apps-image-pull` | the apps role pulls each pinned registry image as the app user, with `TMPDIR` on disk, before the unit starts (the unit's tmpfs `TMPDIR` counts against `MemoryHigh`); local builds are skipped; **in CI** |
+| [scripts/test_unit_memory_throttle.py](../scripts/test_unit_memory_throttle.py) | `make test-unit-memory-throttle` | `unit-memory-throttle.sh` against a fake cgroup tree (wrong counter, uncapped units, atomic write) and the monitoring-role tasks that install it on every guest; **in CI** |
+| [scripts/test_postgres_collation_metric.py](../scripts/test_postgres_collation_metric.py) | `make test-postgres-collation-metric` | fake `psql`; a failing or empty query publishes nothing; **in CI** |
 
 `make edit-secrets HOST=` / `make updatekeys` for sops. Ansible
 (`make deploy-proxmox-host`) is not Nix; see

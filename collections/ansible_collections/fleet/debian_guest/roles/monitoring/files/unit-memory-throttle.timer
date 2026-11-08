@@ -1,0 +1,9 @@
+[Unit]
+Description=Run unit memory.high throttle metrics
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=30s
+
+[Install]
+WantedBy=timers.target

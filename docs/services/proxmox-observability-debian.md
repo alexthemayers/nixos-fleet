@@ -37,12 +37,16 @@ in the monthly window: [updates.md](../runbooks/updates.md).
 
 ## What runs
 
-Rootless Podman, host networking, digest-pinned: Prometheus 3.14.0
-(62-day TSDB, `MemoryMax` 2.5G), Loki 3.7.7 (filesystem, 62 days,
-`MemoryMax` 768M), Grafana 13.1.4 (`MemoryMax` 1G), Alertmanager 0.33.1,
-ntfy 2.28.0, blackbox exporter 0.28.0, graphite exporter 0.16.0,
-Tailscale exporter 0.7.0. Vector, node exporter, and the systemd exporter
-are native. `iperf3 -s` listens on 5201. `alertmanager-ntfy` is the
+Rootless Podman, host networking, digest-pinned (the tag is a comment beside each digest in
+`roles/observability/defaults/main.yml`): Prometheus 3.16.0
+(62-day TSDB, `MemoryMax` 2.5G), Loki 3.7.9 (filesystem, 62 days,
+`MemoryMax` 768M), Grafana 13.3.0 (`MemoryMax` 1G), Alertmanager 0.34.2,
+ntfy 2.37.2, blackbox exporter 0.29.1, graphite exporter 0.17.0,
+Tailscale exporter 0.7.1. Each unit's podman and conmon add about 50 MiB of
+anonymous memory to its cgroup, so the small exporters (blackbox, graphite,
+Tailscale) run at `MemoryHigh` 128M / `MemoryMax` 256M
+([memory.md](../memory.md)); blackbox at 64M was throttled to a standstill.
+Vector, node exporter, and the systemd exporter are native. `iperf3 -s` listens on 5201. `alertmanager-ntfy` is the
 Python webhook on `127.0.0.1:8095`.
 
 Grafana uses Postgres on `xcloud-postgres`. Garage and Mimir are
@@ -68,7 +72,8 @@ Vector on this guest (and other debian guests) exposes
 `prometheus_exporter` on `:9598`. The Tailscale API exporter listens on
 `:9250` with `./tailscale-exporter --listen-address=:9250`; it needs a
 valid OAuth client in `tailscale/exporter_env` (invalid token → crash
-loop and `TargetDown`).
+loop and `TargetDown`). The env file reaches `podman --env-file` unquoted;
+see [tailscale-exporter.md](tailscale-exporter.md).
 
 ## Edge
 

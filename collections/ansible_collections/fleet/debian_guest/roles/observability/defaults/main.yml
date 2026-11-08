@@ -11,17 +11,22 @@ debian_guest_app_users:
   - { name: graphite, uid: 2307, gid: 2307, home: /var/lib/graphite-exporter, subid_start: 230700000 }
   - { name: tailscale-exporter, uid: 2308, gid: 2308, home: /var/lib/tailscale-exporter, subid_start: 230800000 }
 
-# Digests are the manifests for the versions NixOS was running on VM 103.
+# Pinned by manifest digest; the comment is the tag it was resolved from.
+# Update both together (docs/runbooks/updates.md).
 debian_guest_obs_images:
-  prometheus: docker.io/prom/prometheus@sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0
-  loki: docker.io/grafana/loki@sha256:d70e4659623f3e109af669cae76fe2a5dd5be54e2298fe8aed380d982fbc2500
-  grafana: docker.io/grafana/grafana@sha256:9be3a3ccdb06bcbb127f888b0c4c1d151837443e478887897a63a27d7b348043
-  alertmanager: docker.io/prom/alertmanager@sha256:9e082985f56f4c8c9f724e18f2288c6708f472e56a5286b8863d080434ea065d
-  ntfy: docker.io/binwiederhier/ntfy@sha256:6ef4b819f722fccdc036af611c4774cfdc2de821ab74fdd48bbf4c9d6f8973da
-  blackbox: docker.io/prom/blackbox-exporter@sha256:e753ff9f3fc458d02cca5eddab5a77e1c175eee484a8925ac7d524f04366c2fc
-  graphite: docker.io/prom/graphite-exporter@sha256:e54bca6645ea8a9e8c52312a8540de98ad08819d38476c021d77a0eae75bc797
-  tailscale_exporter: docker.io/adinhodovic/tailscale-exporter@sha256:317db08482da5f9d08ba8978806aba25b9ac0ea1aec56996d6aec32de708d3b7
+  prometheus: docker.io/prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06  # v3.16.0-busybox
+  loki: docker.io/grafana/loki@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28  # 3.7.9
+  grafana: docker.io/grafana/grafana@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205  # 13.3.0
+  alertmanager: docker.io/prom/alertmanager@sha256:39d8bb3966c694a124428a3a88fbcffd40bd069129ecd47c059f8a3f17c55f3b  # v0.34.2
+  ntfy: docker.io/binwiederhier/ntfy@sha256:1875ddcf815c8a3c981d6d78c67a93452d0abba79b1ab9520b1f5f5238902bd7  # v2.37.2
+  blackbox: docker.io/prom/blackbox-exporter@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13  # v0.29.1
+  graphite: docker.io/prom/graphite-exporter@sha256:c1a266f63a84fd11048ab6ad1552a4c497b14522d02823925247698e41eeac2b  # v0.17.0
+  tailscale_exporter: docker.io/adinhodovic/tailscale-exporter@sha256:e65d9d3a5bc3ac3ee12bfdb62960b1918a6e8ecd386bbb8ddef2a68bc2b7eafd  # 0.7.1
 
+# Each podman unit carries about 50 MiB of anonymous memory (podman run and
+# conmon sit in the unit's cgroup), so an exporter cap below 128M leaves the
+# exporter a few MiB. Blackbox at 64M sat throttled with 3M memory.high events
+# and every probe timed out (2026-11-08). docs/memory.md
 debian_guest_obs_units:
   - name: prometheus
     description: Prometheus
@@ -122,8 +127,8 @@ debian_guest_obs_units:
       - --user=2306:2306
     image: "{{ debian_guest_obs_images.blackbox }}"
     network: host
-    memory_high: 64M
-    memory_max: 128M
+    memory_high: 128M
+    memory_max: 256M
     volumes:
       - /etc/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
     command:
@@ -138,8 +143,8 @@ debian_guest_obs_units:
       - --user=2307:2307
     image: "{{ debian_guest_obs_images.graphite }}"
     network: host
-    memory_high: 64M
-    memory_max: 128M
+    memory_high: 128M
+    memory_max: 256M
     volumes:
       - /etc/observability/graphite-mapping.yml:/etc/graphite/mapping.yml:ro
     command:
@@ -155,8 +160,8 @@ debian_guest_obs_units:
       - --user=2308:2308
     image: "{{ debian_guest_obs_images.tailscale_exporter }}"
     network: host
-    memory_high: 64M
-    memory_max: 128M
+    memory_high: 128M
+    memory_max: 256M
     env_file: /etc/observability/tailscale-exporter.env
     # Image ENTRYPOINT is null and CMD is ./tailscale-exporter; a bare flag
     # list replaces CMD and becomes the executable. Keep the binary first.

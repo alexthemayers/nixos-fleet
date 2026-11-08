@@ -1,0 +1,95 @@
+# promtool unit tests for UnitMemoryThrottled and UnitMemoryMetricStale.
+# Run by scripts/check-obs-config.sh. Rates come from the 2026-11-08 incidents:
+# Vaultwarden's stalled pull was about 100 events/s, blackbox about 2,600/s;
+# healthy units sit near 0.01/s. docs/services/prometheus.md
+rule_files:
+  - ../../collections/ansible_collections/fleet/debian_guest/roles/observability/files/rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      # Vaultwarden pull stall: +6000 a minute is 100/s.
+      - series: 'fleet_unit_memory_high_events_total{name="vaultwarden.service",host="proxmox-applications-debian"}'
+        values: "0+6000x40"
+      # Blackbox: +156000 a minute is 2,600/s.
+      - series: 'fleet_unit_memory_high_events_total{name="blackbox.service",host="proxmox-observability-debian"}'
+        values: "0+156000x40"
+      # A healthy unit: 790 lifetime events, one more a minute (0.017/s).
+      - series: 'fleet_unit_memory_high_events_total{name="ntfy.service",host="proxmox-observability-debian"}'
+        values: "790+1x40"
+      # Immich start: 5,000 events in one minute, then quiet. Under 20/s over
+      # the 10m window, and gone before `for` elapses.
+      - series: 'fleet_unit_memory_high_events_total{name="immich-server.service",host="proxmox-applications-debian"}'
+        values: "0 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000 5000"
+      # A unit whose counter restarts at zero (unit restart): not a spike.
+      - series: 'fleet_unit_memory_high_events_total{name="loki.service",host="proxmox-observability-debian"}'
+        values: "50000 50000 50000 50000 50000 50000 50000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+    alert_rule_test:
+      # 100/s must fire, with the right labels, once `for: 10m` has elapsed.
+      - eval_time: 25m
+        alertname: UnitMemoryThrottled
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: vaultwarden.service
+              host: proxmox-applications-debian
+            exp_annotations:
+              summary: "vaultwarden.service is throttled at its MemoryHigh on proxmox-applications-debian"
+              description: "vaultwarden.service on proxmox-applications-debian went over MemoryHigh 100 times a second for 10 minutes. The kernel throttles it instead of killing it, so systemd still says active while it serves nothing. Compare the unit's anon memory with its cap in docs/memory.md; a pull inside the unit hits the same cap (docs/runbooks/updates.md)."
+          - exp_labels:
+              severity: warning
+              name: blackbox.service
+              host: proxmox-observability-debian
+            exp_annotations:
+              summary: "blackbox.service is throttled at its MemoryHigh on proxmox-observability-debian"
+              description: "blackbox.service on proxmox-observability-debian went over MemoryHigh 2600 times a second for 10 minutes. The kernel throttles it instead of killing it, so systemd still says active while it serves nothing. Compare the unit's anon memory with its cap in docs/memory.md; a pull inside the unit hits the same cap (docs/runbooks/updates.md)."
+      # Not yet: the condition has held for less than `for`.
+      - eval_time: 5m
+        alertname: UnitMemoryThrottled
+        exp_alerts: []
+      # Healthy, startup burst and a restarted counter stay silent at 35m.
+      - eval_time: 35m
+        alertname: UnitMemoryThrottled
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: vaultwarden.service
+              host: proxmox-applications-debian
+            exp_annotations:
+              summary: "vaultwarden.service is throttled at its MemoryHigh on proxmox-applications-debian"
+              description: "vaultwarden.service on proxmox-applications-debian went over MemoryHigh 100 times a second for 10 minutes. The kernel throttles it instead of killing it, so systemd still says active while it serves nothing. Compare the unit's anon memory with its cap in docs/memory.md; a pull inside the unit hits the same cap (docs/runbooks/updates.md)."
+          - exp_labels:
+              severity: warning
+              name: blackbox.service
+              host: proxmox-observability-debian
+            exp_annotations:
+              summary: "blackbox.service is throttled at its MemoryHigh on proxmox-observability-debian"
+              description: "blackbox.service on proxmox-observability-debian went over MemoryHigh 2600 times a second for 10 minutes. The kernel throttles it instead of killing it, so systemd still says active while it serves nothing. Compare the unit's anon memory with its cap in docs/memory.md; a pull inside the unit hits the same cap (docs/runbooks/updates.md)."
+
+  - interval: 1m
+    input_series:
+      # The timer wrote once at t=0 and died.
+      - series: 'node_textfile_mtime_seconds{file="/var/lib/prometheus/node-exporter/unit-memory.prom",host="proxmox-gitlab-debian"}'
+        values: "0x40"
+      # A healthy guest rewrites it every minute: mtime tracks the clock.
+      - series: 'node_textfile_mtime_seconds{file="/var/lib/prometheus/node-exporter/unit-memory.prom",host="proxmox-dev"}'
+        values: "0+60x40"
+      # Another textfile on the dead guest is not this alert's business.
+      - series: 'node_textfile_mtime_seconds{file="/var/lib/prometheus/node-exporter/intel-gpu.prom",host="proxmox-dev"}'
+        values: "0x40"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: UnitMemoryMetricStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              host: proxmox-gitlab-debian
+              file: /var/lib/prometheus/node-exporter/unit-memory.prom
+            exp_annotations:
+              summary: "Unit memory throttle metrics are stale on proxmox-gitlab-debian"
+              description: "proxmox-gitlab-debian has not rewritten unit-memory.prom for 1500s. UnitMemoryThrottled is blind there. Check `systemctl status unit-memory-throttle.timer`."
+      - eval_time: 5m
+        alertname: UnitMemoryMetricStale
+        exp_alerts: []
