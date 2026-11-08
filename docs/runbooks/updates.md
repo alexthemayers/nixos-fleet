@@ -16,9 +16,56 @@ Start every window after the 02:00 Postgres and 03:00 GitLab backups have
 landed. Run it from the laptop, never from a CI job on the guest being
 updated.
 
+## Make targets
+
+> **Warning.** `updates-proxmox` stops guests and reboots the hypervisor, a
+> full outage of about 12 minutes. `shutdown-guests`, `shutdown-truenas`, and
+> `reboot` refuse without `CONFIRM=yes`. The ad-hoc `upgrade` and `reboot`
+> targets in `ansible/Makefile` are disabled: an ad-hoc dist-upgrade skips the
+> snapshots and the DKMS gate.
+
+These targets run the steps below from the laptop. Each stops at the first
+failed check: no rollback and no next host. The prose below stays the source
+of truth for what the gates are.
+
+| Step | Target |
+|------|--------|
+| Check first | `make updates-status` (non-zero when a host is unreachable) |
+| Monthly window, one guest | `make updates-guest HOST=<guest>`: snapshot, `apt-get upgrade`, `systemctl reboot` inside the guest when asked, then the verify table. On 110 it refuses unless `gitlab-ce` is held. On 112 it stops the runner and leaves it stopped when a step fails |
+| One `gitlab-ce` stop | `BACKUPS_CONFIRMED=yes make updates-gitlab VERSION=19.2.10-ce.0`: the version must already be in `proxmox-gitlab-debian.yml`; refuses a stop that is not next and a missing hold; unholds, runs the `gitlab` role, holds again on any exit, waits for readiness and for batched background migrations |
+| Quarterly window | `make updates-proxmox CMD=<step>`, in the order below |
+| Snapshot cleanup | `make updates-snapshots CMD=list`, then `CMD=prune` (only `pre-update-*` older than 7 days) |
+
+Quarterly steps, in order:
+
+1. `CMD=check`: the `--check --diff` run.
+2. `CMD=snapshot`: `pre-update-hv-<date>` on VMs 109 to 112. The TrueNAS
+   config export, dataset snapshots, and scrub check are still by hand.
+3. `CMD=upgrade`: refuses without today's snapshots and runs only
+   `--tags apt_upgrade`.
+4. `CMD=dkms-gate`: every DKMS module installed for the newest kernel,
+   `dpkg --audit` empty, and `vmlinuz`, `initrd.img`, and a `grub.cfg` entry
+   for it. `DKMS_IGNORE="<module>"` skips a module that is unused (say so in
+   the log); nothing else.
+5. `CONFIRM=yes CMD=shutdown-guests`: 112, 111, 110, 109. TrueNAS stays up.
+6. A TrueNAS update, when due, goes here in the web UI. Wait until
+   `ssh root@truenas-scale true` and NFS answer.
+7. `CONFIRM=yes CMD=shutdown-truenas`, then `CONFIRM=yes CMD=reboot`. It
+   refuses while any VM runs and waits for a new boot id.
+8. `CMD=start-guests` when `onboot` raced the NFS mount (see
+   [proxmox-hardware-crash.md](proxmox-hardware-crash.md)): it starts VM 100,
+   waits for `truenas-storage`, then starts what is not running.
+9. `CMD=verify`: running kernel is the newest installed, 16 VFs, iGPU on
+   `vfio-pci`, `qm list`, every guest's verify table, and
+   `node_hardware_pci_driver_bound`.
+
+`make test-updates-scripts` covers the refusal paths with a fake `ssh`; it
+runs in `make ci`.
+
 ## Check first
 
-Open the `Updates and reboots (alerts)` dashboard (`fleet-updates`), or:
+Open the `Updates and reboots (alerts)` dashboard (`fleet-updates`), run
+`make updates-status`, or:
 
 ```bash
 for h in proxmox proxmox-applications-debian proxmox-gitlab-debian \
@@ -39,7 +86,8 @@ One guest at a time, in this order: cloud hosts (below), 109, 110, 112, 111.
 
 1. **Snapshot** the guest root (a qcow2 on NFS):
    `ssh root@proxmox 'qm snapshot <vmid> pre-update-$(date +%F)'`. Delete the
-   snapshot after a week with `qm delsnapshot`.
+   snapshot after a week with `qm delsnapshot`
+   (`make updates-snapshots CMD=prune` does this).
 2. **Upgrade:** `ssh root@<guest> 'apt-get update && apt-get -y upgrade'`.
    This includes Tailscale, Vector, and GitLab Runner. `gitlab-ce` stays held
    (see below).

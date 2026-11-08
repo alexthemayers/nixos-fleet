@@ -13,8 +13,8 @@ help:
 	@echo "  make lint         - Run ansible-lint against the playbook and roles"
 	@echo "  make vault-edit   - Edit the encrypted Vault file (group_vars/all/vault.yml)"
 	@echo "  make ssh          - Connect to the Proxmox host via SSH"
-	@echo "  make upgrade      - Run apt dist-upgrade on the Proxmox host using Ansible ad-hoc"
-	@echo "  make reboot       - Reboot the Proxmox host using Ansible ad-hoc"
+	@echo "  make upgrade      - Disabled; use 'make updates-proxmox CMD=upgrade' from the repo root"
+	@echo "  make reboot       - Disabled; use 'make updates-proxmox CMD=reboot CONFIRM=yes' from the repo root"
 	@echo ""
 
 check:
@@ -35,8 +35,12 @@ vault-edit:
 ssh:
 	ssh root@proxmox
 
-upgrade:
-	ansible pve -i $(INVENTORY) -b -m apt -a "upgrade=dist update_cache=yes"
-
-reboot:
-	ansible pve -i $(INVENTORY) -b -m reboot
+# Refused on purpose. An ad-hoc dist-upgrade skips the snapshots and the DKMS
+# gate; an ad-hoc reboot skips the guest shutdown order. Use the gated steps
+# (docs/runbooks/updates.md).
+upgrade reboot:
+	@echo "ERROR: 'make $@' is disabled. Use the gated steps from the repo root:" >&2
+	@echo "  make updates-proxmox CMD=snapshot | upgrade | dkms-gate" >&2
+	@echo "  make updates-proxmox CMD=shutdown-guests | shutdown-truenas | reboot CONFIRM=yes" >&2
+	@echo "See docs/runbooks/updates.md (Quarterly hypervisor window)." >&2
+	@exit 1
