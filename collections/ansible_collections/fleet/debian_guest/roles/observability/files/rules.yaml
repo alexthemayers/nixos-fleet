@@ -67,6 +67,14 @@ groups:
         for: "10m"
         labels:
           severity: "warning"
+      - alert: "HostMemoryStalled"
+        annotations:
+          description: "Tasks on {{ $labels.host }} waited for memory {{ $value | humanizePercentage }} of the last 30 minutes. A cgroup is probably throttled at MemoryHigh or reclaiming constantly. Find the unit with `UnitMemoryThrottled` and the fleet-unit-memory dashboard, then compare per-unit `memory.pressure` under /sys/fs/cgroup/system.slice (docs/services/prometheus.md)."
+          summary: "{{ $labels.host }} has been stalled on memory for 30 minutes"
+        expr: "avg_over_time(rate(node_pressure_memory_waiting_seconds_total[5m])[30m:5m]) > 0.5"
+        for: "15m"
+        labels:
+          severity: "warning"
   - name: "backups"
     rules:
       - alert: "BackupJobFailed"

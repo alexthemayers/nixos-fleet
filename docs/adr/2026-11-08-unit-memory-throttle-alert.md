@@ -46,6 +46,15 @@ three orders of magnitude.
 * `UnitMemoryThrottled`: `rate(...[10m]) > 20` for 10 m, warning.
   `UnitMemoryMetricStale`: the file older than 600 s, so a dead timer is not
   silent.
+* `HostMemoryStalled` (added 2026-11-08): `avg_over_time(rate(node_pressure_memory_waiting_seconds_total[5m])[30m:5m]) > 0.5`
+  for 15 m, warning. A unit-agnostic backstop on kernel memory pressure, so a
+  throttle the per-unit counter does not name still pages. Backtested over the
+  7 days to 2026-11-08: it would have fired on
+  `proxmox-observability-debian` from 2026-11-05 03:35, the first of the daily
+  10-19 hour blackbox stalls that no alert caught, and once for 50 minutes on
+  `proxmox-applications-debian` (2026-11-06); no other host in 7 days.
+  I/O pressure is not alerted: five hosts sit above 0.25 for 4-38% of the time
+  as normal operation (backups, NFS, builds).
 * Dashboard `fleet-unit-memory`. Facts: [prometheus.md](../services/prometheus.md),
   [monitoring.md](../monitoring.md).
 
