@@ -126,7 +126,11 @@
               pkgs.openssh
               # promtool is the prometheus.cli output, not pkgs.prometheus.
               pkgs.prometheus.cli
-              (pkgs.python3.withPackages (ps: [ ps.pyyaml ]))
+              # scripts/test_apps_image_pull.py renders the apps role's templates.
+              (pkgs.python3.withPackages (ps: [
+                ps.jinja2
+                ps.pyyaml
+              ]))
               pkgs.rsync
               pkgs.shellcheck
             ]
