@@ -103,6 +103,52 @@ boot_changed() {
 	[ -n "$now" ] && [ "$now" != "$2" ]
 }
 
+# tailscaled_invocation <host>: changes whenever tailscaled restarts (a
+# tailscale package upgrade does that).
+tailscaled_invocation() {
+	rsh "$1" "systemctl show tailscaled -p InvocationID --value"
+}
+
+# has_tailscaled_mounts <host>: NFS mounts that require tailscaled.service.
+# Only VM 109 has them.
+has_tailscaled_mounts() {
+	rsh "$1" "grep -q 'x-systemd.requires=tailscaled' /etc/fstab"
+}
+
+magicdns_resolves() {
+	rsh "$1" "getent hosts truenas-scale"
+}
+
+# settle_after_tailscaled <host>: recover from a tailscaled restart.
+#
+# Restarting tailscaled stops every NFS mount that requires it, and the units
+# that need those mounts. systemd retries the mounts at once, before MagicDNS
+# is back ("Failed to resolve server truenas-scale"), the mounts fail, and
+# their dependents stay down (VM 109, 2026-11-08: Jellyfin, Immich, Paperless,
+# Actual, the *arr stack for 13 minutes). When every unit of a rootless Podman
+# user stops together, its pause process dies but libpod's `alive` marker stays
+# behind, and every start then fails with "invalid internal status". So:
+# wait for MagicDNS, clear a marker only for a uid with no processes left,
+# clear failed state, start what a boot would start.
+settle_after_tailscaled() {
+	local host=$1
+	poll "$(cap 180)" "$host resolves truenas-scale (MagicDNS)" magicdns_resolves "$host" || return 1
+	rsh_stdin "$host" "bash -s" <<'REMOTE'
+set -eu
+for dir in /run/user/*/libpod/tmp; do
+  [ -f "$dir/alive" ] || continue
+  uid=${dir#/run/user/}
+  uid=${uid%%/*}
+  if ! pgrep -u "$uid" >/dev/null 2>&1; then
+    rm -f "$dir/alive" "$dir/alive.lck"
+    echo "cleared stale podman marker for uid $uid"
+  fi
+done
+systemctl reset-failed
+systemctl start multi-user.target
+REMOTE
+}
+
 # snapshot_names <vmid>: snapshot names on the hypervisor, one per line,
 # without the "current" marker. `qm listsnapshot` prints a tree:
 #   `-> pre-update-2026-11-08   2026-11-08 03:00:00   description

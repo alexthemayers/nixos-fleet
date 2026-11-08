@@ -104,10 +104,43 @@ rehold() {
 	rsh "$GITLAB_HOST" "apt-mark hold gitlab-ce" ||
 		echo "WARNING: could not re-hold gitlab-ce on $GITLAB_HOST; run apt-mark hold gitlab-ce" >&2
 }
+deploy_log=$(mktemp)
 rsh "$GITLAB_HOST" "apt-mark unhold gitlab-ce"
-trap rehold EXIT
+trap 'rehold; rm -f "$deploy_log"' EXIT
 
-make deploy-debian-gitlab ANSIBLE_ARGS="--tags gitlab"
+deploy_gitlab() {
+	make deploy-debian-gitlab ANSIBLE_ARGS="--tags gitlab" 2>&1 | tee "$deploy_log"
+}
+
+# no_pending_schema_migrations: true only when db:migrate:status ran and lists
+# applied migrations and no `down` row. Fails closed: an error, or an empty
+# listing, is not an all-clear.
+no_pending_schema_migrations() {
+	local out up down
+	out=$(rsh "$GITLAB_HOST" "gitlab-rake db:migrate:status") || return 1
+	up=$(printf '%s\n' "$out" | awk '/^ *up /{n++} END{print n+0}')
+	down=$(printf '%s\n' "$out" | awk '/^ *down /{n++} END{print n+0}')
+	[ "$up" -gt 0 ] && [ "$down" -eq 0 ]
+}
+
+# gitlab:db:configure holds a session-level advisory lock for the whole
+# migration, and GitLab reaches Postgres through PgBouncer in transaction mode
+# (raw Postgres on 5433 is closed on purpose). After a long migration the
+# release can land on another server connection: "Failed to release advisory
+# lock" (ConcurrentMigrationError). That aborts the rest of `gitlab-ctl
+# reconfigure` after every migration has committed (19.0 -> 19.2 and 19.2 ->
+# 19.5, 2026-11-08). The second run finds nothing to migrate, so it takes and
+# releases the lock on one connection and finishes reconfigure. Retry once,
+# and only for that signature with no schema migration pending.
+if ! deploy_gitlab; then
+	if grep -F 'Failed to release advisory lock' "$deploy_log" >/dev/null &&
+		no_pending_schema_migrations; then
+		echo "deploy failed only on the advisory-lock release; no schema migration is pending. Retrying once."
+		deploy_gitlab || die "deploy failed again after the retry. Halted; gitlab-ce stays held. Read the reconfigure log."
+	else
+		die "deploy-debian-gitlab failed. Halted; gitlab-ce stays held. Read the output above."
+	fi
+fi
 
 # 502 for about 60 s after the package restarts GitLab; the first start after
 # a migration is slower.

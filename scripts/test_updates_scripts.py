@@ -43,6 +43,18 @@ if tool == "curl":
     sys.exit(0)
 if tool == "make":
     record({"tool": "make", "args": sys.argv[1:]})
+    sys.stdout.write(os.environ.get("SHIM_MAKE_OUT", ""))
+    sys.stdout.flush()
+    # SHIM_MAKE_RCS: exit codes by call number ("2,0"); the last one repeats.
+    rcs = os.environ.get("SHIM_MAKE_RCS")
+    if rcs:
+        sp = os.environ["SHIM_STATE"]
+        st = json.load(open(sp)) if os.path.exists(sp) else {}
+        n = st.get("make", 0)
+        st["make"] = n + 1
+        json.dump(st, open(sp, "w"))
+        codes = [int(c) for c in rcs.split(",")]
+        sys.exit(codes[min(n, len(codes) - 1)])
     sys.exit(int(os.environ.get("SHIM_MAKE_RC", "0")))
 if tool == "ansible-playbook":
     record({"tool": "ansible-playbook", "args": sys.argv[1:]})
@@ -60,11 +72,12 @@ while i < len(args) and args[i] in ("-n", "-o"):
         i += 1
     else:
         i += 2
+stdin_text = ""
 if not no_stdin and not sys.stdin.isatty():
-    sys.stdin.read()
+    stdin_text = sys.stdin.read()
 host = args[i].split("@", 1)[-1]
 cmd = " ".join(args[i + 1:])
-record({"tool": "ssh", "host": host, "cmd": cmd})
+record({"tool": "ssh", "host": host, "cmd": cmd, "stdin": stdin_text})
 
 rules = json.load(open(os.environ["SHIM_RULES"]))
 state_path = os.environ["SHIM_STATE"]
@@ -279,6 +292,100 @@ class GuestTests(ScriptTest):
         self.assertNotEqual(proc.returncode, 0)
         self.assertNoCmd("systemctl start gitlab-runner")
         self.assertIn("systemctl stop gitlab-runner", self.ssh_cmds("proxmox-dev"))
+
+    # A tailscale upgrade restarts tailscaled under the NFS mounts that require
+    # it. 2026-11-08 on VM 109: mounts failed on a MagicDNS miss and Jellyfin,
+    # Immich, Paperless and Actual stayed down for 13 minutes.
+    def settle_rules(
+        self,
+        *,
+        restarted: bool,
+        mounts: bool = True,
+        dns_rc: int = 0,
+        reboot: bool = False,
+    ) -> list[dict]:
+        ts = ["inv-a\n", "inv-b\n"] if restarted else ["inv-a\n", "inv-a\n"]
+        return [
+            rule("qm listsnapshot 109", NO_SNAPSHOTS, host="proxmox"),
+            rule("systemctl show tailscaled", seq=ts),
+            rule("test -f /var/run/reboot-required", rc=0 if reboot else 1),
+            rule("cat /proc/sys/kernel/random/boot_id", seq=["boot-a\n", "boot-b\n"]),
+            rule("systemctl reboot", rc=255),
+            rule("x-systemd.requires=tailscaled", rc=0 if mounts else 1),
+            rule("getent hosts truenas-scale", rc=dns_rc),
+            rule("--data-urlencode", '{"data":{"result":[{"value":[1,"1"]}]}}'),
+            rule("http_code", "200"),
+        ]
+
+    def settle_stdin(self) -> list[str]:
+        return [c["stdin"] for c in self.calls("ssh") if "multi-user.target" in c["stdin"]]
+
+    def test_tailscaled_restart_under_nfs_mounts_is_settled_before_verify(self) -> None:
+        proc = self.run_script(
+            "updates-guest.sh",
+            "proxmox-applications-debian",
+            rules=self.settle_rules(restarted=True),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        scripts = self.settle_stdin()
+        self.assertEqual(len(scripts), 1)
+        for needle in (
+            "/run/user/*/libpod/tmp",
+            '"$dir/alive"',
+            "pgrep -u",
+            "reset-failed",
+            "start multi-user.target",
+        ):
+            self.assertIn(needle, scripts[0])
+        cmds = self.ssh_cmds("proxmox-applications-debian")
+        order = [
+            next(i for i, c in enumerate(cmds) if "apt-get" in c),
+            next(i for i, c in enumerate(cmds) if "getent hosts truenas-scale" in c),
+            next(i for i, c in enumerate(cmds) if c == "bash -s"),
+            next(i for i, c in enumerate(cmds) if "health/ready" in c),
+        ]
+        self.assertEqual(order, sorted(order), "apt, MagicDNS, settle, then verify")
+
+    def test_no_settle_when_tailscaled_did_not_restart(self) -> None:
+        proc = self.run_script(
+            "updates-guest.sh",
+            "proxmox-applications-debian",
+            rules=self.settle_rules(restarted=False),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.settle_stdin(), [])
+        self.assertNoCmd("getent hosts truenas-scale")
+
+    def test_no_settle_without_mounts_that_require_tailscaled(self) -> None:
+        # VM 112: multi-user.target would also start the runner that the script
+        # keeps stopped on purpose.
+        proc = self.run_script(
+            "updates-guest.sh",
+            "proxmox-applications-debian",
+            rules=self.settle_rules(restarted=True, mounts=False),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.settle_stdin(), [])
+
+    def test_no_settle_after_a_reboot(self) -> None:
+        proc = self.run_script(
+            "updates-guest.sh",
+            "proxmox-applications-debian",
+            rules=self.settle_rules(restarted=True, reboot=True),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.settle_stdin(), [])
+
+    def test_magicdns_never_back_halts_before_starting_anything(self) -> None:
+        proc = self.run_script(
+            "updates-guest.sh",
+            "proxmox-applications-debian",
+            rules=self.settle_rules(restarted=True, dns_rc=2),
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("could not settle proxmox-applications-debian", proc.stderr)
+        self.assertEqual(self.settle_stdin(), [])
+        self.assertNoCmd("health/ready")
 
     def test_failed_verify_halts_with_the_snapshot_named(self) -> None:
         rules = [
@@ -522,6 +629,21 @@ class ProxmoxTests(ScriptTest):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("is not the newest installed", proc.stderr)
 
+    def test_verify_counts_vfs_on_the_pf_not_netdevs(self) -> None:
+        # 11 netdevs is what a healthy host shows with five VFs passed through.
+        proc = self.run_script(
+            "updates-proxmox.sh",
+            "verify",
+            rules=[
+                rule("ls -1 /lib/modules", "7.0.14-28-pve\n"),
+                rule("uname -r", "7.0.14-28-pve\n"),
+                rule("sriov_numvfs", "11\n"),
+            ],
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("expected 16 SR-IOV VFs, found 11", proc.stderr)
+        self.assertNoCmd("ip -br link")
+
     def test_verify_refuses_a_destroyed_vm_that_came_back(self) -> None:
         listing = (
             "VMID NAME STATUS\n"
@@ -534,7 +656,7 @@ class ProxmoxTests(ScriptTest):
             rules=[
                 rule("ls -1 /lib/modules", "7.0.14-28-pve\n"),
                 rule("uname -r", "7.0.14-28-pve\n"),
-                rule("grep -c enp2s0f1v", "16\n"),
+                rule("sriov_numvfs", "16\n"),
                 rule("lspci", "Kernel driver in use: vfio-pci\n"),
                 rule("qm list", listing),
             ],
@@ -647,6 +769,93 @@ class GitlabTests(ScriptTest):
         cmds = self.ssh_cmds("proxmox-gitlab-debian")
         self.assertIn("apt-mark unhold gitlab-ce", cmds)
         self.assertEqual(cmds[-1], "apt-mark hold gitlab-ce")
+
+    # The migrations commit, then releasing the advisory lock fails through
+    # PgBouncer in transaction mode and reconfigure aborts. A retry with
+    # nothing left to migrate finishes it. Real on both stops, 2026-11-08.
+    LOCK = "ActiveRecord::ConcurrentMigrationError\n Failed to release advisory lock\n"
+
+    def status(self, up: int, down: int) -> str:
+        rows = [f" up     2026010100{n:04d}  Migration{n}" for n in range(up)]
+        rows += [f" down   2026020100{n:04d}  Pending{n}" for n in range(down)]
+        return "\n".join(["Database: main", "", "Status  Migration ID  Name"] + rows) + "\n"
+
+    def gl_retry(self, *, make_out: str, make_rcs: str, status_rule: dict | None):
+        rules = self.rules()
+        if status_rule is not None:
+            rules.append(status_rule)
+        return self.run_script(
+            "updates-gitlab.sh",
+            "19.2.10-ce.0",
+            rules=rules,
+            env={
+                "UPDATES_GITLAB_HOST_VARS": self.host_vars("19.2.10-ce.0"),
+                "BACKUPS_CONFIRMED": "yes",
+                "SHIM_MAKE_OUT": make_out,
+                "SHIM_MAKE_RCS": make_rcs,
+            },
+        )
+
+    def test_lock_release_failure_with_nothing_pending_is_retried_once(self) -> None:
+        proc = self.gl_retry(
+            make_out=self.LOCK,
+            make_rcs="2,0",
+            status_rule=rule("gitlab-rake db:migrate:status", self.status(40, 0)),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(len(self.calls("make")), 2)
+        self.assertIn("Retrying once", proc.stdout)
+        self.assertEqual(self.ssh_cmds("proxmox-gitlab-debian")[-1], "apt-mark hold gitlab-ce")
+
+    def test_lock_release_failure_is_retried_only_once(self) -> None:
+        proc = self.gl_retry(
+            make_out=self.LOCK,
+            make_rcs="2,2",
+            status_rule=rule("gitlab-rake db:migrate:status", self.status(40, 0)),
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(len(self.calls("make")), 2)
+        self.assertIn("failed again after the retry", proc.stderr)
+        self.assertEqual(self.ssh_cmds("proxmox-gitlab-debian")[-1], "apt-mark hold gitlab-ce")
+
+    def test_no_retry_while_a_schema_migration_is_pending(self) -> None:
+        proc = self.gl_retry(
+            make_out=self.LOCK,
+            make_rcs="2,0",
+            status_rule=rule("gitlab-rake db:migrate:status", self.status(40, 2)),
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(len(self.calls("make")), 1)
+
+    def test_no_retry_when_the_status_check_fails(self) -> None:
+        proc = self.gl_retry(
+            make_out=self.LOCK,
+            make_rcs="2,0",
+            status_rule=rule("gitlab-rake db:migrate:status", self.status(40, 0), rc=1),
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(len(self.calls("make")), 1)
+
+    def test_no_retry_on_an_empty_status_listing(self) -> None:
+        # Zero `down` rows over an empty listing is not an all-clear.
+        proc = self.gl_retry(
+            make_out=self.LOCK,
+            make_rcs="2,0",
+            status_rule=rule("gitlab-rake db:migrate:status", ""),
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(len(self.calls("make")), 1)
+
+    def test_no_retry_for_any_other_failure(self) -> None:
+        proc = self.gl_retry(
+            make_out="fatal: unreachable\n",
+            make_rcs="2,0",
+            status_rule=rule("gitlab-rake db:migrate:status", self.status(40, 0)),
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(len(self.calls("make")), 1)
+        self.assertNoCmd("gitlab-rake db:migrate:status")
+        self.assertEqual(self.ssh_cmds("proxmox-gitlab-debian")[-1], "apt-mark hold gitlab-ce")
 
     def test_unfinished_migrations_halt_the_stop(self) -> None:
         rules = self.rules()

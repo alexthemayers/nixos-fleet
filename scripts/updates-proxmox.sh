@@ -269,7 +269,9 @@ cmd_verify() {
 	echo "ok: running kernel $running"
 	rsh "$PROXMOX_HOST" "pveversion"
 
-	vfs=$(rsh "$PROXMOX_HOST" "ip -br link | grep -c enp2s0f1v" || true)
+	# The PF's own count. Counting enp2s0f1v* netdevs is wrong while the VMs
+	# run: VFs passed through to a VM are bound to vfio-pci and have no netdev.
+	vfs=$(rsh "$PROXMOX_HOST" "cat /sys/class/net/enp2s0f1np1/device/sriov_numvfs" || true)
 	[ "$vfs" = "$VF_COUNT" ] || die "expected $VF_COUNT SR-IOV VFs, found ${vfs:-none}"
 	echo "ok: $vfs SR-IOV VFs"
 

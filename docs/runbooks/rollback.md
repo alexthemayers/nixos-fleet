@@ -27,6 +27,14 @@ ssh root@<host> nix-env --list-generations --profile /nix/var/nix/profiles/syste
 
 The current generation is also visible as `readlink /run/current-system`.
 
+**After a `deploy-rs` auto-rollback `/run/current-system` can still name the
+generation that was rolled back.** On 2026-11-08 `xcloud-caddy` ran the old
+Caddy 2.11.4 while the link pointed at the new toplevel. `deploy-host.sh`
+skips the switch when the link matches the target, so the next attempt reports
+"already deployed" and does nothing. Check the running binary
+(`readlink -f /proc/$(systemctl show -p MainPID --value caddy)/exe`) and the
+`system` profile link, and retry with `FORCE_SWITCH=1`.
+
 ## Roll back one host
 
 If the host still answers SSH, pick either form. They do the same thing: activate
