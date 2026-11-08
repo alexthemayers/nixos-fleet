@@ -30,3 +30,15 @@ debian_guest_tailscale_key_sha256: 3e03dacf222698c60b8e2f990b809ca1b3e104de12776
 # packages.gitlab.com serves one key for gitlab-ce and gitlab-runner.
 debian_guest_gitlab_key_sha256: 003c0ca2fea61767f8c6de7a1c0f49fc88ea3c8db95e3cd1856b32ce9d876e0f
 debian_guest_datadog_key_sha256: 954b17e0d81bef0028e0c65ea6e07626b5bdb1dc2f4abf58604eb37d03ac2909
+
+# The builder's Nix installer, pinned to the version proxmox-dev runs. The
+# release script embeds the checksum of the Nix tarball it then fetches, so
+# pinning the script pins the install. Bump both together; upstream publishes
+# the hash at https://releases.nixos.org/nix/nix-<version>/install.sha256.
+debian_guest_nix_version: "2.35.4"
+debian_guest_nix_installer_sha256: 118c3dfa04bdc946b3f577365b9a295607142c9b920e2c07b184e266d62b1ee1
+
+# Vector, pinned to the version the hypervisor and the NixOS hosts run. Keep
+# equal to vector_version in ansible/group_vars/all/vars.yml;
+# scripts/check-vector-config.py fails when they differ.
+debian_guest_vector_version: "0.61.0-1"

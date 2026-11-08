@@ -202,7 +202,7 @@
 
 - name: Install Vector
   ansible.builtin.apt:
-    name: vector
+    name: "vector={{ debian_guest_vector_version }}"
     state: present
     update_cache: true
   ignore_errors: "{{ ansible_check_mode }}"

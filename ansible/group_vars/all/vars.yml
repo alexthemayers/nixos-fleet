@@ -119,6 +119,14 @@ dbus_max_replies: 1024
 cpu_temp_high_threshold: 85
 
 # ---------------------------------------------------------------------------
+# Vector (Datadog apt repo). Pinned so a repo update cannot change the log
+# pipeline under a deploy. Keep equal to debian_guest_vector_version in the
+# debian_guest collection; scripts/check-vector-config.py fails when they
+# differ. Bump with `make check-vector-config`.
+# ---------------------------------------------------------------------------
+vector_version: "0.61.0-1"
+
+# ---------------------------------------------------------------------------
 # systemd_exporter
 # ---------------------------------------------------------------------------
 systemd_exporter_version: "0.7.0"

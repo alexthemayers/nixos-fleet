@@ -4,8 +4,11 @@
 Vector runs on NixOS hosts (config/observability.nix), on the Debian guests
 (fleet.debian_guest monitoring role) and on the Proxmox host (ansible/roles/
 vector). The journal remap (VRL) and the Loki sink live once in config/vector/.
-This check renders all three consumers and fails when one drifts from the
-shared files, then runs `vector validate` on each render.
+This check renders five configs (the three NixOS hosts, the guest template
+that serves all four Debian guests, and the hypervisor template) and fails when
+one drifts from the shared files, then runs `vector validate` on each render.
+It also fails when the two apt pins (hypervisor and guests) name different
+Vector versions.
 
 `vector` is in `.#ci-tools` on Linux. On Darwin set ALLOW_NO_VECTOR=1 to run
 the drift checks without the validate step.
@@ -52,6 +55,14 @@ CONFIG_DIR_DEFAULTS = (
     ),
 )
 NIX_HOSTS = ("xcloud-postgres", "xcloud-caddy", "gaming")
+# (vars file, variable) pairs that must pin the same Vector apt version.
+VECTOR_PINS = (
+    (ROOT / "ansible/group_vars/all/vars.yml", "vector_version"),
+    (
+        ROOT / "collections/ansible_collections/fleet/debian_guest/inventory/group_vars/all.yml",
+        "debian_guest_vector_version",
+    ),
+)
 ENDPOINT = "http://proxmox-observability-debian:3100"
 # Per-consumer fields that are allowed to differ from loki-sink.json.
 SINK_LOCAL_KEYS = ("inputs", "endpoint")
@@ -106,7 +117,11 @@ def resolved_config_dir(defaults: Path, var: str, playbook_dir: Path) -> Path | 
     value = (yaml.safe_load(defaults.read_text()) or {}).get(var)
     if not isinstance(value, str) or not PLAYBOOK_DIR_RE.search(value):
         return None
-    return Path(os.path.normpath(PLAYBOOK_DIR_RE.sub(str(playbook_dir), value)))
+    # A function, not the string: re.sub reads backslashes in a replacement
+    # string as escapes (`\1`, `\g<..>`), which mangles a path that has any.
+    return Path(
+        os.path.normpath(PLAYBOOK_DIR_RE.sub(lambda _match: str(playbook_dir), value))
+    )
 
 
 def rel(path: Path) -> str:
@@ -171,6 +186,27 @@ def validate(name: str, cfg: dict, vector: str) -> list[str]:
     return []
 
 
+def vector_pin_problems(pins=VECTOR_PINS) -> list[str]:
+    """The apt pins must exist, be non-empty, and agree."""
+    found: dict[str, str] = {}
+    problems: list[str] = []
+    for path, var in pins:
+        try:
+            value = (yaml.safe_load(path.read_text()) or {}).get(var)
+        except (OSError, yaml.YAMLError) as exc:
+            problems.append(f"{path}: cannot read {var}: {exc}")
+            continue
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"{path}: {var} is not a non-empty version string")
+            continue
+        found[f"{path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}:{var}"] = value
+    if len(set(found.values())) > 1:
+        problems.append(
+            "Vector apt pins differ: " + ", ".join(f"{k}={v}" for k, v in sorted(found.items()))
+        )
+    return problems
+
+
 def main() -> int:
     vrl = (SHARED / "journal-remap.vrl").read_text()
     sink = json.loads((SHARED / "loki-sink.json").read_text())
@@ -205,6 +241,7 @@ def main() -> int:
     )
 
     problems: list[str] = default_path_problems(CONFIG_DIR_DEFAULTS, SHARED)
+    problems += vector_pin_problems()
     for name, (cfg, host) in configs.items():
         problems += drift(name, cfg, host, vrl, sink)
 
@@ -221,7 +258,7 @@ def main() -> int:
     if problems:
         sys.stderr.write("\n".join(problems) + "\n")
         return 1
-    print(f"✓ Vector configs share config/vector/ ({len(configs)} consumers)")
+    print(f"✓ Vector configs share config/vector/ ({len(configs)} renders), apt pins agree")
     return 0
 
 

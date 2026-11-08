@@ -22,6 +22,13 @@ except ImportError:
 
 URL_PROBE_JOBS = frozenset({"blackbox_http", "blackbox_http_internal"})
 
+# Vector runs on every host that runs node_exporter, except these. A host
+# missing from the `vector` job leaves VectorTargetDown blind there: apps and
+# gitlab guests ran Vector unscraped until 2026-11-08.
+VECTOR_SOURCE_JOB = "node exporter"
+VECTOR_JOB = "vector"
+VECTOR_EXEMPT = frozenset({"m3pro"})  # the operator laptop has no Vector
+
 
 def host_of(target: str) -> str:
     if "://" in target:
@@ -39,6 +46,30 @@ def has_host_relabel(job: dict) -> bool:
         if relabel.get("target_label") == "host":
             return True
     return False
+
+
+def job_hosts(jobs: list[dict]) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for job in jobs:
+        hosts = out.setdefault(job.get("job_name") or "<unnamed>", set())
+        for sc in job.get("static_configs") or []:
+            for target in sc.get("targets") or []:
+                if is_scrape_host_target(target):
+                    hosts.add(host_of(target))
+    return out
+
+
+def vector_parity_problems(by_job: dict[str, set[str]]) -> list[str]:
+    """Why the vector job does not cover every node_exporter host."""
+    have_source = VECTOR_SOURCE_JOB in by_job
+    have_vector = VECTOR_JOB in by_job
+    if not have_source and not have_vector:
+        return []
+    if have_source != have_vector:
+        missing = VECTOR_JOB if have_source else VECTOR_SOURCE_JOB
+        return [f"scrape job {missing!r} is missing"]
+    unscraped = by_job[VECTOR_SOURCE_JOB] - by_job[VECTOR_JOB] - VECTOR_EXEMPT
+    return [f"{h} runs node_exporter but is not in the {VECTOR_JOB!r} job" for h in sorted(unscraped)]
 
 
 def main() -> int:
@@ -100,6 +131,13 @@ def main() -> int:
         )
         for name in missing_host_relabel:
             sys.stderr.write(f"  {name}\n")
+
+    parity = vector_parity_problems(job_hosts(jobs))
+    if parity:
+        failed = True
+        sys.stderr.write("Vector scrape coverage drifted from node_exporter:\n")
+        for line in parity:
+            sys.stderr.write(f"  {line}\n")
 
     if failed:
         return 1
