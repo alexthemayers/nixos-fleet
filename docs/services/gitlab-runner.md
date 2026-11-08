@@ -44,7 +44,7 @@ To isolate build environments and keep them secure, the runner uses
 3. **Execution Configuration**: The runner is registered with the
    `docker` executor, passing `--docker-host` pointing to the private
    rootless Podman socket. GitLab jobs use the `nixos/nix` image (Nix
-   preinstalled; `.#ci-tools` for bash/make/openssh/python3/ansible/
+   preinstalled; `.#ci-tools` for bash/make/openssh/python3/gawk/ansible/
    ansible-lint). See
    [adr/2026-11-05-ci-lint-only.md](../adr/2026-11-05-ci-lint-only.md).
    ```toml

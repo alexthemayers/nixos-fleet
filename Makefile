@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit changed-hosts
+.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
 
 # Single source of truth for the fleet inventory used by the operator targets.
 # Keep in sync with config/fleet-inventory.nix; scripts/check-inventory.sh
@@ -84,7 +84,7 @@ lint:
 	./scripts/lint.sh
 
 # Full local gate matching GitLab `test` (except jellyfin-io-bench build).
-ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
+ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-updates-scripts test-postgres-collation-metric test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
 
 # Offline ansible-lint for ansible/ and fleet.debian_guest. Not folded into
 # make lint (Nix flake check stays Nix-only).
@@ -131,6 +131,15 @@ check-secrets-keys:
 # Pure helpers in router-reboot.py (no live router).
 test-router-reboot:
 	python3 ./scripts/test_router_reboot.py
+
+# scripts/updates-*.sh against fake ssh/make/ansible-playbook shims on PATH:
+# refusal paths only, no live host.
+test-updates-scripts:
+	python3 ./scripts/test_updates_scripts.py
+
+# postgres-collation-metric.sh with a fake psql: a failing query publishes nothing.
+test-postgres-collation-metric:
+	python3 ./scripts/test_postgres_collation_metric.py
 
 # Pure helpers in check-dashboard-jobs.py (no flake eval).
 test-check-dashboard-jobs:
@@ -257,3 +266,46 @@ reboot-all:
 		echo "Rebooting $$host..."; \
 		ssh -o ConnectTimeout=3 root@$$host "reboot" || echo "Failed to reboot $$host"; \
 	done
+
+# Update windows (docs/runbooks/updates.md). Live SSH from the operator
+# machine, so not part of `ci`; test-updates-scripts covers the refusal paths.
+# Pending updates on the hypervisor and the four Debian guests.
+updates-status:
+	./scripts/updates-status.sh
+
+# Monthly apt window for one guest, e.g. make updates-guest HOST=proxmox-dev.
+updates-guest:
+	@if [ -z "$(HOST)" ]; then \
+		echo "ERROR: HOST is not set. Usage: make updates-guest HOST=<guest>"; \
+		echo "Order: proxmox-applications-debian proxmox-gitlab-debian proxmox-dev proxmox-observability-debian"; \
+		exit 1; \
+	fi
+	./scripts/updates-guest.sh $(HOST)
+
+# Quarterly hypervisor window, one step per CMD: check snapshot upgrade
+# dkms-gate shutdown-guests shutdown-truenas reboot start-guests verify.
+# shutdown-*, reboot need CONFIRM=yes. Full outage of about 12 minutes.
+updates-proxmox:
+	@if [ -z "$(CMD)" ]; then \
+		echo "ERROR: CMD is not set. Usage: make updates-proxmox CMD=<step>"; \
+		exit 1; \
+	fi
+	./scripts/updates-proxmox.sh $(CMD)
+
+# One gitlab-ce stop, e.g. make updates-gitlab VERSION=19.2.10-ce.0
+# BACKUPS_CONFIRMED=yes. The version must already be in host_vars.
+updates-gitlab:
+	@if [ -z "$(VERSION)" ]; then \
+		echo "ERROR: VERSION is not set. Usage: make updates-gitlab VERSION=<N.N.N-ce.0>"; \
+		exit 1; \
+	fi
+	./scripts/updates-gitlab.sh $(VERSION)
+
+# pre-update-* snapshots on VMs 100 and 109-112: CMD=list or CMD=prune
+# (older than 7 days; nothing else is touched).
+updates-snapshots:
+	@if [ -z "$(CMD)" ]; then \
+		echo "ERROR: CMD is not set. Usage: make updates-snapshots CMD=list|prune"; \
+		exit 1; \
+	fi
+	./scripts/updates-snapshots.sh $(CMD)

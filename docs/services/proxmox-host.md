@@ -68,7 +68,10 @@ and modprobe changes need a reboot.
 
 Quarterly, by hand, in the window in
 [updates.md](../runbooks/updates.md) ([ADR](../adr/2026-11-04-update-process.md)).
-There is no unattended-upgrades here. Two traps:
+There is no unattended-upgrades here. Each step of the window has a gated
+target, `make updates-proxmox CMD=<step>` (`upgrade` only ever runs
+`--tags apt_upgrade`, and `dkms-gate` must pass before a reboot). The ad-hoc
+`upgrade` and `reboot` targets in `ansible/Makefile` are disabled. Two traps:
 
 - `--tags packages` (or any tag that includes the `packages` role) also runs
   the `apt_upgrade` task, whose `never` tag does not stop it when its role tag

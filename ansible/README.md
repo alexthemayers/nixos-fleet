@@ -93,7 +93,10 @@ ansible-playbook -i inventory/proxmox.ini proxmox.yml --tags pve_nag
 # Apply multiple specific roles
 ansible-playbook -i inventory/proxmox.ini proxmox.yml --tags system,apt_repos,packages
 
-# Explicitly perform full APT dist-upgrade on the host
+# Explicitly perform full APT dist-upgrade on the host. Do not run it bare:
+# from the repo root, `make updates-proxmox CMD=upgrade` checks the snapshots
+# first and `CMD=dkms-gate` must pass before any reboot
+# (docs/runbooks/updates.md). The `upgrade` and `reboot` targets here are disabled.
 ansible-playbook -i inventory/proxmox.ini proxmox.yml --tags apt_upgrade
 ```
 

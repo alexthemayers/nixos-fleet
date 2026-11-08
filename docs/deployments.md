@@ -38,6 +38,11 @@ make bench-jellyfin-io                           # 4K Jellyfin I/O bench on prox
 make jellyfin-library-audit                      # read-only NFO / path audit on that guest
 make router-status                               # log in to the LAN router from proxmox-dev
 make reboot-router                               # reboot it on request (`ROUTER_ARGS=--dry-run|--force`)
+make updates-status                              # pending updates on the hypervisor and the four Debian guests
+make updates-guest HOST=proxmox-dev              # monthly apt window for one guest (runbook order: 109, 110, 112, 111)
+make updates-gitlab VERSION=19.2.10-ce.0         # one gitlab-ce stop; needs BACKUPS_CONFIRMED=yes
+make updates-proxmox CMD=dkms-gate               # quarterly hypervisor steps; outage steps need CONFIRM=yes
+make updates-snapshots CMD=list                  # pre-update-* snapshots; CMD=prune removes those older than 7 days
 ```
 
 ## deploy-rs Configuration
@@ -79,6 +84,7 @@ other Nix evals on the 12 GiB builder:
 - [`scripts/check-obs-config.sh`](../scripts/check-obs-config.sh) (promtool + amtool + [`check-dashboard-jobs.py`](../scripts/check-dashboard-jobs.py) via `.#ci-tools`; Graphite job labels, remote-write leftovers, mountstats ARGS)
 - [`scripts/check-secrets-keys.py`](../scripts/check-secrets-keys.py) (required key names; no decrypt)
 - `make test-router-reboot` (pure helpers; no live router)
+- `make test-updates-scripts` (`updates-*.sh` against a fake `ssh`; refusal paths only)
 - `make test-check-dashboard-jobs` (pure helpers for the dashboard job guard)
 - `nix build .#packages.x86_64-linux.jellyfin-io-bench` on the GitLab builder
 - `live-promql` job (`allow_failure`): scheduled/manual only; `make check-live-promql` audits every dashboard/rule metric name against live Prometheus on the tailnet ([2026-11-07-dashboard-promql-guards](adr/2026-11-07-dashboard-promql-guards.md)). Local Darwin needs PyYAML (`nix-shell -p python3Packages.pyyaml` or `.#ci-tools` on PATH).
@@ -161,6 +167,13 @@ gate and has no tailnet.
 | [scripts/update-known-hosts.sh](../scripts/update-known-hosts.sh) | `make update-known-hosts` | from a trusted workstation `known_hosts` |
 | [scripts/run-router-reboot.sh](../scripts/run-router-reboot.sh) | `make router-status`, `make reboot-router` | [runbook](runbooks/router-reboot.md) |
 | [scripts/jellyfin-library-audit.sh](../scripts/jellyfin-library-audit.sh) | `make jellyfin-library-audit` | read-only; SSH to proxmox-applications-debian |
+| [scripts/updates-status.sh](../scripts/updates-status.sh) | `make updates-status` | read-only apart from `apt-get update`; fails on an unreachable host ([runbook](runbooks/updates.md)) |
+| [scripts/updates-guest.sh](../scripts/updates-guest.sh) | `make updates-guest HOST=` | snapshot, `apt-get upgrade`, in-guest reboot, verify; refuses 110 without the `gitlab-ce` hold |
+| [scripts/updates-gitlab.sh](../scripts/updates-gitlab.sh) | `make updates-gitlab VERSION=` | one required stop; unhold, `gitlab` role, hold on any exit, readiness + migrations; needs `BACKUPS_CONFIRMED=yes` |
+| [scripts/updates-proxmox.sh](../scripts/updates-proxmox.sh) | `make updates-proxmox CMD=` | `check`, `snapshot`, `upgrade`, `dkms-gate`, `shutdown-guests`, `shutdown-truenas`, `reboot`, `start-guests`, `verify`; outage steps need `CONFIRM=yes` |
+| [scripts/updates-snapshots.sh](../scripts/updates-snapshots.sh) | `make updates-snapshots CMD=` | `list`, `prune` (only `pre-update-*` older than 7 days) |
+| [scripts/updates-lib.sh](../scripts/updates-lib.sh) | (sourced) | host table, `rsh`, snapshot and verify helpers for the `updates-*` scripts |
+| [scripts/test_updates_scripts.py](../scripts/test_updates_scripts.py) | `make test-updates-scripts` | fake `ssh`/`make`/`ansible-playbook` on `PATH`; refusal paths; **in CI** |
 
 `make edit-secrets HOST=` / `make updatekeys` for sops. Ansible
 (`make deploy-proxmox-host`) is not Nix; see
