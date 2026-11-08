@@ -54,6 +54,14 @@ if [ -f "$PROM" ]; then
     "$promtool" check config "$prom_tmp/prometheus.yml"
   fi
   echo "✓ prometheus.yml ok"
+
+  # Alerts that must fire on a synthetic incident and stay quiet when healthy.
+  # nullglob is not set: an empty directory must fail, not pass vacuously.
+  echo "Running promtool rule tests..."
+  tests=("$ROOT"/scripts/rule-tests/*.test.yaml)
+  [ -e "${tests[0]}" ] || { echo "no rule tests in scripts/rule-tests" >&2; exit 1; }
+  "$promtool" test rules "${tests[@]}"
+  echo "✓ rule tests ok"
 fi
 
 echo "✓ Observability config checks passed"

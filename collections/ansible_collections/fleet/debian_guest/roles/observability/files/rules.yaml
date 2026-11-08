@@ -51,6 +51,22 @@ groups:
         for: "30m"
         labels:
           severity: "warning"
+      - alert: "UnitMemoryThrottled"
+        annotations:
+          description: "{{ $labels.name }} on {{ $labels.host }} went over MemoryHigh {{ $value | printf \"%.0f\" }} times a second for 10 minutes. The kernel throttles it instead of killing it, so systemd still says active while it serves nothing. Compare the unit's anon memory with its cap in docs/memory.md; a pull inside the unit hits the same cap (docs/runbooks/updates.md)."
+          summary: "{{ $labels.name }} is throttled at its MemoryHigh on {{ $labels.host }}"
+        expr: "rate(fleet_unit_memory_high_events_total[10m]) > 20"
+        for: "10m"
+        labels:
+          severity: "warning"
+      - alert: "UnitMemoryMetricStale"
+        annotations:
+          description: "{{ $labels.host }} has not rewritten unit-memory.prom for {{ $value | printf \"%.0f\" }}s. UnitMemoryThrottled is blind there. Check `systemctl status unit-memory-throttle.timer`."
+          summary: "Unit memory throttle metrics are stale on {{ $labels.host }}"
+        expr: "time() - node_textfile_mtime_seconds{file=~\".*/unit-memory.prom\"} > 600"
+        for: "10m"
+        labels:
+          severity: "warning"
   - name: "backups"
     rules:
       - alert: "BackupJobFailed"
@@ -782,6 +798,22 @@ groups:
           summary: "PostgreSQL cache hit ratio low on {{ $labels.host }}"
         expr: "sum by (host) (rate(pg_stat_database_blks_hit[5m])) \n/ \n(sum by (host) (rate(pg_stat_database_blks_hit[5m])) + sum by (host) (rate(pg_stat_database_blks_read[5m]))) \n< 0.90\n"
         for: "15m"
+        labels:
+          severity: "warning"
+      - alert: "PostgresCollationVersionMismatch"
+        annotations:
+          description: "Database {{ $labels.datname }} on {{ $labels.host }} was built under a different glibc collation version than the OS now provides, usually after a nixpkgs bump. Text indexes may be mis-ordered and unique constraints can be violated silently. Rebuild with REINDEX INDEX CONCURRENTLY, then ALTER DATABASE ... REFRESH COLLATION VERSION (docs/services/postgres.md, Collation after a glibc bump)."
+          summary: "Postgres collation version mismatch on {{ $labels.host }} ({{ $labels.datname }})"
+        expr: "pg_database_collation_mismatch == 1"
+        for: "10m"
+        labels:
+          severity: "critical"
+      - alert: "PostgresCollationCheckStale"
+        annotations:
+          description: "The postgres-collation-metric timer on xcloud-postgres has not written a fresh check for 30 minutes (or the metric is gone), so PostgresCollationVersionMismatch cannot fire. Check systemctl status postgres-collation-metric and the textfile directory."
+          summary: "Postgres collation check is not running on xcloud-postgres"
+        expr: "(time() - pg_collation_check_timestamp_seconds > 1800) or absent(pg_collation_check_timestamp_seconds{host=\"xcloud-postgres\"})"
+        for: "5m"
         labels:
           severity: "warning"
   - name: "caddy"

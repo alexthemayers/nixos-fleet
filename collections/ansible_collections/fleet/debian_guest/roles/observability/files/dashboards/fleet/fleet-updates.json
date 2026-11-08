@@ -29,7 +29,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count by (alertname, severity) (ALERTS{alertname=~\"HostSecurityUpdatesPending|HostRebootRequired|HostUpdatesStale|HypervisorUpdatesStale|HostAptCacheStale\"})",
+          "expr": "count by (alertname, severity) (ALERTS{alertname=~\"HostSecurityUpdatesPending|HostRebootRequired|HostUpdatesStale|HypervisorUpdatesStale|HostAptCacheStale|PostgresCollationVersionMismatch|PostgresCollationCheckStale\"})",
           "legendFormat": "{{alertname}}",
           "refId": "A"
         }
@@ -308,6 +308,100 @@
       "fieldConfig": {
         "defaults": {
           "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Postgres collation mismatch",
+      "description": "1 = the database was built under a different glibc collation version than the OS provides (usually after a nixpkgs bump). Rebuild text indexes, then REFRESH COLLATION VERSION: docs/services/postgres.md. PostgresCollationVersionMismatch.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "pg_database_collation_mismatch",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 11,
+      "type": "bargauge",
+      "title": "Collation check age",
+      "description": "Seconds since the postgres-collation-metric timer last wrote. Above 1800 PostgresCollationCheckStale fires.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 36
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "time() - pg_collation_check_timestamp_seconds",
+          "legendFormat": "{{host}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1800
+              }
+            ]
+          }
         },
         "overrides": []
       },
