@@ -1,0 +1,10 @@
+[Unit]
+Description=Run TrueNAS ZFS pool health collector every 60s
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=60s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -1060,7 +1060,7 @@ groups:
           severity: "critical"
       - alert: "TrueNASExporterDown"
         annotations:
-          description: "Prometheus cannot scrape proxmox-observability-debian:9108. TrueNAS pool state is invisible until this returns."
+          description: "Prometheus cannot scrape proxmox-observability-debian:9108. The mapped TrueNAS series (disk, memory, NIC, clock) are invisible until this returns. Pool health is separate (TrueNASZpool*)."
           summary: "TrueNAS Graphite exporter scrape is down"
         expr: "up{job=\"truenas_scale\"} == 0"
         for: "5m"
@@ -1120,6 +1120,33 @@ groups:
           summary: "TrueNAS clock is not synced"
         expr: "clock_synced{job=\"truenas\"} == 0"
         for: "15m"
+        labels:
+          severity: "warning"
+      # Pool health comes from truenas-zpool-metrics on the hypervisor (guest
+      # agent -> zpool list -> node-exporter textfile), not from Graphite.
+      # Series are published with host="proxmox". docs/services/truenas-graphite-exporter.md
+      - alert: "TrueNASZpoolUnhealthy"
+        annotations:
+          description: "zpool list on TrueNAS reports {{ $labels.pool }} as {{ $labels.state }} (\"missing\" means an expected pool is not listed at all). Read the pool's status in the TrueNAS UI (Storage) or with zpool status -v inside VM 100 before touching any disk."
+          summary: "ZFS pool {{ $labels.pool }} is {{ $labels.state }} on TrueNAS"
+        expr: "truenas_zpool_state{host=\"proxmox\",state!=\"online\"} == 1"
+        for: "2m"
+        labels:
+          severity: "critical"
+      - alert: "TrueNASZpoolCheckFailing"
+        annotations:
+          description: "The hypervisor could not read zpool list from VM 100 for 10 minutes (VM stopped, qemu-guest-agent not answering, or zpool errored). Pool health is unknown, not good. Check qm status 100 and journalctl -u truenas-zpool-metrics on proxmox."
+          summary: "TrueNAS pool health cannot be read"
+        expr: "truenas_zpool_query_success{host=\"proxmox\"} == 0"
+        for: "10m"
+        labels:
+          severity: "warning"
+      - alert: "TrueNASZpoolMetricStale"
+        annotations:
+          description: "truenas-zpool-metrics on proxmox has not written a result for over 10 minutes, or the series is gone. Check systemctl status truenas-zpool-metrics.timer on proxmox."
+          summary: "TrueNAS pool health collector has stopped"
+        expr: "(time() - truenas_zpool_query_timestamp_seconds{host=\"proxmox\"} > 600) or absent(truenas_zpool_query_timestamp_seconds{host=\"proxmox\"})"
+        for: "10m"
         labels:
           severity: "warning"
   - name: "loki"

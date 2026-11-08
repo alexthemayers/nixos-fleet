@@ -95,11 +95,13 @@ them). `node_reboot_required` never goes to 1 here: PVE kernels do not write
 
 Hostname, APT repos, packages, pmxcfs (`datacenter.cfg`, storage, PCI maps,
 users), GRUB/IOMMU/VFIO, `vmbr0` + X710 SR-IOV, iGPU vfio binding, D-Bus
-limits, node/systemd/smartctl exporters, Vector → `proxmox-observability:3100`, Tailscale
+limits, node/systemd/smartctl exporters, Vector → `proxmox-observability-debian:3100`, Tailscale
 on port `41639`, and the PVE subscription nag hook. Hardware telemetry
 (`hardware-telemetry.service` / `.timer`) writes VFIO binding status, SR-IOV
 per-VF drop counters, trust mode, and rasdaemon MCE/AER counts to the
-node-exporter textfile collector `/var/lib/prometheus/node-exporter/hardware.prom`.
+node-exporter textfile collector `/var/lib/prometheus/node-exporter/hardware.prom`. `truenas-zpool-metrics.timer` (60 s) writes TrueNAS ZFS pool health to
+`truenas-zpool.prom` next to it, through `qm guest exec 100`
+([truenas-graphite-exporter.md](truenas-graphite-exporter.md#pool-health-not-graphite)).
 `node_hardware_pci_driver_bound{device_name="igpu"}` is a label-stable `0`/`1`
 gauge (the bound driver string lives on `node_hardware_pci_driver_info`), and
 DMAR/AER kernel-log counters are read from `journalctl -k -b` so they stay
@@ -126,7 +128,7 @@ and SR-IOV alerts are in
 normal KVM (LOC + posted-interrupt wakeup) on this host. SR-IOV drops stay
 on `SRIOVNetworkPacketDropsHigh`.
 
-Vector pushes journald to Loki at `proxmox-observability:3100`. Debian trixie
+Vector pushes journald to Loki at `proxmox-observability-debian:3100`. Debian trixie
 is systemd 257, so the hypervisor uses `current_boot_only: true` (Vector 0.57
 rejects `false` on systemd 250–257). NixOS hosts stay on `false`.
 

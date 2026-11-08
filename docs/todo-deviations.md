@@ -7,6 +7,18 @@ Keep it short and true. Topology and product freezes live in
 
 ## Closed
 
+- **No ZFS pool-health alert after Graphite lost `zfspool`** — closed
+  ([#18](https://gitlab.alexmayers.co.za/nix/nixos-fleet/-/work_items/18)).
+  `truenas-zpool-metrics` on `proxmox` reads `zpool list` through the guest
+  agent; `TrueNASZpoolUnhealthy`, `TrueNASZpoolCheckFailing` and
+  `TrueNASZpoolMetricStale` watch it. See
+  [services/truenas-graphite-exporter.md](services/truenas-graphite-exporter.md).
+- **Vikunja restarted every 3 minutes on `query_wait_timeout`** — fixed. Its
+  default of 100 open connections outran the PgBouncer session pool of 3, so the
+  `:00` cron jobs queued a client for 120 s and Vikunja exited. The apps role
+  now caps `database.maxopenconnections` at the pool size, and
+  `scripts/test_vikunja_pool.py` keeps the two equal. See
+  [services/postgres.md](services/postgres.md).
 - **Keycloak `initialAdminPassword = "admin"`** — gone. Bootstrap admin password
   comes from sops; `/admin*` on the identity vhost is gated to the tailnet.
 - **Jellyfin / Actual Budget wait loops** — both mounts now use
