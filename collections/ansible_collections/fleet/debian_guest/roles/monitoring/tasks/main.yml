@@ -169,6 +169,7 @@
       Type=simple
       Environment=FLEET_IPERF_NODE={{ debian_guest_tailscale_hostname }}
       Environment=FLEET_IPERF_PROM_DIR={{ debian_guest_iperf_prom_dir }}
+      Environment=FLEET_IPERF3_BIN=/usr/bin/iperf3
       ExecStart=/usr/bin/python3 -u /usr/local/sbin/iperf3-speedtest-coordinator.py
       Restart=always
       RestartSec=10s

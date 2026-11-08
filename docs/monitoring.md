@@ -57,7 +57,12 @@ interface cards (NICs), the fleet runs a custom distributed testing daemon.
 4. **Traffic Control:**
     * For local Proxmox-to-Proxmox virtual machines, the speedtest runs unrestricted.
     * For WAN/Tailscale targets (e.g. `xcloud-caddy` or `xcloud-postgres`), bandwidth is capped at **120 Mbps** (
-      `-b 120M`) to prevent connection choking.
+      `-b 120M`, `WAN_CAP` in the script) to prevent connection choking. The cap is intentional. The exported
+      value for those pairs **is the cap, not the link**: manual uncapped runs reach roughly 250-300 Mbps, and a flat
+      120 Mbps series is healthy. `TailscaleNodeThroughputLowWAN` (below 100 Mbps) therefore detects a degraded
+      path, not a tuning gap. Do not raise the cap without revisiting that alert.
+    * The binary is `FLEET_IPERF3_BIN` (`/usr/bin/iperf3` in the Debian unit, the Nix store path in
+      `config/network-testing.nix`); it falls back to `iperf3` on `PATH` when unset.
 5. **Persistence & Reporting:**
     * Test results are written to `/var/lib/prometheus-node-exporter/iperf3.prom`.
     * The database of results persists across daemon restarts to avoid empty metrics fields.

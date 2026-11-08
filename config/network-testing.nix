@@ -51,6 +51,7 @@ in
         Environment = [
           "FLEET_IPERF_NODE=%H"
           "FLEET_IPERF_PROM_DIR=/var/lib/prometheus-node-exporter"
+          "FLEET_IPERF3_BIN=${pkgs.iperf3}/bin/iperf3"
         ];
         ExecStart = "${pkgs.python3}/bin/python3 -u ${coordinator}";
       };
