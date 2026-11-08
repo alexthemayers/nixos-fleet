@@ -114,6 +114,9 @@
               pkgs.coreutils
               pkgs.diffutils
               pkgs.findutils
+              # scripts/updates-*.sh and their tests call awk; the nixos/nix
+              # image has none.
+              pkgs.gawk
               pkgs.git
               pkgs.gnugrep
               pkgs.gnumake
