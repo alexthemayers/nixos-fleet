@@ -24,6 +24,7 @@ debian_guest_app_users:
   - { name: vaultwarden, uid: 986, gid: 981, home: /var/lib/vaultwarden, subid_start: 1400000 }
   - { name: immich, uid: 3000, primary_group: media, home: /var/lib/immich/home, subid_start: 1500000, groups: [video, render] }
   - { name: paperless, uid: 315, gid: 315, home: /opt/paperless, subid_start: 1600000 }
+  - { name: tdarr, uid: 3007, gid: 3007, home: /var/lib/tdarr, subid_start: 1700000, groups: [media, video, render] }
 
 debian_guest_app_subid_count: 65536
 
@@ -542,9 +543,11 @@ debian_guest_podman_apps:
       - /mnt/nfs/media
     keep_id: true
     # 768M/1536M throttled a 4K HDR QSV transcode in
-    # mem_cgroup_handle_over_high (zero segments written). Ceiling is 3 GiB.
-    memory_high: 3G
-    memory_max: 3G
+    # mem_cgroup_handle_over_high (zero segments written). 3G cgroup-OOM'd
+    # HEVC decode on 2026-11-09 and 2026-11-10 (anon ~2.5 GiB). Ceiling is 5 GiB:
+    # the guest had ~2.6 GiB free while this unit sat on the old 3 GiB cap.
+    memory_high: 5G
+    memory_max: 5G
     read_only: false
 
   # Immich v3.3.6. Host redis stays (disk cannot hold Valkey too). Host net for
@@ -622,4 +625,53 @@ debian_guest_podman_apps:
     # OpenVINO model load previously sat on a 3G cap.
     memory_high: 3G
     memory_max: 4G
+    read_only: false
+
+  # Server and internal node. Workers stay at 0 and pauseAllNodes is set
+  # after start, so the container does not transcode.
+  - name: tdarr
+    description: Tdarr
+    user: tdarr
+    groups: [media, video, render]
+    home: /var/lib/tdarr
+    image: ghcr.io/haveagitgat/tdarr@sha256:ce61af20247825024b790d879ad305411c7e07092e88b4cdf5c686e8dafcf8c0  # 3.07.00
+    network: host
+    volumes:
+      - /mnt/nfs/media/arr-stack/tdarr/server:/app/server:rw
+      - /mnt/nfs/media/arr-stack/tdarr/configs:/app/configs:rw
+      - /mnt/nfs/media/arr-stack/tdarr/logs:/app/logs:rw
+      - /mnt/nfs/media:/mnt/nfs/media:rw
+      - /mnt/nfs/jellyfin/cache/tdarr-temp:/temp:rw
+      - /dev/dri/renderD128:/dev/dri/renderD128:rw
+    env:
+      TZ: Africa/Johannesburg
+      # LinuxServer s6 must start as container root. Rootless Podman maps
+      # that to the host tdarr user. --user=3007 makes s6 refuse /run.
+      PUID: "0"
+      PGID: "0"
+      serverIP: 0.0.0.0
+      serverPort: "8266"
+      webUIPort: "8265"
+      internalNode: "true"
+      nodeName: fleet-apps
+      inContainer: "true"
+      transcodegpuWorkers: "0"
+      transcodecpuWorkers: "0"
+      healthcheckgpuWorkers: "0"
+      healthcheckcpuWorkers: "0"
+    podman_args:
+      - --device=/dev/dri/renderD128
+    device_allow:
+      - /dev/dri/renderD128 rw
+    after: [wait-truenas.service]
+    wants: [wait-truenas.service]
+    requires_mounts:
+      - /mnt/nfs/media/arr-stack/tdarr
+      - /mnt/nfs/media
+      - /mnt/nfs/jellyfin/cache
+    keep_id: false
+    cap_drop: false
+    # Idle is the node process. 3G is the headroom for one manual 4K QSV job.
+    memory_high: 1536M
+    memory_max: 3G
     read_only: false

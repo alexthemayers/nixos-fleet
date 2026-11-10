@@ -76,6 +76,50 @@ Same care against `/mnt/nfs/media/series` (root already added).
 Confirm season/episode mapping before rename batches. Same audit
 and Jellyfin spot-check.
 
+## Tdarr
+
+Tdarr is installed and paused
+([2026-11-10-tdarr-hevc-paused](../adr/2026-11-10-tdarr-hevc-paused.md)).
+Do not add a library or clear `pauseAllNodes` as part of a deploy.
+A one-file test is the UI at
+`http://proxmox-applications-debian:8265`: one library, plugin
+`Tdarr_Plugin_fleet_hevc`, one GPU worker, then clear the pause.
+Leave that paused while `media-optimize` is running.
+
+## Pilot one HEVC encode
+
+The live profile still has Remux off. Do not turn it on, and do not
+set `MEDIA_OPTIMIZE_AUTO=1`, until a full replace of one title looks
+right in Litefin or Jellyfin iOS.
+
+1. Decision only (no encode). The script exits 10 when the file needs
+   an encode (`make` reports `Error 10`):
+
+   ```bash
+   make media-optimize CHECK=1 \
+     FILE='/mnt/nfs/media/movies/The Odyssey (2026)/The Odyssey (2026) Remux-2160p.mkv'
+   ```
+
+   A clip that never replaces the Remux:
+
+   ```bash
+   make media-optimize SECONDS=20 \
+     FILE='/mnt/nfs/media/movies/The Odyssey (2026)/The Odyssey (2026) Remux-2160p.mkv'
+   ```
+
+   `DRY_RUN=1` encodes the whole file into
+   `/mnt/nfs/jellyfin/cache/optimize-work/` and leaves the source.
+
+2. Check the clip: HEVC Main 10, E-AC3 plus AAC, no PGS, average at or
+   under 60 Mbps. Play it.
+
+3. Run the same `make media-optimize` **without** `SECONDS` or
+   `DRY_RUN` to verify and replace that one file. Refresh the movie
+   in Radarr afterwards. The download hardlink, if any, keeps seeding.
+
+`scripts/media-optimize-enqueue.sh` only encodes when
+`MEDIA_OPTIMIZE_AUTO=1`. A finished fleet encode is not queued again.
+
 ## Do not
 
 - Point Sonarr or Bazarr at `/mnt/nfs/media/anime` or

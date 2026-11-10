@@ -43,12 +43,20 @@
   ansible.builtin.import_tasks: bazarr.yml
   tags: bazarr
 
+- name: Install Tdarr paused with no library
+  ansible.builtin.import_tasks: tdarr.yml
+  tags: tdarr
+
 - name: Cut Prowlarr over to rootless Podman
   ansible.builtin.import_tasks: prowlarr.yml
   tags: prowlarr
 
 - name: Cut Radarr over to rootless Podman
   ansible.builtin.import_tasks: radarr.yml
+  tags: radarr
+
+- name: Install the media-optimize encode scripts
+  ansible.builtin.import_tasks: media-optimize.yml
   tags: radarr
 
 - name: Cut Sonarr over to rootless Podman
