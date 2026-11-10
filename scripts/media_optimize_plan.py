@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
-"""Fleet movie/show encode decisions for media-optimize-encode.sh.
+"""Fleet movie/show encode decisions for the Tdarr plugin.
 
-A file meets the target when it is HEVC, at or under 60 Mbps, has AAC
-stereo (and E-AC3 when the source had surround), and has no PGS/VobSub
-or lossless surround. HDR10/HLG stays 10-bit. Dolby Vision is encoded
-as HDR10. PGS is dropped; Bazarr owns text subtitles.
+A file meets the target when it is AV1, at or under 40 Mbps, and its
+audio is the Opus pair (5.1 plus stereo) or one stereo Opus track.
+HDR10/HLG stays 10-bit. Dolby Vision without an HDR10 base is left in
+place. PGS is dropped; Bazarr owns text subtitles. Tdarr replaces the
+file at the same path.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from typing import Any
 
-MAX_VIDEO_BPS = 60_000_000
+MAX_VIDEO_BPS = 40_000_000
 IMAGE_SUBS = {"hdmv_pgs_subtitle", "dvd_subtitle"}
-LOSSLESS_SURROUND = {"truehd", "dts", "dca", "mlp"}
 
 Probe = dict[str, Any]
 
@@ -179,7 +178,7 @@ def encode_mode(probe: Probe) -> tuple[str, int, int] | None:
     if bps is None:
         return None
     hdr = hdr_kind(stream) in ("pq", "hlg")
-    if stream.get("codec_name") == "hevc" and (not hdr or _ten_bit(stream)) and bps <= MAX_VIDEO_BPS:
+    if stream.get("codec_name") == "av1" and (not hdr or _ten_bit(stream)) and bps <= MAX_VIDEO_BPS:
         return ("copy", 0, bps)
     if bps > MAX_VIDEO_BPS:
         return _vbr_rates(MAX_VIDEO_BPS)
@@ -191,8 +190,8 @@ def compliance(probe: Probe) -> tuple[bool, str]:
     stream = video_stream(probe)
     if stream is None:
         return False, "no video stream"
-    if stream.get("codec_name") != "hevc":
-        return False, "video is not hevc"
+    if stream.get("codec_name") != "av1":
+        return False, "video is not av1"
     kind = hdr_kind(stream)
     profile = stream.get("profile") or ""
     if kind in ("pq", "hlg") and "10" not in profile and "10" not in (stream.get("pix_fmt") or ""):
@@ -205,26 +204,17 @@ def compliance(probe: Probe) -> tuple[bool, str]:
         return False, "no audio"
     for audio in audios:
         codec = audio.get("codec_name") or ""
-        if codec in LOSSLESS_SURROUND:
-            return False, f"lossless surround {codec}"
-        channels = _channels(audio)
-        if channels >= 6 and codec != "eac3":
-            return False, f"surround is {codec}, want eac3"
-        if channels <= 2 and codec != "aac":
-            return False, f"stereo is {codec}, want aac"
-        if codec not in ("aac", "eac3"):
-            return False, f"unexpected audio {codec}"
-    has_aac = any(_channels(a) <= 2 and a.get("codec_name") == "aac" for a in audios)
-    has_eac3 = any(_channels(a) >= 6 and a.get("codec_name") == "eac3" for a in audios)
-    if not has_aac:
-        return False, "missing aac stereo"
-    if has_eac3 and not has_aac:
-        return False, "eac3 without aac stereo"
+        if codec != "opus":
+            return False, f"audio is {codec}, want opus"
     surroundish = any(_channels(a) >= 6 for a in audios)
-    if not surroundish and any(a.get("codec_name") != "aac" for a in audios):
-        return False, "stereo source should be aac only"
+    has_stereo = any(0 < _channels(a) <= 2 for a in audios)
+    if surroundish:
+        if not has_stereo or len(audios) != 2:
+            return False, "surround source should be opus 5.1 plus opus stereo"
+    elif len(audios) != 1 or not has_stereo:
+        return False, "stereo source should be one opus track"
     if over_bitrate(probe):
-        return False, "bitrate above 60 Mbps"
+        return False, f"bitrate above {MAX_VIDEO_BPS // 1_000_000} Mbps"
     return True, "meets fleet encode"
 
 
@@ -240,28 +230,6 @@ def needs_encode(probe: Probe, quality: str = "") -> tuple[bool, str]:
     if "remux" in quality.lower():
         return True, "radarr/sonarr quality is remux"
     return True, reason
-
-
-def output_name(src_name: str, height: int) -> str:
-    """Keep a Remux/Bluray/WEB token so *arr quality stays at the cutoff."""
-    stem = re.sub(r"\.(mkv|mp4|m4v)$", "", src_name, flags=re.I)
-    stem = re.sub(r"(?i)\s*fleethdr.*$", "", stem).strip()
-    height_label = height if height else 2160
-    quality = "WEB"
-    match = re.search(r"(?i)(remux|bluray|blu-ray|web-?dl|webrip|hdtv)", stem)
-    if match:
-        token = match.group(1).lower()
-        if token == "remux":
-            quality = "Remux"
-        elif token in ("bluray", "blu-ray"):
-            quality = "Bluray"
-        elif token == "hdtv":
-            quality = "HDTV"
-        else:
-            quality = "WEB"
-        stem = stem[: match.start()].strip(" .-_")
-    stem = re.sub(r"(?i)[\s._-]*\d{3,4}p$", "", stem).strip(" .-_")
-    return f"{stem} {quality}-{height_label}p FleetHDR.mkv"
 
 
 def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> list[str]:
@@ -302,7 +270,7 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
             "-vf",
             "hwmap=derive_device=qsv,format=qsv",
             "-c:v",
-            "hevc_qsv",
+            "av1_qsv",
             "-b:v",
             str(average),
             "-maxrate",
@@ -314,10 +282,8 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
         ]
     if kind_mode != "copy":
         gop = str(gop_size(stream))
-        args += ["-tag:v:0", "hvc1", "-g", gop, "-keyint_min", gop]
+        args += ["-g", gop, "-keyint_min", gop]
         args += _color_args(stream, kind)
-    else:
-        args += ["-tag:v:0", "hvc1"]
     index = audio["index"]
     if _channels(audio) >= 6:
         args += [
@@ -326,17 +292,19 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
             "-map",
             f"0:{index}",
             "-c:a:0",
-            "eac3",
+            "libopus",
             "-ac:a:0",
             "6",
             "-b:a:0",
-            "640k",
+            "384k",
+            "-mapping_family:a:0",
+            "1",
             "-c:a:1",
-            "aac",
+            "libopus",
             "-ac:a:1",
             "2",
             "-b:a:1",
-            "256k",
+            "128k",
             "-disposition:a:0",
             "default",
             "-disposition:a:1",
@@ -347,11 +315,11 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
             "-map",
             f"0:{index}",
             "-c:a:0",
-            "aac",
+            "libopus",
             "-ac:a:0",
             "2",
             "-b:a:0",
-            "256k",
+            "128k",
         ]
     text_subs = [s for s in _streams(probe, "subtitle") if s.get("codec_name") not in IMAGE_SUBS]
     if text_subs:
@@ -388,10 +356,13 @@ def _known_color(value: Any) -> str:
 
 
 def _color_args(stream: dict[str, Any], kind: str) -> list[str]:
+    pix = "p010le" if kind in ("pq", "hlg") or _ten_bit(stream) else "nv12"
     if kind == "pq":
         return [
             "-profile:v",
-            "main10",
+            "main",
+            "-pix_fmt",
+            pix,
             "-color_primaries",
             "bt2020",
             "-color_trc",
@@ -402,7 +373,9 @@ def _color_args(stream: dict[str, Any], kind: str) -> list[str]:
     if kind == "hlg":
         return [
             "-profile:v",
-            "main10",
+            "main",
+            "-pix_fmt",
+            pix,
             "-color_primaries",
             "bt2020",
             "-color_trc",
@@ -410,7 +383,7 @@ def _color_args(stream: dict[str, Any], kind: str) -> list[str]:
             "-colorspace",
             "bt2020nc",
         ]
-    args = ["-profile:v", "main10" if _ten_bit(stream) else "main"]
+    args = ["-profile:v", "main", "-pix_fmt", pix]
     for flag, key in (
         ("-color_primaries", "color_primaries"),
         ("-color_trc", "color_transfer"),
@@ -431,11 +404,10 @@ def _duration(probe: Probe) -> float | None:
 
 def verify(source: Probe, output: Probe, seconds: int | None) -> tuple[bool, str]:
     ok, reason = compliance(output)
-    if not ok and reason != "bitrate above 60 Mbps":
+    if not ok and not reason.startswith("bitrate"):
         # compliance() is the target shape. Bitrate is checked below so a
         # short clip can still report the shape error first.
-        if not reason.startswith("bitrate"):
-            return False, reason
+        return False, reason
     out_video = video_stream(output)
     src_video = video_stream(source)
     if out_video is None or src_video is None:
@@ -445,8 +417,8 @@ def verify(source: Probe, output: Probe, seconds: int | None) -> tuple[bool, str
     if kind == "pq":
         if out_trc != "smpte2084":
             return False, f"expected pq transfer, got {out_video.get('color_transfer')}"
-        if "10" not in (out_video.get("profile") or ""):
-            return False, "hdr output is not Main 10"
+        if not _ten_bit(out_video):
+            return False, "hdr output is not 10-bit"
     elif kind == "hlg":
         if out_trc != "arib-std-b67":
             return False, f"expected hlg transfer, got {out_video.get('color_transfer')}"
@@ -471,7 +443,7 @@ def verify(source: Probe, output: Probe, seconds: int | None) -> tuple[bool, str
     elif abs(out_dur - seconds) > 2 and out_dur < src_dur:
         return False, f"clip duration {out_dur:.2f}s"
     if over_bitrate(output):
-        return False, "bitrate above 60 Mbps"
+        return False, f"bitrate above {MAX_VIDEO_BPS // 1_000_000} Mbps"
     if not ok:
         return False, reason
     return True, "ok"
@@ -493,10 +465,6 @@ def main(argv: list[str] | None = None) -> int:
     args_p.add_argument("--output", required=True)
     args_p.add_argument("--seconds", type=int)
 
-    name_p = sub.add_parser("name")
-    name_p.add_argument("--file", required=True)
-    name_p.add_argument("--height", type=int, required=True)
-
     verify_p = sub.add_parser("verify")
     verify_p.add_argument("--source", required=True)
     verify_p.add_argument("--seconds", type=int)
@@ -508,10 +476,6 @@ def main(argv: list[str] | None = None) -> int:
         return 10 if need else 0
     if parsed.cmd == "args":
         json.dump(ffmpeg_args(parsed.src, _load(), parsed.output, parsed.seconds), sys.stdout)
-        return 0
-    if parsed.cmd == "name":
-        base = parsed.file.rsplit("/", 1)[-1]
-        sys.stdout.write(output_name(base, parsed.height))
         return 0
     if parsed.cmd == "verify":
         source = json.load(open(parsed.source, encoding="utf-8"))

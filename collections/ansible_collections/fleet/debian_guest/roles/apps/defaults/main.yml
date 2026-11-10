@@ -627,8 +627,8 @@ debian_guest_podman_apps:
     memory_max: 4G
     read_only: false
 
-  # Server and internal node. Workers stay at 0 and pauseAllNodes is set
-  # after start, so the container does not transcode.
+  # Server and internal node. Worker counts and pause live in the UI.
+  # A deploy does not write them back.
   - name: tdarr
     description: Tdarr
     user: tdarr
@@ -655,10 +655,6 @@ debian_guest_podman_apps:
       internalNode: "true"
       nodeName: fleet-apps
       inContainer: "true"
-      transcodegpuWorkers: "0"
-      transcodecpuWorkers: "0"
-      healthcheckgpuWorkers: "0"
-      healthcheckcpuWorkers: "0"
     podman_args:
       - --device=/dev/dri/renderD128
     device_allow:

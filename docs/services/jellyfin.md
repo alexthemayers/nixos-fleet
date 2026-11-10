@@ -116,8 +116,8 @@ Libraries: Anime (`/mnt/nfs/media/anime`), Movies, Documentaries, Music,
 Shows (`/mnt/nfs/media/series`). Paths stay the host NFS mountpoints, not
 the `/media` bind dest, matching the live library DB.
 
-Movies and Shows are encoded to capped HEVC by the media-optimize
-pilot ([media-automation.md](media-automation.md)). Until a title is
+Movies and Shows are encoded to AV1 by Tdarr
+([media-automation.md](media-automation.md)). Until a title is
 replaced, Jellyfin plays the file on disk.
 
 ## Metadata

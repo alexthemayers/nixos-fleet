@@ -1,20 +1,21 @@
 /* eslint-disable */
-// Fleet HEVC encode. Tdarr does not run this until a library uses it and
-// pauseAllNodes is off. Matches scripts/media_optimize_plan.py, and also
-// sets hvc1 plus a 2 second GOP so Litefin can recover at a keyframe.
+// Fleet AV1 encode. The id stays Tdarr_Plugin_fleet_hevc so a stack
+// already saved in the UI keeps calling this file. Matches
+// scripts/media_optimize_plan.py. Tdarr splits a classic preset on
+// <io> into pre-input and post-input args.
 
-const CEILING = 60000000;
+const CEILING = 40000000;
 
 const details = () => ({
   id: "Tdarr_Plugin_fleet_hevc",
   Stage: "Pre-processing",
-  Name: "Fleet HEVC VBR",
+  Name: "Fleet AV1 VBR",
   Type: "Video",
   Operation: "Transcode",
   Description:
-    "Intel QSV HEVC VBR. Average is 90% of the ceiling. Ceiling is 60 Mbps, or the source bitrate when that is lower. Copies HEVC that is already the right depth. Drops PGS and Remux statistic tags. Writes languages back.",
-  Version: "1.0",
-  Tags: "video,ffmpeg,hevc",
+    "Intel QSV AV1 VBR. Average is 90% of the ceiling. Ceiling is 40 Mbps, or the source bitrate when that is lower. Copies AV1 that is already the right depth. Opus 5.1 plus Opus stereo. Drops PGS and Remux statistic tags.",
+  Version: "2.0",
+  Tags: "video,ffmpeg,av1",
   Inputs: [],
 });
 
@@ -49,9 +50,50 @@ function videoBitrate(file) {
   return videoBps > 0 ? videoBps : null;
 }
 
-function languageOf(stream) {
-  const tags = (stream && stream.tags) || {};
-  return tags.language || "eng";
+function doviOf(video) {
+  return (video.side_data_list || []).find((side) => {
+    const label = side.side_data_type || "";
+    return label.toUpperCase().includes("DOVI") || label.includes("Dolby Vision");
+  });
+}
+
+function hdrKind(video) {
+  const dovi = doviOf(video);
+  if (dovi) {
+    const profile = dovi.dv_profile;
+    const compat = dovi.dv_bl_signal_compatibility_id;
+    if (profile === 5 || compat === 0) return "refuse";
+    if (compat === 4) return "hlg";
+    if (compat === 2) return "sdr";
+    if (profile === 7 || profile === 8 || compat === 1 || compat === 6) return "pq";
+    return "refuse";
+  }
+  if (video.color_transfer === "smpte2084") return "pq";
+  if (video.color_transfer === "arib-std-b67") return "hlg";
+  return "sdr";
+}
+
+function tenBit(video) {
+  return (
+    String(video.profile || "").includes("10") ||
+    String(video.pix_fmt || "").includes("10")
+  );
+}
+
+function knownColor(value) {
+  return value && !["unknown", "unspecified", "reserved"].includes(value);
+}
+
+function fleetAudio(audios) {
+  if (!audios.length) return false;
+  if (audios.some((s) => s.codec_name !== "opus")) return false;
+  const surround = audios.some((s) => (s.channels || 0) >= 6);
+  const stereo = audios.some((s) => {
+    const channels = s.channels || 0;
+    return channels > 0 && channels <= 2;
+  });
+  if (surround) return stereo && audios.length === 2;
+  return stereo && audios.length === 1;
 }
 
 const plugin = (file) => {
@@ -69,6 +111,11 @@ const plugin = (file) => {
     response.infoLog += "no video, leaving file\n";
     return response;
   }
+  const kind = hdrKind(video);
+  if (kind === "refuse") {
+    response.infoLog += "dolby vision without an HDR10 base, leaving file\n";
+    return response;
+  }
   const bps = videoBitrate(file);
   if (!bps) {
     response.infoLog += "cannot calculate bitrate, leaving file\n";
@@ -81,46 +128,9 @@ const plugin = (file) => {
     (s) =>
       s.codec_name === "hdmv_pgs_subtitle" || s.codec_name === "dvd_subtitle",
   );
-  const badAudio = audios.some((s) =>
-    ["truehd", "dts", "dca", "mlp"].includes(s.codec_name),
-  );
-  const hasAac = audios.some(
-    (s) => s.codec_name === "aac" && (s.channels || 0) <= 2,
-  );
-  const hasEac3 = audios.some(
-    (s) => s.codec_name === "eac3" && (s.channels || 0) >= 6,
-  );
-  const dovi = (video.side_data_list || []).find((side) => {
-    const label = side.side_data_type || "";
-    return label.toUpperCase().includes("DOVI") || label.includes("Dolby Vision");
-  });
-  if (dovi) {
-    const profile = dovi.dv_profile;
-    const compat = dovi.dv_bl_signal_compatibility_id;
-    if (profile === 5 || compat === 0) {
-      response.infoLog += "dolby vision without an HDR10 base, leaving file\n";
-      return response;
-    }
-    if (compat === 2) {
-      video.color_transfer = video.color_transfer || "bt709";
-    } else if (compat === 4) {
-      video.color_transfer = "arib-std-b67";
-    } else if (!(profile === 7 || profile === 8 || compat === 1 || compat === 6)) {
-      response.infoLog += "dolby vision without an HDR10 base, leaving file\n";
-      return response;
-    }
-  }
-  const hdr =
-    video.color_transfer === "smpte2084" ||
-    video.color_transfer === "arib-std-b67";
-  const tenBit =
-    String(video.profile || "").includes("10") ||
-    String(video.pix_fmt || "").includes("10");
-  const hevcOk = video.codec_name === "hevc" && (!hdr || tenBit);
+  const av1Ok = video.codec_name === "av1" && (kind === "sdr" || tenBit(video));
   const under = bps <= CEILING;
-  const fleetAudio =
-    hasAac && !badAudio && (hasEac3 || audios.every((s) => (s.channels || 0) < 6));
-  if (hevcOk && under && fleetAudio && !pgs) {
+  if (av1Ok && under && fleetAudio(audios) && !pgs) {
     response.infoLog += "already a fleet encode\n";
     return response;
   }
@@ -129,7 +139,7 @@ const plugin = (file) => {
   let average = Math.floor(ceiling * 0.9);
   if (average >= ceiling) average = ceiling - 1;
   if (average < 1) average = 1;
-  const copyVideo = hevcOk && under;
+  const copyVideo = av1Ok && under;
   const langRank = (stream) => {
     const lang = (((stream || {}).tags || {}).language || "").toLowerCase();
     return lang === "eng" || lang === "en" || lang === "und" || lang === "" ? 1 : 0;
@@ -144,7 +154,6 @@ const plugin = (file) => {
     return response;
   }
   const aIndex = all.indexOf(best);
-  const lang = languageOf(best);
   const rate = String(video.avg_frame_rate || video.r_frame_rate || "24000/1001");
   const parts = rate.split("/");
   const fps = parts.length === 2 && Number(parts[1]) ? Number(parts[0]) / Number(parts[1]) : 24;
@@ -165,56 +174,51 @@ const plugin = (file) => {
     "-map 0:v:0",
   ];
   if (copyVideo) {
-    args.push("-c:v copy", "-tag:v:0 hvc1");
+    args.push("-c:v copy");
   } else {
+    const pix = kind === "pq" || kind === "hlg" || tenBit(video) ? "p010le" : "nv12";
     args.push(
-      "-c:v hevc_qsv",
-      "-tag:v:0 hvc1",
+      "-vf hwmap=derive_device=qsv,format=qsv",
+      "-c:v av1_qsv",
       `-b:v ${average}`,
       `-maxrate ${ceiling}`,
       `-bufsize ${ceiling * 2}`,
       `-g ${gop}`,
       `-keyint_min ${gop}`,
       "-preset medium",
+      "-profile:v main",
+      `-pix_fmt ${pix}`,
     );
-    if (video.color_transfer === "smpte2084") {
-      args.push(
-        "-profile:v main10",
-        "-color_primaries bt2020",
-        "-color_trc smpte2084",
-        "-colorspace bt2020nc",
-      );
-    } else if (video.color_transfer === "arib-std-b67") {
-      args.push(
-        "-profile:v main10",
-        "-color_primaries bt2020",
-        "-color_trc arib-std-b67",
-        "-colorspace bt2020nc",
-      );
+    if (kind === "pq") {
+      args.push("-color_primaries bt2020", "-color_trc smpte2084", "-colorspace bt2020nc");
+    } else if (kind === "hlg") {
+      args.push("-color_primaries bt2020", "-color_trc arib-std-b67", "-colorspace bt2020nc");
     } else {
-      args.push("-profile:v main");
+      if (knownColor(video.color_primaries)) args.push(`-color_primaries ${video.color_primaries}`);
+      if (knownColor(video.color_transfer)) args.push(`-color_trc ${video.color_transfer}`);
+      if (knownColor(video.color_space)) args.push(`-colorspace ${video.color_space}`);
     }
   }
   if ((best.channels || 0) >= 6) {
     args.push(
       `-map 0:${aIndex}`,
       `-map 0:${aIndex}`,
-      "-c:a:0 eac3",
+      "-c:a:0 libopus",
       "-ac:a:0 6",
-      "-b:a:0 640k",
-      `-metadata:s:a:0 language=${lang}`,
-      "-c:a:1 aac",
+      "-b:a:0 384k",
+      "-mapping_family:a:0 1",
+      "-c:a:1 libopus",
       "-ac:a:1 2",
-      "-b:a:1 256k",
-      `-metadata:s:a:1 language=${lang}`,
+      "-b:a:1 128k",
+      "-disposition:a:0 default",
+      "-disposition:a:1 0",
     );
   } else {
     args.push(
       `-map 0:${aIndex}`,
-      "-c:a:0 aac",
+      "-c:a:0 libopus",
       "-ac:a:0 2",
-      "-b:a:0 256k",
-      `-metadata:s:a:0 language=${lang}`,
+      "-b:a:0 128k",
     );
   }
   let subOut = 0;
@@ -226,14 +230,9 @@ const plugin = (file) => {
     ) {
       return;
     }
-    args.push(
-      `-map 0:${index}`,
-      `-c:s:${subOut} copy`,
-      `-metadata:s:s:${subOut} language=${languageOf(s)}`,
-    );
+    args.push(`-map 0:${index}`, `-c:s:${subOut} copy`);
     subOut += 1;
   });
-  // Tdarr splits a classic preset on <io> into pre-input and post-input args.
   response.preset = `${inputArgs.join(" ")} <io> ${args.join(" ")}`;
   response.processFile = true;
   response.infoLog += `${copyVideo ? "copy" : "vbr"} average=${average} ceiling=${ceiling}\n`;

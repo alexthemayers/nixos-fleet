@@ -51,8 +51,7 @@ no longer part of the guest commit.
 | `immich-server` | `proxmox-applications-debian` | 1536M | 2G | | Nest API + microservices; live peak ~1.5G |
 | `immich-machine-learning` | `proxmox-applications-debian` | 2G | 3G | | CPU ONNX; native peak was 3G under OpenVINO |
 | `jellyfin` | `proxmox-applications-debian` | 5G | 5G | | 4K HDR QSV transcode. 768M/1536M stalled in `mem_cgroup_handle_over_high` with no segments written. 3G cgroup-OOM on HEVC decode 2026-11-09 and 2026-11-10 (anon ~2.5 GiB). Guest had ~2.6 GiB available, so the ceiling stops at 5 GiB. Idle RSS ~500M |
-| `media-optimize` | `proxmox-applications-debian` | — | 2G | | QSV HEVC library encode. `systemd-run` unit `media-optimize`, not started at boot. One encode at a time |
-| `tdarr` | `proxmox-applications-debian` | 1536M | 3G | | Idle server and node. 3G is one manual 4K QSV job. Workers are 0 and `pauseAllNodes` is set, so start does not transcode |
+| `tdarr` | `proxmox-applications-debian` | 1536M | 3G | | One 4K QSV AV1 job. Pause and worker counts come from the UI. Do not run a job while Jellyfin is transcoding |
 | `keycloak` | `proxmox-applications-debian` | 1G | 1536M | | JVM; live RSS ~700M |
 | `vaultwarden` | `proxmox-applications-debian` | 128M | 256M | | |
 | `vikunja` | `proxmox-applications-debian` | 192M | 384M | | |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decisions for the fleet HEVC encode. No host, no ffmpeg."""
+"""Decisions for the fleet AV1 encode. No host, no ffmpeg."""
 
 from __future__ import annotations
 
@@ -7,11 +7,16 @@ import io
 import json
 import sys
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import media_optimize_plan as plan
 
 ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = (
+    ROOT
+    / "collections/ansible_collections/fleet/debian_guest/roles/apps/files/tdarr/Tdarr_Plugin_fleet_hevc.js"
+)
 
 
 def _video(**extra):
@@ -43,6 +48,16 @@ def _probe(*streams, bit_rate="25000000"):
     return {"streams": list(streams), "format": {"duration": "100.0", "bit_rate": bit_rate}}
 
 
+def _av1(**extra):
+    base = _video(codec_name="av1", profile="Main", pix_fmt="yuv420p10le")
+    base.update(extra)
+    return base
+
+
+def _opus_pair():
+    return (_audio(1, "opus", 6), _audio(2, "opus", 2))
+
+
 class PlanTests(unittest.TestCase):
     def test_remux_dts_needs_encode(self) -> None:
         probe = _probe(
@@ -55,32 +70,36 @@ class PlanTests(unittest.TestCase):
         self.assertIn("remux", reason)
 
     def test_compliant_remux_label_is_left_alone(self) -> None:
-        probe = _probe(
-            _video(),
-            _audio(1, "eac3", 6),
-            _audio(2, "aac", 2),
-        )
+        probe = _probe(_av1(), *_opus_pair())
         need, reason = plan.needs_encode(probe, "Remux-2160p")
         self.assertFalse(need)
         self.assertIn("meets", reason)
 
+    def test_hevc_under_cap_still_needs_encode(self) -> None:
+        probe = _probe(_video(), *_opus_pair())
+        need, reason = plan.needs_encode(probe)
+        self.assertTrue(need)
+        self.assertIn("av1", reason)
+
     def test_pgs_and_high_bitrate_and_wrong_audio_need_encode(self) -> None:
-        pgs = _probe(_video(), _audio(1, "aac", 2), {"index": 3, "codec_type": "subtitle", "codec_name": "hdmv_pgs_subtitle"})
+        pgs = _probe(
+            _av1(),
+            *_opus_pair(),
+            {"index": 3, "codec_type": "subtitle", "codec_name": "hdmv_pgs_subtitle"},
+        )
         self.assertTrue(plan.needs_encode(pgs)[0])
-        hot = _probe(_video(bit_rate="80000000"), _audio(1, "aac", 2), bit_rate="82000000")
+        hot = _probe(_av1(bit_rate="80000000"), *_opus_pair(), bit_rate="82000000")
         self.assertTrue(plan.needs_encode(hot)[0])
-        ac3 = _probe(_video(), _audio(1, "ac3", 6))
+        ac3 = _probe(_av1(), _audio(1, "ac3", 6))
         self.assertTrue(plan.needs_encode(ac3)[0])
-        stereo_ok = _probe(_video(profile="Main", pix_fmt="yuv420p", color_transfer="bt709", bit_rate="8000000"), _audio(1, "aac", 2), bit_rate="9000000")
+        stereo_ok = _probe(
+            _av1(pix_fmt="yuv420p", color_transfer="bt709", bit_rate="8000000"),
+            _audio(1, "opus", 2),
+            bit_rate="9000000",
+        )
         self.assertFalse(plan.needs_encode(stereo_ok)[0])
 
-    def test_output_name_keeps_remux_token(self) -> None:
-        self.assertEqual(
-            plan.output_name("The Odyssey (2026) Remux-2160p.mkv", 2160),
-            "The Odyssey (2026) Remux-2160p FleetHDR.mkv",
-        )
-
-    def test_under_cap_hevc_copies_video(self) -> None:
+    def test_under_cap_hevc_is_encoded(self) -> None:
         probe = _probe(
             _video(),
             _audio(1, "truehd", 8),
@@ -88,26 +107,41 @@ class PlanTests(unittest.TestCase):
             {"index": 5, "codec_type": "subtitle", "codec_name": "subrip"},
         )
         args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
-        self.assertEqual(args[args.index("-c:v") + 1], "copy")
+        self.assertEqual(args[args.index("-c:v") + 1], "av1_qsv")
         self.assertIn("-map_metadata", args)
         self.assertEqual(args[args.index("-map_metadata") + 1], "-1")
         self.assertNotIn("hevc_qsv", args)
-        self.assertIn("eac3", args)
-        self.assertIn("aac", args)
+        self.assertNotIn("hvc1", args)
+        self.assertIn("libopus", args)
+        self.assertIn("384k", args)
+        self.assertIn("128k", args)
+        self.assertEqual(args[args.index("-mapping_family:a:0") + 1], "1")
         self.assertIn("0:5", args)
         self.assertNotIn("0:4", args)
 
-    def test_over_cap_uses_40_60(self) -> None:
+    def test_under_cap_av1_copies_video(self) -> None:
+        probe = _probe(
+            _av1(),
+            _audio(1, "truehd", 8),
+        )
+        args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
+        self.assertEqual(args[args.index("-c:v") + 1], "copy")
+        self.assertNotIn("av1_qsv", args)
+        self.assertIn("libopus", args)
+
+    def test_over_cap_uses_36_40(self) -> None:
         probe = _probe(
             _video(bit_rate="64000000"),
             _audio(1, "truehd", 8),
         )
         args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
-        self.assertIn("hevc_qsv", args)
+        self.assertIn("av1_qsv", args)
         self.assertNotIn("-global_quality:v", args)
-        self.assertIn("54000000", args)
-        self.assertIn("60000000", args)
-        self.assertIn("main10", args)
+        self.assertNotIn("hevc_qsv", args)
+        self.assertIn("36000000", args)
+        self.assertIn("40000000", args)
+        self.assertIn("p010le", args)
+        self.assertNotIn("main10", args)
 
     def test_low_bitrate_h264_is_clamped_to_source(self) -> None:
         probe = _probe(
@@ -115,10 +149,11 @@ class PlanTests(unittest.TestCase):
             _audio(1, "aac", 2),
         )
         args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
-        self.assertIn("hevc_qsv", args)
+        self.assertIn("av1_qsv", args)
         self.assertIn("7200000", args)
         self.assertIn("8000000", args)
-        self.assertNotIn("60000000", args)
+        self.assertNotIn("40000000", args)
+        self.assertIn("nv12", args)
 
     def test_missing_stream_bitrate_is_calculated(self) -> None:
         video = _video(codec_name="h264", profile="High", pix_fmt="yuv420p", color_transfer="bt709")
@@ -141,27 +176,19 @@ class PlanTests(unittest.TestCase):
 
     def test_verify_rejects_short_duration(self) -> None:
         source = _probe(_video(codec_name="hevc"), _audio(1, "truehd", 8))
-        output = _probe(_video(), _audio(1, "eac3", 6), _audio(2, "aac", 2))
+        output = _probe(_av1(), *_opus_pair())
         output["format"]["duration"] = "10.0"
         ok, reason = plan.verify(source, output, None)
         self.assertFalse(ok)
         self.assertIn("duration", reason)
 
-    def test_image_digest_matches_jellyfin_role(self) -> None:
-        defaults = (
-            ROOT
-            / "collections/ansible_collections/fleet/debian_guest/roles/apps/defaults/main.yml"
-        ).read_text()
-        script = (ROOT / "scripts/media-optimize-encode.sh").read_text()
-        digest = "sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771"
-        self.assertIn(digest, defaults)
-        self.assertIn(digest, script)
-
     def test_decide_cli_exit_codes(self) -> None:
-        probe = _probe(_video(), _audio(1, "aac", 2))
+        probe = _probe(
+            _av1(pix_fmt="yuv420p", color_transfer="bt709", bit_rate="8000000"),
+            _audio(1, "opus", 2),
+            bit_rate="9000000",
+        )
         raw = json.dumps(probe)
-        from contextlib import redirect_stdout
-
         buf = io.StringIO()
         old = sys.stdin
         sys.stdin = io.StringIO(raw)
@@ -190,25 +217,23 @@ class PlanTests(unittest.TestCase):
         args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
         self.assertIn("bt709", args)
         self.assertNotIn("smpte2084", args)
-        self.assertIn("main10", args)
+        self.assertIn("p010le", args)
+        self.assertNotIn("main10", args)
         output = _probe(
-            _video(
-                profile="Main 10",
+            _av1(
                 pix_fmt="yuv420p10le",
                 color_transfer="bt709",
                 color_primaries="bt709",
                 color_space="bt709",
                 bit_rate="20000000",
             ),
-            _audio(1, "eac3", 6),
-            _audio(2, "aac", 2),
+            *_opus_pair(),
         )
         ok, reason = plan.verify(probe, output, None)
         self.assertTrue(ok, reason)
         washed = _probe(
-            _video(bit_rate="20000000"),
-            _audio(1, "eac3", 6),
-            _audio(2, "aac", 2),
+            _av1(bit_rate="20000000"),
+            *_opus_pair(),
         )
         ok, reason = plan.verify(probe, washed, None)
         self.assertFalse(ok)
@@ -227,7 +252,8 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan.hdr_kind(plan.video_stream(probe)), "sdr")
         args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
         self.assertNotIn("smpte2084", args)
-        self.assertIn("main10", args)
+        self.assertIn("p010le", args)
+        self.assertNotIn("main10", args)
 
     def test_dolby_vision_profile_5_is_left_alone(self) -> None:
         video = _video(codec_name="hevc", bit_rate="40000000")
@@ -239,7 +265,7 @@ class PlanTests(unittest.TestCase):
                 "dv_bl_signal_compatibility_id": 0,
             }
         ]
-        probe = _probe(video, _audio(1, "eac3", 6), _audio(2, "aac", 2))
+        probe = _probe(video, *_opus_pair())
         self.assertEqual(plan.hdr_kind(plan.video_stream(probe)), "refuse")
         need, reason = plan.needs_encode(probe)
         self.assertFalse(need)
@@ -273,6 +299,21 @@ class PlanTests(unittest.TestCase):
             }
         ]
         self.assertEqual(plan.hdr_kind(video), "hlg")
+        args = plan.ffmpeg_args("/src.mkv", _probe(video, _audio(1, "dts", 6)), "/out.mkv", None)
+        self.assertIn("arib-std-b67", args)
+        self.assertNotIn("smpte2084", args)
+
+    def test_plugin_transcribes_the_planner(self) -> None:
+        text = PLUGIN.read_text()
+        self.assertIn('id: "Tdarr_Plugin_fleet_hevc"', text)
+        self.assertIn("av1_qsv", text)
+        self.assertIn("40000000", text)
+        self.assertIn("libopus", text)
+        self.assertIn("mapping_family", text)
+        self.assertIn("384k", text)
+        self.assertIn("128k", text)
+        self.assertNotIn("hevc_qsv", text)
+        self.assertNotIn("eac3", text)
 
 
 if __name__ == "__main__":
