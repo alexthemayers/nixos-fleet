@@ -140,7 +140,7 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("hevc_qsv", args)
         self.assertIn("36000000", args)
         self.assertIn("40000000", args)
-        self.assertIn("p010le", args)
+        self.assertNotIn("-pix_fmt", args)
         self.assertNotIn("main10", args)
 
     def test_low_bitrate_h264_is_clamped_to_source(self) -> None:
@@ -153,7 +153,7 @@ class PlanTests(unittest.TestCase):
         self.assertIn("7200000", args)
         self.assertIn("8000000", args)
         self.assertNotIn("40000000", args)
-        self.assertIn("nv12", args)
+        self.assertNotIn("-pix_fmt", args)
 
     def test_missing_stream_bitrate_is_calculated(self) -> None:
         video = _video(codec_name="h264", profile="High", pix_fmt="yuv420p", color_transfer="bt709")
@@ -217,7 +217,7 @@ class PlanTests(unittest.TestCase):
         args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
         self.assertIn("bt709", args)
         self.assertNotIn("smpte2084", args)
-        self.assertIn("p010le", args)
+        self.assertNotIn("-pix_fmt", args)
         self.assertNotIn("main10", args)
         output = _probe(
             _av1(
@@ -252,7 +252,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan.hdr_kind(plan.video_stream(probe)), "sdr")
         args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
         self.assertNotIn("smpte2084", args)
-        self.assertIn("p010le", args)
+        self.assertNotIn("-pix_fmt", args)
         self.assertNotIn("main10", args)
 
     def test_dolby_vision_profile_5_is_left_alone(self) -> None:
@@ -312,8 +312,23 @@ class PlanTests(unittest.TestCase):
         self.assertIn("mapping_family", text)
         self.assertIn("384k", text)
         self.assertIn("128k", text)
+        self.assertIn("language=", text)
+        self.assertNotIn("-pix_fmt", text)
         self.assertNotIn("hevc_qsv", text)
         self.assertNotIn("eac3", text)
+
+    def test_languages_are_written_after_metadata_strip(self) -> None:
+        sub = {
+            "index": 5,
+            "codec_type": "subtitle",
+            "codec_name": "subrip",
+            "tags": {"language": "spa"},
+        }
+        probe = _probe(_video(), _audio(1, "truehd", 8, lang="en"), sub)
+        args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
+        tail = args[args.index("-map_metadata") :]
+        self.assertEqual(tail.count("language=eng"), 2)
+        self.assertIn("language=spa", tail)
 
 
 if __name__ == "__main__":

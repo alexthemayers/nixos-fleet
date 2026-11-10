@@ -82,6 +82,14 @@ def _channels(stream: dict[str, Any]) -> int:
     return int(stream.get("channels") or 0)
 
 
+def stream_language(stream: dict[str, Any]) -> str:
+    """Language ffmpeg should write after -map_metadata -1 strips the source tags."""
+    lang = ((stream.get("tags") or {}).get("language") or "").lower()
+    if lang in ("en",):
+        return "eng"
+    return lang or "und"
+
+
 def _lang_rank(stream: dict[str, Any]) -> int:
     lang = ((stream.get("tags") or {}).get("language") or "").lower()
     if lang in ("eng", "en", "und", ""):
@@ -342,6 +350,14 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
         "-map_chapters",
         "0",
     ]
+    # -map_metadata -1 removes the source language. Write it back afterwards
+    # so Jellyfin can still pick the preferred audio and subtitle track.
+    lang = stream_language(audio)
+    args += ["-metadata:s:a:0", f"language={lang}"]
+    if _channels(audio) >= 6:
+        args += ["-metadata:s:a:1", f"language={lang}"]
+    for index, sub in enumerate(text_subs):
+        args += [f"-metadata:s:s:{index}", f"language={stream_language(sub)}"]
     if seconds is not None:
         args += ["-t", str(seconds)]
     args += ["-f", "matroska", output]
@@ -356,13 +372,12 @@ def _known_color(value: Any) -> str:
 
 
 def _color_args(stream: dict[str, Any], kind: str) -> list[str]:
-    pix = "p010le" if kind in ("pq", "hlg") or _ten_bit(stream) else "nv12"
+    # Do not set -pix_fmt. The QSV surface is already nv12 or p010, and a
+    # software pix_fmt after hwmap makes ffmpeg fail filter negotiation.
     if kind == "pq":
         return [
             "-profile:v",
             "main",
-            "-pix_fmt",
-            pix,
             "-color_primaries",
             "bt2020",
             "-color_trc",
@@ -374,8 +389,6 @@ def _color_args(stream: dict[str, Any], kind: str) -> list[str]:
         return [
             "-profile:v",
             "main",
-            "-pix_fmt",
-            pix,
             "-color_primaries",
             "bt2020",
             "-color_trc",
@@ -383,7 +396,7 @@ def _color_args(stream: dict[str, Any], kind: str) -> list[str]:
             "-colorspace",
             "bt2020nc",
         ]
-    args = ["-profile:v", "main", "-pix_fmt", pix]
+    args = ["-profile:v", "main"]
     for flag, key in (
         ("-color_primaries", "color_primaries"),
         ("-color_trc", "color_transfer"),

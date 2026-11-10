@@ -13,7 +13,7 @@ const details = () => ({
   Type: "Video",
   Operation: "Transcode",
   Description:
-    "Intel QSV AV1 VBR. Average is 90% of the ceiling. Ceiling is 40 Mbps, or the source bitrate when that is lower. Copies AV1 that is already the right depth. Opus 5.1 plus Opus stereo. Drops PGS and Remux statistic tags.",
+    "Intel QSV AV1 VBR. Average is 90% of the ceiling. Ceiling is 40 Mbps, or the source bitrate when that is lower. Copies AV1 that is already the right depth. Opus 5.1 plus Opus stereo. Writes languages back. Drops PGS and Remux statistic tags.",
   Version: "2.0",
   Tags: "video,ffmpeg,av1",
   Inputs: [],
@@ -48,6 +48,13 @@ function videoBitrate(file) {
   });
   const videoBps = (size * 8) / duration - audio;
   return videoBps > 0 ? videoBps : null;
+}
+
+function languageOf(stream) {
+  const tags = (stream && stream.tags) || {};
+  const lang = String(tags.language || "").toLowerCase();
+  if (lang === "en") return "eng";
+  return lang || "und";
 }
 
 function doviOf(video) {
@@ -159,7 +166,7 @@ const plugin = (file) => {
   const fps = parts.length === 2 && Number(parts[1]) ? Number(parts[0]) / Number(parts[1]) : 24;
   const gop = Math.max(1, Math.round(fps * 2));
   const inputArgs = [
-    "-init_hw_device vaapi=va:/dev/dri/renderD128",
+    "-init_hw_device vaapi=va:/dev/dri/renderD128,driver=iHD",
     "-init_hw_device qsv=qs@va",
     "-filter_hw_device qs",
     "-hwaccel vaapi",
@@ -176,7 +183,6 @@ const plugin = (file) => {
   if (copyVideo) {
     args.push("-c:v copy");
   } else {
-    const pix = kind === "pq" || kind === "hlg" || tenBit(video) ? "p010le" : "nv12";
     args.push(
       "-vf hwmap=derive_device=qsv,format=qsv",
       "-c:v av1_qsv",
@@ -187,7 +193,6 @@ const plugin = (file) => {
       `-keyint_min ${gop}`,
       "-preset medium",
       "-profile:v main",
-      `-pix_fmt ${pix}`,
     );
     if (kind === "pq") {
       args.push("-color_primaries bt2020", "-color_trc smpte2084", "-colorspace bt2020nc");
@@ -212,6 +217,8 @@ const plugin = (file) => {
       "-b:a:1 128k",
       "-disposition:a:0 default",
       "-disposition:a:1 0",
+      `-metadata:s:a:0 language=${lang}`,
+      `-metadata:s:a:1 language=${lang}`,
     );
   } else {
     args.push(
@@ -219,6 +226,7 @@ const plugin = (file) => {
       "-c:a:0 libopus",
       "-ac:a:0 2",
       "-b:a:0 128k",
+      `-metadata:s:a:0 language=${lang}`,
     );
   }
   let subOut = 0;
@@ -230,7 +238,11 @@ const plugin = (file) => {
     ) {
       return;
     }
-    args.push(`-map 0:${index}`, `-c:s:${subOut} copy`);
+    args.push(
+      `-map 0:${index}`,
+      `-c:s:${subOut} copy`,
+      `-metadata:s:s:${subOut} language=${languageOf(s)}`,
+    );
     subOut += 1;
   });
   response.preset = `${inputArgs.join(" ")} <io> ${args.join(" ")}`;

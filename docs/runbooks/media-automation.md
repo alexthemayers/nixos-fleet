@@ -78,20 +78,30 @@ and Jellyfin spot-check.
 
 ## Tdarr
 
-Hold the queue before a deploy of this role. A deploy copies the
-plugin and does not pause the node, but a restart drops an in-flight
-job. Tdarr reads `Tdarr_Plugin_fleet_hevc` at process start.
+The node is paused. Leave it paused until a five-second sample of one
+8-bit file and one HDR10 file has been encoded to the temp dir and
+probed. The Movies library replaces the source in place. Do not clear
+the pause for a library scan before that sample looks right, and do
+not rescan the library until one full title has been checked in
+Jellyfin.
 
-1. Pause the node in the UI at
-   `http://proxmox-applications-debian:8265`.
+A restart drops an in-flight job and, because the unit does not export
+worker counts, zeroes them. After a restart, set the counts again in
+the UI.
+
+1. Pause the node at `http://proxmox-applications-debian:8265` before
+   a deploy or a restart.
 2. Deploy the `tdarr` tag, then restart `tdarr` while the queue is
    still held.
-3. On the guest, confirm the container ffmpeg lists `av1_qsv`. If it
-   does not, leave the queue held. There is no software encoder to
-   fall back to.
-4. Unpause, then rescan the library. HEVC files, including an existing
-   `FleetHDR` file, are encoded again because they are not AV1. Do not
-   wipe the job database. A file that is already AV1, at or under
+3. Set the worker counts again. One GPU transcode worker is the count
+   that was in use. Leave CPU workers at 0.
+4. Encode one 8-bit file and one HDR10 file for five seconds into
+   `/mnt/nfs/jellyfin/cache/tdarr-temp/`, using the plugin's ffmpeg
+   flags. Probe the outputs: AV1, the expected pixel format and
+   transfer, Opus 5.1 plus stereo, and a language tag on each track.
+   `ffmpeg -encoders` listing `av1_qsv` is not that check.
+5. Only after those probes look right, encode one library title and
+   play it. Then unpause. A file that is already AV1, at or under
    40 Mbps, with the Opus pair and no PGS, is left alone. The release
    name stays.
 

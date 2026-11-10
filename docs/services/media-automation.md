@@ -99,13 +99,15 @@ The web UI is `http://proxmox-applications-debian:8265`. The internal
 node is `fleet-apps`. Git does not create a library and does not write
 `pauseAllNodes` or the worker limits.
 
-The local plugin id is `Tdarr_Plugin_fleet_hevc`. The file encodes
-AV1. A deploy copies that file and does not restart a running job.
-Tdarr reads the plugin when the process starts, so load it with a
-restart while the queue is held. Do not run that job while Jellyfin
-is transcoding: the guest is 12 GiB, Jellyfin's cap is 5 GiB, and
-Tdarr's cap is 3 GiB ([memory.md](../memory.md)). Bazarr still writes
-`.srt`.
+The local plugin id is `Tdarr_Plugin_fleet_hevc`. That id is the one
+already saved on the Movies stack; the file encodes AV1. A deploy
+copies that file and does not restart a running job. Tdarr reads the
+plugin when the process starts, so load it with a restart while the
+queue is held. A restart with the worker env unset zeroes the worker
+counts; set them again in the UI afterwards. Do not run that job while
+Jellyfin is transcoding: the guest is 12 GiB, Jellyfin's cap is 5 GiB,
+and Tdarr's cap is 3 GiB ([memory.md](../memory.md)). Bazarr still
+writes `.srt`.
 
 ## Jellyfin and sidecars
 

@@ -657,6 +657,9 @@ debian_guest_podman_apps:
       inContainer: "true"
     podman_args:
       - --device=/dev/dri/renderD128
+      # s6 refuses --userns=keep-id. keep-groups is separate: without the
+      # host render group, root inside the container cannot open renderD128.
+      - --group-add=keep-groups
     device_allow:
       - /dev/dri/renderD128 rw
     after: [wait-truenas.service]
