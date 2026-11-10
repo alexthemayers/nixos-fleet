@@ -247,6 +247,33 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
 
+    def test_dolby_vision_profile_5_with_pq_tag_is_left_alone(self) -> None:
+        video = _video(codec_name="hevc", color_transfer="smpte2084", bit_rate="40000000")
+        video["side_data_list"] = [
+            {
+                "side_data_type": "DOVI configuration record",
+                "dv_profile": 5,
+                "dv_bl_signal_compatibility_id": 0,
+            }
+        ]
+        probe = _probe(video, _audio(1, "truehd", 8))
+        self.assertEqual(plan.hdr_kind(plan.video_stream(probe)), "refuse")
+        need, reason = plan.needs_encode(probe)
+        self.assertFalse(need)
+        self.assertIn("dolby vision", reason)
+
+    def test_dolby_vision_compatibility_4_is_hlg(self) -> None:
+        video = _video(codec_name="hevc", bit_rate="70000000")
+        video["color_transfer"] = ""
+        video["side_data_list"] = [
+            {
+                "side_data_type": "DOVI configuration record",
+                "dv_profile": 8,
+                "dv_bl_signal_compatibility_id": 4,
+            }
+        ]
+        self.assertEqual(plan.hdr_kind(video), "hlg")
+
 
 if __name__ == "__main__":
     unittest.main()

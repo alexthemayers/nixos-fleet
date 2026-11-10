@@ -86,8 +86,7 @@
             ("globalsettings",),
         ).fetchone()
         if not row:
-            print("changed")
-            raise SystemExit
+            raise SystemExit("globalsettings row missing")
         data = json.loads(row[0])
         paused = bool(data.get("pauseAllNodes"))
         for _node_id, raw in con.execute("select id, json_data from nodejsondb"):
@@ -106,6 +105,9 @@
         print("unchanged" if paused else "changed")
   register: debian_guest_tdarr_pause_check
   changed_when: debian_guest_tdarr_pause_check.stdout == "changed"
+  retries: 30
+  delay: 2
+  until: debian_guest_tdarr_pause_check.rc == 0
 
 - name: Stop Tdarr before editing its database
   ansible.builtin.systemd:

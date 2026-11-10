@@ -56,20 +56,26 @@ def hdr_kind(stream: dict[str, Any] | None) -> str:
     """
     if stream is None:
         return "sdr"
+    dovi = _dovi(stream)
+    if dovi is not None:
+        profile = dovi.get("dv_profile")
+        compat = dovi.get("dv_bl_signal_compatibility_id")
+        # Refuse wins over a PQ transfer tag. Profile 5 muxes often
+        # still say smpte2084.
+        if profile == 5 or compat == 0:
+            return "refuse"
+        if compat == 4:
+            return "hlg"
+        if compat == 2:
+            return "sdr"
+        if profile in (7, 8) or compat in (1, 6):
+            return "pq"
+        return "refuse"
     trc = stream.get("color_transfer") or ""
     if trc == "smpte2084":
         return "pq"
     if trc == "arib-std-b67":
         return "hlg"
-    dovi = _dovi(stream) if stream else None
-    if dovi is not None:
-        profile = dovi.get("dv_profile")
-        compat = dovi.get("dv_bl_signal_compatibility_id")
-        if profile == 5 or compat == 0:
-            return "refuse"
-        if profile in (7, 8) or compat in (1, 2, 4, 6):
-            return "pq"
-        return "refuse"
     return "sdr"
 
 

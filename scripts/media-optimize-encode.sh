@@ -253,7 +253,12 @@ shopt -s nullglob
 for side in "$final_dir/$src_stem".*; do
   [[ -f "$side" ]] || continue
   [[ "$side" == "$FILE" ]] && continue
-  mv -f -- "$side" "$final_dir/$final_stem${side#"$final_dir/$src_stem"}"
+  dest=$final_dir/$final_stem${side#"$final_dir/$src_stem"}
+  if [[ -e "$dest" ]]; then
+    echo "refusing to overwrite sidecar $dest" >&2
+    exit 1
+  fi
+  mv -- "$side" "$dest"
 done
 shopt -u nullglob
 rm -f -- "$FILE"

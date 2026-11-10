@@ -97,14 +97,15 @@ const plugin = (file) => {
   if (dovi) {
     const profile = dovi.dv_profile;
     const compat = dovi.dv_bl_signal_compatibility_id;
-    const hdr10Base =
-      profile === 7 ||
-      profile === 8 ||
-      compat === 1 ||
-      compat === 2 ||
-      compat === 4 ||
-      compat === 6;
-    if (profile === 5 || compat === 0 || !hdr10Base) {
+    if (profile === 5 || compat === 0) {
+      response.infoLog += "dolby vision without an HDR10 base, leaving file\n";
+      return response;
+    }
+    if (compat === 2) {
+      video.color_transfer = video.color_transfer || "bt709";
+    } else if (compat === 4) {
+      video.color_transfer = "arib-std-b67";
+    } else if (!(profile === 7 || profile === 8 || compat === 1 || compat === 6)) {
       response.infoLog += "dolby vision without an HDR10 base, leaving file\n";
       return response;
     }
