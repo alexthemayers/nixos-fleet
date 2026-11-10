@@ -40,8 +40,20 @@ def _int_or_none(value: Any) -> int | None:
         return None
 
 
+def _dovi(stream: dict[str, Any]) -> dict[str, Any] | None:
+    for side in stream.get("side_data_list") or []:
+        label = side.get("side_data_type") or ""
+        if "DOVI" in label.upper() or "Dolby Vision" in label:
+            return side
+    return None
+
+
 def hdr_kind(stream: dict[str, Any] | None) -> str:
-    """Return pq, hlg, or sdr. 10-bit pixels with no transfer stay 10-bit."""
+    """Return pq, hlg, sdr, or refuse.
+
+    10-bit pixels do not imply HDR. Dolby Vision profile 5, and any
+    base layer with compatibility id 0, has no HDR10 picture to tag.
+    """
     if stream is None:
         return "sdr"
     trc = stream.get("color_transfer") or ""
@@ -49,13 +61,15 @@ def hdr_kind(stream: dict[str, Any] | None) -> str:
         return "pq"
     if trc == "arib-std-b67":
         return "hlg"
-    for side in stream.get("side_data_list") or []:
-        label = side.get("side_data_type") or ""
-        if "DOVI" in label.upper() or "Dolby Vision" in label:
+    dovi = _dovi(stream) if stream else None
+    if dovi is not None:
+        profile = dovi.get("dv_profile")
+        compat = dovi.get("dv_bl_signal_compatibility_id")
+        if profile == 5 or compat == 0:
+            return "refuse"
+        if profile in (7, 8) or compat in (1, 2, 4, 6):
             return "pq"
-    pix = stream.get("pix_fmt") or ""
-    if pix.startswith("p010") or pix.endswith("p10le") or "420p10" in pix:
-        return "pq"
+        return "refuse"
     return "sdr"
 
 
@@ -136,11 +150,27 @@ def _vbr_rates(ceiling: int) -> tuple[str, int, int]:
     return ("vbr", average, ceiling)
 
 
+REFUSE_DV = "dolby vision without an HDR10 base left in place"
+
+
+def gop_size(stream: dict[str, Any]) -> int:
+    """About two seconds of frames, from the source frame rate."""
+    rate = str(stream.get("avg_frame_rate") or stream.get("r_frame_rate") or "24000/1001")
+    if "/" in rate:
+        num, den = rate.split("/", 1)
+        fps = float(num) / float(den) if float(den) else 24.0
+    else:
+        fps = float(rate) if rate else 24.0
+    return max(1, round(fps * 2))
+
+
 def encode_mode(probe: Probe) -> tuple[str, int, int] | None:
-    """copy, or vbr (average, max). None when the bitrate cannot be calculated."""
+    """copy, or vbr (average, max). None when the file must be left alone."""
     stream = video_stream(probe)
+    if stream is None or hdr_kind(stream) == "refuse":
+        return None
     bps = resolved_video_bps(probe)
-    if stream is None or bps is None:
+    if bps is None:
         return None
     hdr = hdr_kind(stream) in ("pq", "hlg")
     if stream.get("codec_name") == "hevc" and (not hdr or _ten_bit(stream)) and bps <= MAX_VIDEO_BPS:
@@ -193,6 +223,9 @@ def compliance(probe: Probe) -> tuple[bool, str]:
 
 
 def needs_encode(probe: Probe, quality: str = "") -> tuple[bool, str]:
+    stream = video_stream(probe)
+    if stream is not None and hdr_kind(stream) == "refuse":
+        return False, REFUSE_DV
     ok, reason = compliance(probe)
     if ok:
         return False, reason
@@ -232,6 +265,8 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
     audio = best_audio(probe)
     if audio is None:
         raise ValueError("no audio stream")
+    if hdr_kind(stream) == "refuse":
+        raise ValueError(REFUSE_DV)
     mode = encode_mode(probe)
     if mode is None:
         raise ValueError("cannot calculate bitrate")
@@ -271,30 +306,12 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
             "-preset",
             "medium",
         ]
-    if kind_mode != "copy" and kind == "pq":
-        args += [
-            "-profile:v",
-            "main10",
-            "-color_primaries",
-            "bt2020",
-            "-color_trc",
-            "smpte2084",
-            "-colorspace",
-            "bt2020nc",
-        ]
-    elif kind_mode != "copy" and kind == "hlg":
-        args += [
-            "-profile:v",
-            "main10",
-            "-color_primaries",
-            "bt2020",
-            "-color_trc",
-            "arib-std-b67",
-            "-colorspace",
-            "bt2020nc",
-        ]
-    elif kind_mode != "copy":
-        args += ["-profile:v", "main"]
+    if kind_mode != "copy":
+        gop = str(gop_size(stream))
+        args += ["-tag:v:0", "hvc1", "-g", gop, "-keyint_min", gop]
+        args += _color_args(stream, kind)
+    else:
+        args += ["-tag:v:0", "hvc1"]
     index = audio["index"]
     if _channels(audio) >= 6:
         args += [
@@ -357,6 +374,48 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
     return args
 
 
+def _known_color(value: Any) -> str:
+    text = str(value or "")
+    if text in ("", "unknown", "unspecified", "reserved"):
+        return ""
+    return text
+
+
+def _color_args(stream: dict[str, Any], kind: str) -> list[str]:
+    if kind == "pq":
+        return [
+            "-profile:v",
+            "main10",
+            "-color_primaries",
+            "bt2020",
+            "-color_trc",
+            "smpte2084",
+            "-colorspace",
+            "bt2020nc",
+        ]
+    if kind == "hlg":
+        return [
+            "-profile:v",
+            "main10",
+            "-color_primaries",
+            "bt2020",
+            "-color_trc",
+            "arib-std-b67",
+            "-colorspace",
+            "bt2020nc",
+        ]
+    args = ["-profile:v", "main10" if _ten_bit(stream) else "main"]
+    for flag, key in (
+        ("-color_primaries", "color_primaries"),
+        ("-color_trc", "color_transfer"),
+        ("-colorspace", "color_space"),
+    ):
+        value = _known_color(stream.get(key))
+        if value:
+            args += [flag, value]
+    return args
+
+
 def _duration(probe: Probe) -> float | None:
     raw = (probe.get("format") or {}).get("duration")
     if raw in (None, "", "N/A"):
@@ -375,14 +434,27 @@ def verify(source: Probe, output: Probe, seconds: int | None) -> tuple[bool, str
     src_video = video_stream(source)
     if out_video is None or src_video is None:
         return False, "missing video"
-    if hdr_kind(src_video) == "pq" and out_video.get("color_transfer") not in (
-        "smpte2084",
-        None,
-        "",
-    ):
-        return False, f"expected pq transfer, got {out_video.get('color_transfer')}"
-    if hdr_kind(src_video) == "pq" and "10" not in (out_video.get("profile") or ""):
-        return False, "hdr output is not Main 10"
+    kind = hdr_kind(src_video)
+    out_trc = _known_color(out_video.get("color_transfer"))
+    if kind == "pq":
+        if out_trc != "smpte2084":
+            return False, f"expected pq transfer, got {out_video.get('color_transfer')}"
+        if "10" not in (out_video.get("profile") or ""):
+            return False, "hdr output is not Main 10"
+    elif kind == "hlg":
+        if out_trc != "arib-std-b67":
+            return False, f"expected hlg transfer, got {out_video.get('color_transfer')}"
+    else:
+        src_trc = _known_color(src_video.get("color_transfer"))
+        if src_trc:
+            if out_trc != src_trc:
+                return False, f"transfer {out_trc or 'empty'} != source {src_trc}"
+        elif out_trc in ("smpte2084", "arib-std-b67"):
+            return False, "sdr output tagged as hdr"
+        src_pri = _known_color(src_video.get("color_primaries"))
+        out_pri = _known_color(out_video.get("color_primaries"))
+        if src_pri and out_pri != src_pri:
+            return False, f"primaries {out_pri or 'empty'} != source {src_pri}"
     src_dur = _duration(source)
     out_dur = _duration(output)
     if src_dur is None or out_dur is None:

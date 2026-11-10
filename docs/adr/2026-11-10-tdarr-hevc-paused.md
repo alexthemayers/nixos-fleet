@@ -49,6 +49,8 @@ Bazarr remains the subtitle writer
   including `hvc1` and a 2 second GOP.
 * Bad, because nothing encodes until an operator adds a library,
   assigns the plugin, raises a worker, and clears `pauseAllNodes`.
+  A later deploy sets the pause again when it is off, and that
+  restart stops a job that was running.
 * Bad, because the guest is 12 GiB and Tdarr's 3 GiB cap overlaps
   Jellyfin's 5 GiB cap. Do not run a Tdarr job while Jellyfin or
   `media-optimize` is already on the GPU.

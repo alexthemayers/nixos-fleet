@@ -114,8 +114,16 @@ right in Litefin or Jellyfin iOS.
    under 60 Mbps. Play it.
 
 3. Run the same `make media-optimize` **without** `SECONDS` or
-   `DRY_RUN` to verify and replace that one file. Refresh the movie
-   in Radarr afterwards. The download hardlink, if any, keeps seeding.
+   `DRY_RUN` to verify and replace that one file. The new file keeps
+   the source owner and mode. Sidecars that share the old basename
+   (`.srt`, per-file `.nfo`) are renamed with it. `movie.nfo` stays.
+   Refresh the title in Radarr or Sonarr afterwards. The download
+   hardlink, if any, keeps seeding. A Dolby Vision file with no HDR10
+   base is left in place.
+
+A deploy of the Tdarr role sets `pauseAllNodes` again when it is off.
+That restart stops an in-flight Tdarr job. An already-paused Tdarr is
+not restarted.
 
 `scripts/media-optimize-enqueue.sh` only encodes when
 `MEDIA_OPTIMIZE_AUTO=1`. A finished fleet encode is not queued again.

@@ -173,6 +173,80 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("meets", buf.getvalue())
 
+    def test_ten_bit_sdr_is_not_tagged_pq(self) -> None:
+        probe = _probe(
+            _video(
+                codec_name="h264",
+                profile="High 10",
+                pix_fmt="yuv420p10le",
+                color_transfer="bt709",
+                color_primaries="bt709",
+                color_space="bt709",
+                bit_rate="70000000",
+            ),
+            _audio(1, "dts", 6),
+        )
+        self.assertEqual(plan.hdr_kind(plan.video_stream(probe)), "sdr")
+        args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
+        self.assertIn("bt709", args)
+        self.assertNotIn("smpte2084", args)
+        self.assertIn("main10", args)
+        output = _probe(
+            _video(
+                profile="Main 10",
+                pix_fmt="yuv420p10le",
+                color_transfer="bt709",
+                color_primaries="bt709",
+                color_space="bt709",
+                bit_rate="20000000",
+            ),
+            _audio(1, "eac3", 6),
+            _audio(2, "aac", 2),
+        )
+        ok, reason = plan.verify(probe, output, None)
+        self.assertTrue(ok, reason)
+        washed = _probe(
+            _video(bit_rate="20000000"),
+            _audio(1, "eac3", 6),
+            _audio(2, "aac", 2),
+        )
+        ok, reason = plan.verify(probe, washed, None)
+        self.assertFalse(ok)
+        self.assertIn("transfer", reason)
+
+    def test_ten_bit_without_transfer_is_not_hdr(self) -> None:
+        video = _video(
+            codec_name="h264",
+            profile="High 10",
+            pix_fmt="yuv420p10le",
+            bit_rate="70000000",
+        )
+        video["color_transfer"] = ""
+        video["color_primaries"] = ""
+        probe = _probe(video, _audio(1, "dts", 6))
+        self.assertEqual(plan.hdr_kind(plan.video_stream(probe)), "sdr")
+        args = plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
+        self.assertNotIn("smpte2084", args)
+        self.assertIn("main10", args)
+
+    def test_dolby_vision_profile_5_is_left_alone(self) -> None:
+        video = _video(codec_name="hevc", bit_rate="40000000")
+        video["color_transfer"] = ""
+        video["side_data_list"] = [
+            {
+                "side_data_type": "DOVI configuration record",
+                "dv_profile": 5,
+                "dv_bl_signal_compatibility_id": 0,
+            }
+        ]
+        probe = _probe(video, _audio(1, "eac3", 6), _audio(2, "aac", 2))
+        self.assertEqual(plan.hdr_kind(plan.video_stream(probe)), "refuse")
+        need, reason = plan.needs_encode(probe)
+        self.assertFalse(need)
+        self.assertIn("dolby vision", reason)
+        with self.assertRaises(ValueError):
+            plan.ffmpeg_args("/src.mkv", probe, "/out.mkv", None)
+
 
 if __name__ == "__main__":
     unittest.main()

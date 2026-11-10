@@ -90,6 +90,25 @@ const plugin = (file) => {
   const hasEac3 = audios.some(
     (s) => s.codec_name === "eac3" && (s.channels || 0) >= 6,
   );
+  const dovi = (video.side_data_list || []).find((side) => {
+    const label = side.side_data_type || "";
+    return label.toUpperCase().includes("DOVI") || label.includes("Dolby Vision");
+  });
+  if (dovi) {
+    const profile = dovi.dv_profile;
+    const compat = dovi.dv_bl_signal_compatibility_id;
+    const hdr10Base =
+      profile === 7 ||
+      profile === 8 ||
+      compat === 1 ||
+      compat === 2 ||
+      compat === 4 ||
+      compat === 6;
+    if (profile === 5 || compat === 0 || !hdr10Base) {
+      response.infoLog += "dolby vision without an HDR10 base, leaving file\n";
+      return response;
+    }
+  }
   const hdr =
     video.color_transfer === "smpte2084" ||
     video.color_transfer === "arib-std-b67";
@@ -110,15 +129,32 @@ const plugin = (file) => {
   if (average >= ceiling) average = ceiling - 1;
   if (average < 1) average = 1;
   const copyVideo = hevcOk && under;
-  const best = audios
-    .slice()
-    .sort((a, b) => (b.channels || 0) - (a.channels || 0))[0];
+  const langRank = (stream) => {
+    const lang = (((stream || {}).tags || {}).language || "").toLowerCase();
+    return lang === "eng" || lang === "en" || lang === "und" || lang === "" ? 1 : 0;
+  };
+  const best = audios.slice().sort((a, b) => {
+    const byLang = langRank(b) - langRank(a);
+    if (byLang !== 0) return byLang;
+    return (b.channels || 0) - (a.channels || 0);
+  })[0];
   if (!best) {
     response.infoLog += "no audio, leaving file\n";
     return response;
   }
   const aIndex = all.indexOf(best);
   const lang = languageOf(best);
+  const rate = String(video.avg_frame_rate || video.r_frame_rate || "24000/1001");
+  const parts = rate.split("/");
+  const fps = parts.length === 2 && Number(parts[1]) ? Number(parts[0]) / Number(parts[1]) : 24;
+  const gop = Math.max(1, Math.round(fps * 2));
+  const inputArgs = [
+    "-init_hw_device vaapi=va:/dev/dri/renderD128",
+    "-init_hw_device qsv=qs@va",
+    "-filter_hw_device qs",
+    "-hwaccel vaapi",
+    "-hwaccel_output_format vaapi",
+  ];
   const args = [
     "-map_metadata -1",
     "-map_metadata:s:v -1",
@@ -136,8 +172,8 @@ const plugin = (file) => {
       `-b:v ${average}`,
       `-maxrate ${ceiling}`,
       `-bufsize ${ceiling * 2}`,
-      "-g 48",
-      "-keyint_min 48",
+      `-g ${gop}`,
+      `-keyint_min ${gop}`,
       "-preset medium",
     );
     if (video.color_transfer === "smpte2084") {
@@ -196,7 +232,8 @@ const plugin = (file) => {
     );
     subOut += 1;
   });
-  response.preset = args.join(" ");
+  // Tdarr splits a classic preset on <io> into pre-input and post-input args.
+  response.preset = `${inputArgs.join(" ")} <io> ${args.join(" ")}`;
   response.processFile = true;
   response.infoLog += `${copyVideo ? "copy" : "vbr"} average=${average} ceiling=${ceiling}\n`;
   return response;

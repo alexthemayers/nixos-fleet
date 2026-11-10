@@ -238,10 +238,27 @@ if [[ -n "$SECONDS_LIMIT" || "$DRY_RUN" -eq 1 ]]; then
   exit 0
 fi
 
+if [[ -e "$final" && "$final" != "$FILE" ]]; then
+  echo "refusing to overwrite $final" >&2
+  exit 1
+fi
 partial=$final_dir/.${final_base}.partial
 cp -f "$work_out" "$partial"
+chown --reference="$FILE" "$partial"
+chmod --reference="$FILE" "$partial"
+src_stem=$(basename "$FILE")
+src_stem=${src_stem%.*}
+final_stem=${final_base%.*}
+shopt -s nullglob
+for side in "$final_dir/$src_stem".*; do
+  [[ -f "$side" ]] || continue
+  [[ "$side" == "$FILE" ]] && continue
+  mv -f -- "$side" "$final_dir/$final_stem${side#"$final_dir/$src_stem"}"
+done
+shopt -u nullglob
 rm -f -- "$FILE"
-mv -f -- "$partial" "$final"
+mv -- "$partial" "$final"
 rm -f "$work_out" "$probe" "$out_probe"
 echo "replaced with $final"
+echo "sidecars that shared the old basename were renamed with it"
 echo "refresh this title in Radarr or Sonarr so the library path updates"

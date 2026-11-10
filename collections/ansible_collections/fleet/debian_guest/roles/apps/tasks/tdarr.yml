@@ -64,13 +64,54 @@
   vars:
     item: "{{ debian_guest_podman_apps | selectattr('name', 'equalto', 'tdarr') | first }}"
 
-# The API stays at 401 until an admin account exists. The pause flag
-# lives in the server sqlite file, which is present once the process
-# has created its database.
+# The API stays at 401 until an admin account exists. A deploy
+# re-pauses on purpose when the flag is off, and that restart stops
+# an in-flight Tdarr job. An already-paused server is left running.
 - name: Wait until the Tdarr database exists
   ansible.builtin.wait_for:
     path: /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/DB2/SQL/database.db
     timeout: 180
+
+- name: See whether Tdarr is already paused
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, sqlite3
+        path = "/mnt/nfs/media/arr-stack/tdarr/server/Tdarr/DB2/SQL/database.db"
+        con = sqlite3.connect(path, timeout=10)
+        row = con.execute(
+            "select json_data from settingsglobaljsondb where id=?",
+            ("globalsettings",),
+        ).fetchone()
+        if not row:
+            print("changed")
+            raise SystemExit
+        data = json.loads(row[0])
+        paused = bool(data.get("pauseAllNodes"))
+        for _node_id, raw in con.execute("select id, json_data from nodejsondb"):
+            node = json.loads(raw)
+            limits = node.get("workerLimits") or {}
+            if not node.get("nodePaused"):
+                paused = False
+            for key in (
+                "healthcheckcpu",
+                "healthcheckgpu",
+                "transcodecpu",
+                "transcodegpu",
+            ):
+                if limits.get(key) not in (0, "0"):
+                    paused = False
+        print("unchanged" if paused else "changed")
+  register: debian_guest_tdarr_pause_check
+  changed_when: debian_guest_tdarr_pause_check.stdout == "changed"
+
+- name: Stop Tdarr before editing its database
+  ansible.builtin.systemd:
+    name: tdarr
+    state: stopped
+  when: debian_guest_tdarr_pause_check.stdout == "changed"
 
 - name: Pause Tdarr in its database
   ansible.builtin.command:
@@ -78,19 +119,14 @@
       - python3
       - -c
       - |
-        import json, sqlite3, time
+        import json, sqlite3
         path = "/mnt/nfs/media/arr-stack/tdarr/server/Tdarr/DB2/SQL/database.db"
-        for _ in range(30):
-            con = sqlite3.connect(path, timeout=10)
-            row = con.execute(
-                "select json_data from settingsglobaljsondb where id=?",
-                ("globalsettings",),
-            ).fetchone()
-            if row:
-                break
-            con.close()
-            time.sleep(2)
-        else:
+        con = sqlite3.connect(path, timeout=10)
+        row = con.execute(
+            "select json_data from settingsglobaljsondb where id=?",
+            ("globalsettings",),
+        ).fetchone()
+        if not row:
             raise SystemExit("globalsettings row missing")
         data = json.loads(row[0])
         data["pauseAllNodes"] = True
@@ -114,10 +150,10 @@
                 (json.dumps(node), node_id),
             )
         con.commit()
-  register: debian_guest_tdarr_pause
-  changed_when: true
+  when: debian_guest_tdarr_pause_check.stdout == "changed"
 
-- name: Restart Tdarr so the pause is loaded
+- name: Start Tdarr after the pause is stored
   ansible.builtin.systemd:
     name: tdarr
-    state: restarted
+    state: started
+  when: debian_guest_tdarr_pause_check.stdout == "changed"

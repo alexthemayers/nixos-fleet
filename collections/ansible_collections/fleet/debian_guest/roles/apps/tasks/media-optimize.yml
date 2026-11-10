@@ -16,7 +16,9 @@
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    mode: "0777"
+    owner: "3003"
+    group: media
+    mode: "0770"
   loop:
     - /mnt/nfs/jellyfin/cache/optimize-work
     - /mnt/nfs/jellyfin/cache/optimize-work/failed
