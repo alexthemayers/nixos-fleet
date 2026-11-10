@@ -102,7 +102,7 @@
         pkgs:
         {
           # GitLab jobs use the nixos/nix image (Nix preinstalled) plus this
-          # join: bash, make, openssh, python3, rsync, ansible, ansible-lint.
+          # join: bash, make, openssh, python3, nodejs, rsync, ansible, ansible-lint.
           ci-tools = pkgs.symlinkJoin {
             name = "ci-tools";
             paths = [
@@ -123,6 +123,8 @@
               pkgs.gnused
               pkgs.gnutar
               pkgs.gzip
+              # The Tdarr plugin test loads the classic plugin and calls it.
+              pkgs.nodejs
               pkgs.openssh
               # promtool is the prometheus.cli output, not pkgs.prometheus.
               pkgs.prometheus.cli

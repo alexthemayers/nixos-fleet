@@ -161,6 +161,7 @@ const plugin = (file) => {
     return response;
   }
   const aIndex = all.indexOf(best);
+  const lang = languageOf(best);
   const rate = String(video.avg_frame_rate || video.r_frame_rate || "24000/1001");
   const parts = rate.split("/");
   const fps = parts.length === 2 && Number(parts[1]) ? Number(parts[0]) / Number(parts[1]) : 24;

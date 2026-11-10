@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -329,6 +331,91 @@ class PlanTests(unittest.TestCase):
         tail = args[args.index("-map_metadata") :]
         self.assertEqual(tail.count("language=eng"), 2)
         self.assertIn("language=spa", tail)
+
+    def test_plugin_runs_against_probe_fixtures(self) -> None:
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "node is required; it is in packages.ci-tools")
+        script = r"""
+const plugin = require(process.argv[1]);
+const cases = JSON.parse(process.argv[2]);
+for (const item of cases) {
+  let result;
+  try {
+    result = plugin.plugin({ ffProbeData: item.probe });
+  } catch (err) {
+    console.error(item.name, err);
+    process.exit(2);
+  }
+  if (result.processFile !== item.processFile) {
+    console.error(item.name, "processFile", result.processFile, result.infoLog);
+    process.exit(3);
+  }
+  const preset = result.preset || "";
+  if (preset.includes("-pix_fmt")) {
+    console.error(item.name, "pix_fmt", preset);
+    process.exit(4);
+  }
+  for (const needle of item.needles || []) {
+    if (!preset.includes(needle)) {
+      console.error(item.name, "missing", needle, preset);
+      process.exit(5);
+    }
+  }
+}
+"""
+        hdr = _probe(
+            _video(bit_rate="70000000", avg_frame_rate="24000/1001"),
+            _audio(1, "truehd", 8, lang="eng"),
+            {
+                "index": 2,
+                "codec_type": "subtitle",
+                "codec_name": "subrip",
+                "tags": {"language": "spa"},
+            },
+        )
+        stereo = _probe(
+            _video(
+                codec_name="h264",
+                profile="High",
+                pix_fmt="yuv420p",
+                color_transfer="bt709",
+                bit_rate="8000000",
+            ),
+            _audio(1, "aac", 2, lang="en"),
+        )
+        done = _probe(
+            _av1(pix_fmt="yuv420p", color_transfer="bt709", bit_rate="8000000"),
+            _audio(1, "opus", 2, lang="eng"),
+            bit_rate="9000000",
+        )
+        cases = [
+            {
+                "name": "hdr",
+                "probe": hdr,
+                "processFile": True,
+                "needles": [
+                    "language=eng",
+                    "language=spa",
+                    "av1_qsv",
+                    "36000000",
+                    "40000000",
+                    "384k",
+                    "128k",
+                ],
+            },
+            {
+                "name": "stereo",
+                "probe": stereo,
+                "processFile": True,
+                "needles": ["language=eng", "av1_qsv", "-ac:a:0 2"],
+            },
+            {"name": "done", "probe": done, "processFile": False, "needles": []},
+        ]
+        subprocess.run(
+            [node, "-e", script, str(PLUGIN), json.dumps(cases)],
+            check=True,
+            text=True,
+        )
 
 
 if __name__ == "__main__":
