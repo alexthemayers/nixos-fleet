@@ -74,6 +74,7 @@ scrape_configs:
           - "http://proxmox-applications-debian:8081"
           - "http://proxmox-applications-debian:7878"
           - "http://proxmox-applications-debian:8989"
+          - "http://proxmox-applications-debian:8265"
   - job_name: "blackbox"
     relabel_configs:
       - regex: "([^:]+):.*"

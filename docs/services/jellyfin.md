@@ -88,8 +88,9 @@ that.
 - **Access**: `jellyfin` is in supplementary groups `render` and `video`.
 - **encoding.xml**: `HardwareAccelerationType` `qsv`, devices
   `/dev/dri/renderD128`, hardware encode/decode and VPP tonemap on.
-- **Memory**: `MemoryHigh` 3G / `MemoryMax` 3G on the Debian guest.
+- **Memory**: `MemoryHigh` 5G / `MemoryMax` 5G on the Debian guest.
   768M/1536M throttled 4K HDR transcodes before any segment was written.
+  3G cgroup-OOM'd HEVC decode on 2026-11-09 and 2026-11-10 (anon ~2.5 GiB).
 
 ## Declarative configuration
 
@@ -114,6 +115,10 @@ restart.
 Libraries: Anime (`/mnt/nfs/media/anime`), Movies, Documentaries, Music,
 Shows (`/mnt/nfs/media/series`). Paths stay the host NFS mountpoints, not
 the `/media` bind dest, matching the live library DB.
+
+Movies and Shows are encoded to capped HEVC by the media-optimize
+pilot ([media-automation.md](media-automation.md)). Until a title is
+replaced, Jellyfin plays the file on disk.
 
 ## Metadata
 

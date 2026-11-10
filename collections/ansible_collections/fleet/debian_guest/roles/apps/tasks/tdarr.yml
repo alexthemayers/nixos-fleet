@@ -1,0 +1,161 @@
+---
+# Tdarr server and its internal node. No library is created. Workers are 0
+# and pauseAllNodes is set, so a start does not transcode.
+
+- name: Create the Tdarr group
+  ansible.builtin.group:
+    name: tdarr
+    gid: 3007
+    system: true
+
+- name: Create the Tdarr user
+  ansible.builtin.user:
+    name: tdarr
+    uid: 3007
+    group: tdarr
+    groups:
+      - media
+      - video
+      - render
+    append: true
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/tdarr
+    create_home: true
+
+- name: Pin the Tdarr subuid and subgid range
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    regexp: "^tdarr:"
+    line: "tdarr:1700000:{{ debian_guest_app_subid_count }}"
+    owner: root
+    group: root
+    mode: "0644"
+    create: true
+  loop:
+    - /etc/subuid
+    - /etc/subgid
+
+- name: Create Tdarr config directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: tdarr
+    group: media
+    mode: "0770"
+  loop:
+    - /mnt/nfs/media/arr-stack/tdarr
+    - /mnt/nfs/media/arr-stack/tdarr/server
+    - /mnt/nfs/media/arr-stack/tdarr/configs
+    - /mnt/nfs/media/arr-stack/tdarr/logs
+    - /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/Plugins/Local
+    - /mnt/nfs/jellyfin/cache/tdarr-temp
+
+- name: Install the Fleet HEVC plugin
+  ansible.builtin.copy:
+    src: tdarr/Tdarr_Plugin_fleet_hevc.js
+    dest: /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/Plugins/Local/Tdarr_Plugin_fleet_hevc.js
+    owner: tdarr
+    group: media
+    mode: "0644"
+
+- name: Cut Tdarr over to rootless Podman
+  ansible.builtin.include_tasks: container.yml
+  vars:
+    item: "{{ debian_guest_podman_apps | selectattr('name', 'equalto', 'tdarr') | first }}"
+
+# The API stays at 401 until an admin account exists. A deploy
+# re-pauses on purpose when the flag is off, and that restart stops
+# an in-flight Tdarr job. An already-paused server is left running.
+- name: Wait until the Tdarr database exists
+  ansible.builtin.wait_for:
+    path: /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/DB2/SQL/database.db
+    timeout: 180
+
+- name: See whether Tdarr is already paused
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, sqlite3
+        path = "/mnt/nfs/media/arr-stack/tdarr/server/Tdarr/DB2/SQL/database.db"
+        con = sqlite3.connect(path, timeout=10)
+        row = con.execute(
+            "select json_data from settingsglobaljsondb where id=?",
+            ("globalsettings",),
+        ).fetchone()
+        if not row:
+            raise SystemExit("globalsettings row missing")
+        data = json.loads(row[0])
+        paused = bool(data.get("pauseAllNodes"))
+        for _node_id, raw in con.execute("select id, json_data from nodejsondb"):
+            node = json.loads(raw)
+            limits = node.get("workerLimits") or {}
+            if not node.get("nodePaused"):
+                paused = False
+            for key in (
+                "healthcheckcpu",
+                "healthcheckgpu",
+                "transcodecpu",
+                "transcodegpu",
+            ):
+                if limits.get(key) not in (0, "0"):
+                    paused = False
+        print("unchanged" if paused else "changed")
+  register: debian_guest_tdarr_pause_check
+  changed_when: debian_guest_tdarr_pause_check.stdout == "changed"
+  retries: 30
+  delay: 2
+  until: debian_guest_tdarr_pause_check.rc == 0
+
+- name: Stop Tdarr before editing its database
+  ansible.builtin.systemd:
+    name: tdarr
+    state: stopped
+  when: debian_guest_tdarr_pause_check.stdout == "changed"
+
+- name: Pause Tdarr in its database
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, sqlite3
+        path = "/mnt/nfs/media/arr-stack/tdarr/server/Tdarr/DB2/SQL/database.db"
+        con = sqlite3.connect(path, timeout=10)
+        row = con.execute(
+            "select json_data from settingsglobaljsondb where id=?",
+            ("globalsettings",),
+        ).fetchone()
+        if not row:
+            raise SystemExit("globalsettings row missing")
+        data = json.loads(row[0])
+        data["pauseAllNodes"] = True
+        con.execute(
+            "update settingsglobaljsondb set json_data=? where id=?",
+            (json.dumps(data), "globalsettings"),
+        )
+        for node_id, raw in con.execute("select id, json_data from nodejsondb"):
+            node = json.loads(raw)
+            node["nodePaused"] = True
+            limits = node.setdefault("workerLimits", {})
+            for key in (
+                "healthcheckcpu",
+                "healthcheckgpu",
+                "transcodecpu",
+                "transcodegpu",
+            ):
+                limits[key] = 0
+            con.execute(
+                "update nodejsondb set json_data=? where id=?",
+                (json.dumps(node), node_id),
+            )
+        con.commit()
+  when: debian_guest_tdarr_pause_check.stdout == "changed"
+
+- name: Start Tdarr after the pause is stored
+  ansible.builtin.systemd:
+    name: tdarr
+    state: started
+  when: debian_guest_tdarr_pause_check.stdout == "changed"

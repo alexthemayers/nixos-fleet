@@ -23,6 +23,7 @@ are open on `tailscale0` only.
 | UI | URL |
 |---|---|
 | Radarr | `http://proxmox-applications-debian:7878` |
+| Tdarr | `http://proxmox-applications-debian:8265` |
 | Sonarr | `http://proxmox-applications-debian:8989` |
 | Prowlarr | `http://proxmox-applications-debian:9696` |
 | qBittorrent | `http://proxmox-applications-debian:8081` |
@@ -70,6 +71,45 @@ Both apps use the **Ultra-HD** profile with upgrades on. Live only
 Quality definitions (MB/min): 1080p WEB max 15; 4K WEB max 40;
 Bluray-2160p max 60. HDTV-2160p (often upscales) stays off.
 Anime and documentaries stay off *arr.
+
+Remux stays **off** in that live profile until one manual encode has
+replaced a title and the result Direct Plays. The encode target, once
+that pilot is accepted
+([2026-11-10-remux-then-hevc-encode](../adr/2026-11-10-remux-then-hevc-encode.md)):
+
+| | Target |
+|---|---|
+| Video | HEVC Main 10 for HDR10/HLG (Dolby Vision becomes HDR10); Main for SDR. QSV VBR: average 54 Mbps, ceiling 60 Mbps. A source under 60 Mbps uses 90% of its own bitrate as the average and that bitrate as the ceiling. HEVC that is already the right depth and at or under 60 Mbps is copied |
+| Audio | E-AC3 5.1 and AAC stereo when the source has surround; AAC stereo only otherwise |
+| Subtitles | Text streams and chapters copied. PGS and VobSub dropped. Bazarr still writes `.srt` |
+| Name | Source quality token kept (`Remux-2160p FleetHDR`) so *arr stays at the cutoff |
+| Tags | Source `BPS`, `NUMBER_OF_BYTES`, and `NUMBER_OF_FRAMES` are dropped. The container size and duration are the bitrate |
+
+A file already in that shape is left alone, including one Radarr still
+calls Remux. Anything else under Movies or Shows (Remux, video above
+60 Mbps, or the wrong codecs) is an encode candidate. A missing stream
+bitrate is `size * 8 / duration` minus known audio bitrates. If size
+or duration is missing too, the file is left in place. Auto-enqueue is
+off until `MEDIA_OPTIMIZE_AUTO=1`. Work files sit on the Jellyfin SSD
+cache (`optimize-work/`). The script's `systemd-run` sets `MemoryMax`
+2G ([memory.md](../memory.md)).
+
+## Tdarr
+
+Tdarr on this guest is the same encode, paused
+([2026-11-10-tdarr-hevc-paused](../adr/2026-11-10-tdarr-hevc-paused.md)).
+The web UI is `http://proxmox-applications-debian:8265`. The internal
+node is `fleet-apps`. Workers are 0. `pauseAllNodes` is on. There is
+no library, so the queue stays empty.
+
+The local plugin is `Tdarr_Plugin_fleet_hevc`. It uses QSV VBR (average
+90% of the ceiling, ceiling 60 Mbps or the source bitrate when lower),
+copies HEVC that is already the right depth, drops PGS, drops Remux
+`BPS` / `NUMBER_OF_BYTES` / `NUMBER_OF_FRAMES`, sets `hvc1`, and sets a
+2 second GOP. A manual file is an operator action: add one library,
+put the plugin on its stack, set one GPU worker, and clear the pause.
+Do not do that while `media-optimize` or a Jellyfin transcode holds
+the iGPU. Bazarr still writes `.srt`.
 
 ## Jellyfin and sidecars
 
