@@ -167,8 +167,7 @@ gate and has no tailnet.
 | [scripts/update-known-hosts.sh](../scripts/update-known-hosts.sh) | `make update-known-hosts` | from a trusted workstation `known_hosts` |
 | [scripts/run-router-reboot.sh](../scripts/run-router-reboot.sh) | `make router-status`, `make reboot-router` | [runbook](runbooks/router-reboot.md) |
 | [scripts/jellyfin-library-audit.sh](../scripts/jellyfin-library-audit.sh) | `make jellyfin-library-audit` | read-only; SSH to proxmox-applications-debian |
-| [scripts/media-optimize-encode.sh](../scripts/media-optimize-encode.sh) | `make media-optimize FILE=` | QSV HEVC encode on proxmox-applications-debian; `SECONDS=` does not replace; **not CI** |
-| [scripts/test_media_optimize_plan.py](../scripts/test_media_optimize_plan.py) | `make test-media-optimize` | encode decision tests; **in CI** |
+| [scripts/test_media_optimize_plan.py](../scripts/test_media_optimize_plan.py) | `make test-media-optimize` | AV1 encode decision tests; **in CI** |
 | [scripts/updates-status.sh](../scripts/updates-status.sh) | `make updates-status` | read-only apart from `apt-get update`; fails on an unreachable host ([runbook](runbooks/updates.md)) |
 | [scripts/updates-guest.sh](../scripts/updates-guest.sh) | `make updates-guest HOST=` | snapshot, `apt-get upgrade`, in-guest reboot, verify; refuses 110 without the `gitlab-ce` hold |
 | [scripts/updates-gitlab.sh](../scripts/updates-gitlab.sh) | `make updates-gitlab VERSION=` | one required stop; unhold, `gitlab` role, one retry on the advisory-lock release failure, hold on any exit, readiness + migrations; needs `BACKUPS_CONFIRMED=yes` |

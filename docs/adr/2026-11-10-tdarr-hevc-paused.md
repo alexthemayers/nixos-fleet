@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by [2026-11-10-tdarr-follows-the-ui.md](2026-11-10-tdarr-follows-the-ui.md)
 date: 2026-11-10
 ---
 

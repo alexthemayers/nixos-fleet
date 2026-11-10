@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by [2026-11-10-av1-opus-encode.md](2026-11-10-av1-opus-encode.md)
 date: 2026-11-10
 ---
 

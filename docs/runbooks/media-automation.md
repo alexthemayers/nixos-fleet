@@ -78,55 +78,34 @@ and Jellyfin spot-check.
 
 ## Tdarr
 
-Tdarr is installed and paused
-([2026-11-10-tdarr-hevc-paused](../adr/2026-11-10-tdarr-hevc-paused.md)).
-Do not add a library or clear `pauseAllNodes` as part of a deploy.
-A one-file test is the UI at
-`http://proxmox-applications-debian:8265`: one library, plugin
-`Tdarr_Plugin_fleet_hevc`, one GPU worker, then clear the pause.
-Leave that paused while `media-optimize` is running.
+The node is paused. Leave it paused until a five-second sample of one
+8-bit file and one HDR10 file has been encoded to the temp dir and
+probed. The Movies library replaces the source in place. Do not clear
+the pause for a library scan before that sample looks right, and do
+not rescan the library until one full title has been checked in
+Jellyfin.
 
-## Pilot one HEVC encode
+A restart drops an in-flight job and, because the unit does not export
+worker counts, zeroes them. After a restart, set the counts again in
+the UI.
 
-The live profile still has Remux off. Do not turn it on, and do not
-set `MEDIA_OPTIMIZE_AUTO=1`, until a full replace of one title looks
-right in Litefin or Jellyfin iOS.
+1. Pause the node at `http://proxmox-applications-debian:8265` before
+   a deploy or a restart.
+2. Deploy the `tdarr` tag, then restart `tdarr` while the queue is
+   still held.
+3. Set the worker counts again. One GPU transcode worker is the count
+   that was in use. Leave CPU workers at 0.
+4. Encode one 8-bit file and one HDR10 file for five seconds into
+   `/mnt/nfs/jellyfin/cache/tdarr-temp/`, using the plugin's ffmpeg
+   flags. Probe the outputs: AV1, the expected pixel format and
+   transfer, Opus 5.1 plus stereo, and a language tag on each track.
+   `ffmpeg -encoders` listing `av1_qsv` is not that check.
+5. Only after those probes look right, encode one library title and
+   play it. Then unpause. A file that is already AV1, at or under
+   40 Mbps, with the Opus pair and no PGS, is left alone. The release
+   name stays.
 
-1. Decision only (no encode). The script exits 10 when the file needs
-   an encode (`make` reports `Error 10`):
-
-   ```bash
-   make media-optimize CHECK=1 \
-     FILE='/mnt/nfs/media/movies/The Odyssey (2026)/The Odyssey (2026) Remux-2160p.mkv'
-   ```
-
-   A clip that never replaces the Remux:
-
-   ```bash
-   make media-optimize SECONDS=20 \
-     FILE='/mnt/nfs/media/movies/The Odyssey (2026)/The Odyssey (2026) Remux-2160p.mkv'
-   ```
-
-   `DRY_RUN=1` encodes the whole file into
-   `/mnt/nfs/jellyfin/cache/optimize-work/` and leaves the source.
-
-2. Check the clip: HEVC Main 10, E-AC3 plus AAC, no PGS, average at or
-   under 60 Mbps. Play it.
-
-3. Run the same `make media-optimize` **without** `SECONDS` or
-   `DRY_RUN` to verify and replace that one file. The new file keeps
-   the source owner and mode. Sidecars that share the old basename
-   (`.srt`, per-file `.nfo`) are renamed with it. `movie.nfo` stays.
-   Refresh the title in Radarr or Sonarr afterwards. The download
-   hardlink, if any, keeps seeding. A Dolby Vision file with no HDR10
-   base is left in place.
-
-A deploy of the Tdarr role sets `pauseAllNodes` again when it is off.
-That restart stops an in-flight Tdarr job. An already-paused Tdarr is
-not restarted.
-
-`scripts/media-optimize-enqueue.sh` only encodes when
-`MEDIA_OPTIMIZE_AUTO=1`. A finished fleet encode is not queued again.
+Do not run a Tdarr job while Jellyfin is transcoding on this guest.
 
 ## Do not
 

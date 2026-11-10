@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit media-optimize test-media-optimize changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
+.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit test-media-optimize changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
 
 # Single source of truth for the fleet inventory used by the operator targets.
 # Keep in sync with config/fleet-inventory.nix; scripts/check-inventory.sh
@@ -251,14 +251,6 @@ bench-jellyfin-io:
 # Override: HOST= MEDIA=
 jellyfin-library-audit:
 	./scripts/jellyfin-library-audit.sh
-
-# Encode one Movies/Shows file on proxmox-applications-debian.
-# FILE is the path on that host. CHECK=1 only prints the decision.
-# SECONDS=20 encodes a clip and does not replace. DRY_RUN=1 encodes
-# the whole file and does not replace. Override: HOST=
-media-optimize:
-	test -n "$(FILE)"
-	./scripts/media-optimize-encode.sh $(if $(CHECK),--check,) $(if $(SECONDS),--seconds $(SECONDS),) $(if $(DRY_RUN),--dry-run,) --file "$(FILE)"
 
 test-media-optimize:
 	python3 scripts/test_media_optimize_plan.py

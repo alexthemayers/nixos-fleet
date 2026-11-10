@@ -107,8 +107,8 @@ on 2026-11-06.
 | Radarr and Sonarr own Movies/Shows acquisition | [2026-09-09-arr-stack-acquisition](2026-09-09-arr-stack-acquisition.md) | [media-automation.md](../services/media-automation.md) |
 | *arr write Movies/Shows NFO and refresh Jellyfin | [2026-09-11-arr-writes-nfo-and-refreshes-jellyfin](2026-09-11-arr-writes-nfo-and-refreshes-jellyfin.md) | [jellyfin.md](../services/jellyfin.md) |
 | Bazarr writes external `.srt` for Movies and Shows | [2026-09-11-bazarr-external-subs](2026-09-11-bazarr-external-subs.md) | [media-automation.md](../services/media-automation.md) |
-| Grab a Remux, then replace it with a fleet HEVC encode | [2026-11-10-remux-then-hevc-encode](2026-11-10-remux-then-hevc-encode.md) | [media-automation.md](../services/media-automation.md) |
-| Tdarr holds the HEVC encode and stays paused | [2026-11-10-tdarr-hevc-paused](2026-11-10-tdarr-hevc-paused.md) | [media-automation.md](../services/media-automation.md) |
+| Store Movies and Shows as AV1 with an Opus pair | [2026-11-10-av1-opus-encode](2026-11-10-av1-opus-encode.md) | [media-automation.md](../services/media-automation.md) |
+| Tdarr's pause and workers stay where the UI put them | [2026-11-10-tdarr-follows-the-ui](2026-11-10-tdarr-follows-the-ui.md) | [media-automation.md](../services/media-automation.md) |
 | Jellyfin XML config is declarative (now Ansible files) | [2026-09-04-jellyfin-declarative-config](2026-09-04-jellyfin-declarative-config.md) | [jellyfin.md](../services/jellyfin.md) |
 | Jellyfin transcode throttling stays on | [2026-08-31-jellyfin-transcode-throttle](2026-08-31-jellyfin-transcode-throttle.md) | [jellyfin.md](../services/jellyfin.md) |
 

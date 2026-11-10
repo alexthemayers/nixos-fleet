@@ -72,44 +72,42 @@ Quality definitions (MB/min): 1080p WEB max 15; 4K WEB max 40;
 Bluray-2160p max 60. HDTV-2160p (often upscales) stays off.
 Anime and documentaries stay off *arr.
 
-Remux stays **off** in that live profile until one manual encode has
-replaced a title and the result Direct Plays. The encode target, once
-that pilot is accepted
-([2026-11-10-remux-then-hevc-encode](../adr/2026-11-10-remux-then-hevc-encode.md)):
+Remux stays **off** in that live profile. The library encode is separate
+from what Radarr grabs
+([2026-11-10-av1-opus-encode](../adr/2026-11-10-av1-opus-encode.md)):
 
 | | Target |
 |---|---|
-| Video | HEVC Main 10 for HDR10/HLG (Dolby Vision becomes HDR10); Main for SDR. QSV VBR: average 54 Mbps, ceiling 60 Mbps. A source under 60 Mbps uses 90% of its own bitrate as the average and that bitrate as the ceiling. HEVC that is already the right depth and at or under 60 Mbps is copied |
-| Audio | E-AC3 5.1 and AAC stereo when the source has surround; AAC stereo only otherwise |
+| Video | AV1. QSV VBR: average 36 Mbps, ceiling 40 Mbps. A source under 40 Mbps uses 90% of its own bitrate as the average and that bitrate as the ceiling. AV1 that is already the right depth and at or under 40 Mbps is copied. HEVC is encoded |
+| Audio | Opus 5.1 at 384 kbps and Opus stereo at 128 kbps when the source has surround; one Opus stereo track at 128 kbps otherwise. Other audio tracks are dropped |
 | Subtitles | Text streams and chapters copied. PGS and VobSub dropped. Bazarr still writes `.srt` |
-| Name | Source quality token kept (`Remux-2160p FleetHDR`) so *arr stays at the cutoff |
+| Name | The release name stays. Tdarr replaces the file at the same path |
 | Tags | Source `BPS`, `NUMBER_OF_BYTES`, and `NUMBER_OF_FRAMES` are dropped. The container size and duration are the bitrate |
 
 A file already in that shape is left alone, including one Radarr still
-calls Remux. Anything else under Movies or Shows (Remux, video above
-60 Mbps, or the wrong codecs) is an encode candidate. A missing stream
-bitrate is `size * 8 / duration` minus known audio bitrates. If size
-or duration is missing too, the file is left in place. Auto-enqueue is
-off until `MEDIA_OPTIMIZE_AUTO=1`. Work files sit on the Jellyfin SSD
-cache (`optimize-work/`). The script's `systemd-run` sets `MemoryMax`
-2G ([memory.md](../memory.md)).
+calls Remux. Anything else (HEVC, video above 40 Mbps, or the wrong
+audio) is an encode candidate. A missing stream bitrate is
+`size * 8 / duration` minus known audio bitrates. If size or duration
+is missing too, the file is left in place.
 
 ## Tdarr
 
-Tdarr on this guest is the same encode, paused
-([2026-11-10-tdarr-hevc-paused](../adr/2026-11-10-tdarr-hevc-paused.md)).
+Tdarr on `proxmox-applications-debian` runs the encode. Pause and
+worker counts are whatever the UI stored
+([2026-11-10-tdarr-follows-the-ui](../adr/2026-11-10-tdarr-follows-the-ui.md)).
 The web UI is `http://proxmox-applications-debian:8265`. The internal
-node is `fleet-apps`. Workers are 0. `pauseAllNodes` is on. There is
-no library, so the queue stays empty.
+node is `fleet-apps`. Git does not create a library and does not write
+`pauseAllNodes` or the worker limits.
 
-The local plugin is `Tdarr_Plugin_fleet_hevc`. It uses QSV VBR (average
-90% of the ceiling, ceiling 60 Mbps or the source bitrate when lower),
-copies HEVC that is already the right depth, drops PGS, drops Remux
-`BPS` / `NUMBER_OF_BYTES` / `NUMBER_OF_FRAMES`, sets `hvc1`, and sets a
-2 second GOP. A manual file is an operator action: add one library,
-put the plugin on its stack, set one GPU worker, and clear the pause.
-Do not do that while `media-optimize` or a Jellyfin transcode holds
-the iGPU. Bazarr still writes `.srt`.
+The local plugin id is `Tdarr_Plugin_fleet_hevc`. That id is the one
+already saved on the Movies stack; the file encodes AV1. A deploy
+copies that file and does not restart a running job. Tdarr reads the
+plugin when the process starts, so load it with a restart while the
+queue is held. A restart with the worker env unset zeroes the worker
+counts; set them again in the UI afterwards. Do not run that job while
+Jellyfin is transcoding: the guest is 12 GiB, Jellyfin's cap is 5 GiB,
+and Tdarr's cap is 3 GiB ([memory.md](../memory.md)). Bazarr still
+writes `.srt`.
 
 ## Jellyfin and sidecars
 

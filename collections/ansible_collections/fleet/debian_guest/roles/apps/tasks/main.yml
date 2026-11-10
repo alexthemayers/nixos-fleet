@@ -55,10 +55,6 @@
   ansible.builtin.import_tasks: radarr.yml
   tags: radarr
 
-- name: Install the media-optimize encode scripts
-  ansible.builtin.import_tasks: media-optimize.yml
-  tags: media-optimize
-
 - name: Cut Sonarr over to rootless Podman
   ansible.builtin.import_tasks: sonarr.yml
   tags: sonarr
