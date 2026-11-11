@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-updates-scripts test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit test-media-optimize changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
+.PHONY: deploy deploy-host deploy-cloud deploy-proxmox-host proxmox-host-check deploy-debian-guest debian-guest-check deploy-debian-gitlab debian-gitlab-check deploy-debian-observability debian-observability-check deploy-debian-dev debian-dev-check deploy-gaming lint ansible-lint check-inventory check-prometheus-rules check-obs-config check-dashboard-jobs check-secrets check-secrets-keys check-jellyfin-xml shellcheck test-router-reboot test-patch-runner-config test-updates-scripts test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args ci check-live-promql print-hosts print-deploy-paused fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router bench-jellyfin-io jellyfin-library-audit test-media-optimize changed-hosts updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
 
 # Single source of truth for the fleet inventory used by the operator targets.
 # Keep in sync with config/fleet-inventory.nix; scripts/check-inventory.sh
@@ -84,7 +84,7 @@ lint:
 	./scripts/lint.sh
 
 # Full local gate matching GitLab `test` (except jellyfin-io-bench build).
-ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-updates-scripts test-media-optimize test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
+ci: lint fmt-check check-inventory ansible-lint check-jellyfin-xml shellcheck check-obs-config check-secrets-keys test-router-reboot test-patch-runner-config test-updates-scripts test-media-optimize test-postgres-collation-metric test-vikunja-pool test-truenas-zpool-metrics test-grow-root test-iperf-coordinator test-nix-common test-check-live-promql test-obs-tailscale-env test-apps-image-pull test-unit-memory-throttle test-check-dashboard-jobs test-check-alert-rules test-check-prometheus-scrapes test-check-docs-links test-makefile check-docs-links check-vector-config test-check-vector-config check-ansible-downloads test-check-ansible-downloads test-check-ansible-module-args
 
 # Offline ansible-lint for ansible/ and fleet.debian_guest. Not folded into
 # make lint (Nix flake check stays Nix-only).
@@ -131,6 +131,10 @@ check-secrets-keys:
 # Pure helpers in router-reboot.py (no live router).
 test-router-reboot:
 	python3 ./scripts/test_router_reboot.py
+
+# Runner config patch permits if-not-present and does not set pull_policy.
+test-patch-runner-config:
+	python3 ./scripts/test_patch_runner_config.py
 
 # scripts/updates-*.sh against fake ssh/make/ansible-playbook shims on PATH:
 # refusal paths only, no live host.

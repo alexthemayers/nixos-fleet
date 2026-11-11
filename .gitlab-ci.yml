@@ -17,9 +17,12 @@ variables:
   USER: root
 
 default:
+  # Pinned tag. pull_policy uses the local image, then the registry mirror.
+  # docs/adr/2026-11-11-ci-image-pull-if-present.md
   image:
-    name: nixos/nix
+    name: nixos/nix:2.35.6
     entrypoint: [""]
+    pull_policy: [if-not-present, always]
   timeout: 24h
   interruptible: true
   before_script:

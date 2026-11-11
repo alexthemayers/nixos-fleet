@@ -43,9 +43,13 @@ To isolate build environments and keep them secure, the runner uses
    container fails when the runtime directory is `/run/gitlab-runner`.
 3. **Execution Configuration**: The runner is registered with the
    `docker` executor, passing `--docker-host` pointing to the private
-   rootless Podman socket. GitLab jobs use the `nixos/nix` image (Nix
+   rootless Podman socket. GitLab jobs use `nixos/nix:2.35.6` (Nix
    preinstalled; `.#ci-tools` for bash/make/openssh/python3/gawk/ansible/
-   ansible-lint). See
+   ansible-lint). The tag and `pull_policy: [if-not-present, always]`
+   live in this repo's `.gitlab-ci.yml`, not in the shared runner
+   config. The helper image stays on the runner default (`always`). See
+   [adr/2026-11-11-ci-image-pull-if-present.md](../adr/2026-11-11-ci-image-pull-if-present.md)
+   and
    [adr/2026-11-05-ci-lint-only.md](../adr/2026-11-05-ci-lint-only.md).
    ```toml
    [[runners]]
@@ -63,6 +67,11 @@ To isolate build environments and keep them secure, the runner uses
 
 ## Key Configurations
 
+- **Allowed pull policies**: `patch-runner-config.py` adds
+  `allowed_pull_policies = ["always", "if-not-present"]` when the key
+  is missing. It does not set `pull_policy`. Jobs that name no policy
+  still pull `always`. This repo asks for `[if-not-present, always]`
+  ([adr/2026-11-11-ci-image-pull-if-present.md](../adr/2026-11-11-ci-image-pull-if-present.md)).
 - **Registry Mirrors Integration**: Overwrites
   `/etc/containers/registries.conf` for Podman runtimes to force the
   runner to pull image layers from the local caches (e.g.
