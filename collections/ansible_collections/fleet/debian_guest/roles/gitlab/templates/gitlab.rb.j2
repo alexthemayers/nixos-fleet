@@ -125,9 +125,10 @@ gitlab_rails['registry_port'] = '443'
 gitlab_rails['registry_api_url'] = 'http://127.0.0.1:5005'
 gitlab_rails['registry_issuer'] = 'gitlab-issuer'
 gitlab_rails['registry_key_path'] = '/etc/gitlab/registry.key'
-# Reconfigure replaces registry.key with Omnibus's internal key and writes
-# the matching certificate here. Verifying with /etc/gitlab/registry.crt
-# rejects every token GitLab signs.
+# Reconfigure writes Omnibus's internal key here and the matching
+# certificate to rootcertbundle. The registry section of
+# gitlab-secrets.json has to keep that pair. Verifying with
+# /etc/gitlab/registry.crt rejects every token GitLab signs.
 registry['rootcertbundle'] = '/var/opt/gitlab/registry/gitlab-registry.crt'
 registry['storage'] = {
   'filesystem' => { 'rootdirectory' => '/var/opt/gitlab/gitlab-rails/shared/registry' },

@@ -34,11 +34,13 @@ GitLab requires extensive secrets decrypted by SOPS under ownership `gitlab:gitl
 - Container registry signing: the role does not install
   `gitlab/registry_key` or `gitlab/registry_cert`. Reconfigure writes
   Omnibus's internal key to `/etc/gitlab/registry.key` and the matching
-  certificate to `/var/opt/gitlab/registry/gitlab-registry.crt`. The
-  registry verifies tokens with that certificate. Copying the sops pair
-  over `registry.key` makes the next reconfigure replace it again, so
-  every deploy looks changed. `token_realm` is
-  `https://gitlab.alexmayers.co.za`; Omnibus appends `/jwt/auth`.
+  certificate to `/var/opt/gitlab/registry/gitlab-registry.crt`, and
+  stores that pair plus `registry.http_secret` in
+  `/etc/gitlab/gitlab-secrets.json`. The role keeps that section when
+  it rewrites the file. Dropping it makes the next reconfigure mint a
+  new signing key. The registry verifies tokens with the Omnibus
+  certificate. `token_realm` is `https://gitlab.alexmayers.co.za`;
+  Omnibus appends `/jwt/auth`.
 - `ssh_backup/privkey`: Private key for synchronizing backup archives.
 
 ## Database Integration
