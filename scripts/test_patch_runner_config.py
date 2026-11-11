@@ -114,6 +114,63 @@ class PatchRunnerConfigTests(unittest.TestCase):
             self.assertEqual(cache["MaxUploadedArchiveSize"], 0)
             self.assertEqual(docker["tmpfs"], {"/tmp": "rw"})
 
+    def test_last_table_without_trailing_newline_stays_valid(self) -> None:
+        fixture = '[[runners]]\n  [runners.docker]\n    image = "a"'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text(fixture)
+            self.assertFalse(fixture.endswith("\n"))
+            first = subprocess.run(
+                ["python3", str(SCRIPT), str(path)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(first.returncode, 0, first.stderr)
+            text = path.read_text()
+            data = tomllib.loads(text)
+            self.assertEqual(
+                data["runners"][0]["docker"]["allowed_pull_policies"],
+                ["always", "if-not-present"],
+            )
+            self.assertEqual(data["runners"][0]["docker"]["image"], "a")
+            second = subprocess.run(
+                ["python3", str(SCRIPT), str(path)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertEqual(second.stdout, "")
+            self.assertEqual(path.read_text(), text)
+
+    def test_every_docker_table_is_patched(self) -> None:
+        fixture = """\
+[[runners]]
+  [runners.docker]
+    image = "a"
+
+[[runners]]
+  [runners.docker]
+    image = "b"
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text(fixture)
+            result = subprocess.run(
+                ["python3", str(SCRIPT), str(path)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = tomllib.loads(path.read_text())
+            for runner in data["runners"]:
+                self.assertEqual(
+                    runner["docker"]["allowed_pull_policies"],
+                    ["always", "if-not-present"],
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
