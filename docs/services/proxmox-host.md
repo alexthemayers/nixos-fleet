@@ -56,7 +56,8 @@ cannot snapshot those files; an update window takes a ZFS snapshot of
 the dataset instead
 ([vm-roots-lan-nfs](../adr/2026-11-11-vm-roots-lan-nfs.md)).
 `NfsVmRootOffLan` fires when that mount's `mountaddr` is not
-`192.168.3.9`. The panel is on `fleet-nfs`.
+`192.168.3.9`. `NfsVmRootMountMissing` fires when the series is absent.
+The panel is on `fleet-nfs`.
 
 ## Deploy
 

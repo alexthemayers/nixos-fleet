@@ -172,20 +172,21 @@ snapshot_names() {
 }
 
 # dataset_snapshot_names: short names of snapshots on ROOT_DATASET.
-# Prints nothing when the dataset has no snapshots.
+# Prints nothing when the dataset has no snapshots. Empty guest-agent
+# output is a failure: qm guest exec always prints JSON.
 dataset_snapshot_names() {
 	local raw
-	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- zfs list -H -t snapshot -o name -r $ROOT_DATASET") || return 2
+	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- /usr/sbin/zfs list -H -t snapshot -o name -r $ROOT_DATASET") || return 2
 	printf '%s' "$raw" | python3 -c '
 import json, sys
 raw = sys.stdin.read()
 if not raw.strip():
-    sys.exit(0)
+    sys.exit(2)
 try:
     data = json.loads(raw)
 except json.JSONDecodeError:
     sys.exit(2)
-if data.get("exitcode", 1) != 0:
+if data.get("exitcode") != 0:
     sys.exit(data.get("exitcode") or 1)
 prefix = "ssd/proxmox/storage-pool@"
 for line in (data.get("out-data") or "").splitlines():
@@ -195,19 +196,24 @@ for line in (data.get("out-data") or "").splitlines():
 }
 
 # guest_zfs snapshot|destroy <name>: one dataset snapshot, via VM 100.
-# Empty stdout is success so the SSH test shim can stand in for the host.
+# /usr/sbin/zfs is the path the guest agent can run without a login shell.
+# Empty stdout is a failure.
 guest_zfs() {
 	local action=$1 name=$2 raw
-	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- zfs $action $ROOT_DATASET@$name") || return 1
-	[ -n "$raw" ] || return 0
+	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- /usr/sbin/zfs $action $ROOT_DATASET@$name") || return 1
+	if [ -z "$raw" ]; then
+		return 1
+	fi
 	printf '%s' "$raw" | python3 -c '
 import json, sys
 raw = sys.stdin.read()
 if not raw.strip():
-    sys.exit(0)
-data = json.loads(raw)
-code = data.get("exitcode")
-sys.exit(0 if code == 0 else (code or 1))
+    sys.exit(1)
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    sys.exit(1)
+sys.exit(0 if data.get("exitcode") == 0 else 1)
 '
 }
 

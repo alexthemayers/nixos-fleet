@@ -104,6 +104,10 @@ def zfs_list(*names: str) -> str:
     return json.dumps({"exitcode": 0, "exited": 1, "out-data": body})
 
 
+def zfs_ok() -> str:
+    return json.dumps({"exitcode": 0, "exited": 1})
+
+
 def rule(contains: str, stdout: str = "", rc: int = 0, host: str = "*", seq=None) -> dict:
     out = {"host": host, "contains": contains, "stdout": stdout, "rc": rc}
     if seq is not None:
@@ -242,6 +246,7 @@ class GuestTests(ScriptTest):
     def test_reboot_is_inside_the_guest_and_verified(self) -> None:
         rules = [
             rule("zfs list", zfs_list(), host="proxmox"),
+            rule("/usr/sbin/zfs snapshot", zfs_ok(), host="proxmox"),
             rule("test -f /var/run/reboot-required"),
             rule("cat /proc/sys/kernel/random/boot_id", seq=["boot-a\n", "boot-b\n"]),
             rule("systemctl reboot", rc=255),
@@ -287,6 +292,7 @@ class GuestTests(ScriptTest):
     def test_runner_stays_stopped_when_apt_fails(self) -> None:
         rules = [
             rule("zfs list", zfs_list(), host="proxmox"),
+            rule("/usr/sbin/zfs snapshot", zfs_ok(), host="proxmox"),
             rule("apt-get", rc=100),
         ]
         proc = self.run_script("updates-guest.sh", "proxmox-dev", rules=rules)
@@ -308,6 +314,7 @@ class GuestTests(ScriptTest):
         ts = ["inv-a\n", "inv-b\n"] if restarted else ["inv-a\n", "inv-a\n"]
         return [
             rule("zfs list", zfs_list(), host="proxmox"),
+            rule("/usr/sbin/zfs snapshot", zfs_ok(), host="proxmox"),
             rule("systemctl show tailscaled", seq=ts),
             rule("test -f /var/run/reboot-required", rc=0 if reboot else 1),
             rule("cat /proc/sys/kernel/random/boot_id", seq=["boot-a\n", "boot-b\n"]),
@@ -391,6 +398,7 @@ class GuestTests(ScriptTest):
     def test_failed_verify_halts_with_the_snapshot_named(self) -> None:
         rules = [
             rule("zfs list", zfs_list(), host="proxmox"),
+            rule("/usr/sbin/zfs snapshot", zfs_ok(), host="proxmox"),
             rule("test -f /var/run/reboot-required", rc=1),
             rule("http_code", "503"),
         ]
@@ -418,7 +426,8 @@ class SnapshotTests(ScriptTest):
                         "manual-keep",
                     ),
                     host="proxmox",
-                )
+                ),
+                rule("/usr/sbin/zfs destroy", zfs_ok(), host="proxmox"),
             ],
             env={"UPDATES_TODAY": "2026-11-08"},
         )
@@ -430,8 +439,8 @@ class SnapshotTests(ScriptTest):
         self.assertEqual(
             deleted,
             [
-                "qm guest exec 100 -- zfs destroy ssd/proxmox/storage-pool@pre-update-2026-10-01",
-                "qm guest exec 100 -- zfs destroy ssd/proxmox/storage-pool@pre-update-hv-2026-10-20",
+                "qm guest exec 100 -- /usr/sbin/zfs destroy ssd/proxmox/storage-pool@pre-update-2026-10-01",
+                "qm guest exec 100 -- /usr/sbin/zfs destroy ssd/proxmox/storage-pool@pre-update-hv-2026-10-20",
             ],
         )
         self.assertNoCmd("manual-keep")

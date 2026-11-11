@@ -51,16 +51,32 @@ change. An update window snapshots that dataset instead of `qm snapshot`.
   cluster and a 128K ZFS record
 * Bad, because a TrueNAS hang still freezes every guest root
 * Bad, because rollback is a ZFS clone and a file copy, not
-  `qm rollback`
+  `qm rollback`. The dataset snapshot is crash-consistent: it does not
+  freeze the guest filesystems the way `qm snapshot` did
 
 ## Validation
 
-`findmnt /mnt/pve/truenas-storage` shows `addr=192.168.3.9` and
-`clientaddr=192.168.3.100`. `qm config` for VMs 109 to 112 shows
-`scsi0` on a `.raw` volume. `zfs get recordsize ssd/proxmox/storage-pool`
-is `16K`. `NfsVmRootOffLan` is quiet while `mountaddr` is `192.168.3.9`.
+Applied on 2026-11-11, in this order, from `proxmox`:
+
+1. Set `server 192.168.3.9` in `/etc/pve/storage.cfg`, unmount
+   `/mnt/pve/truenas-storage`, then `pvesm status`. `findmnt` showed
+   `addr=192.168.3.9` and `clientaddr=192.168.3.100`.
+2. `qm guest exec 100 -- /usr/sbin/zfs set recordsize=16K
+   ssd/proxmox/storage-pool`, then `zfs get` read `16K`. This was before
+   any raw file was written, so the new files are 16K records.
+3. `qm delsnapshot` removed every snapshot on VMs 109 to 112.
+   `/etc/pve/qemu-server/109.conf` through `112.conf` have no
+   `[snapshot]` sections after that.
+4. `qm disk move <vmid> scsi0 truenas-storage --format raw --delete 1`
+   for 110, then 111, 109, and 112. `qm config` shows `scsi0` on
+   `vm-<vmid>-disk-0.raw`.
+5. `qm start` 109 to 112. Settled 4KiB `O_SYNC` samples were about 6 ms
+   on VM 112 and about 35 ms on VM 110.
+
+`NfsVmRootOffLan` is quiet while `mountaddr` is `192.168.3.9`.
 `scripts/test_updates_scripts.py` covers the dataset snapshot the update
-windows take.
+windows take. A read-only `qm guest exec 100 -- /usr/sbin/zfs list -H -t
+snapshot -o name -r ssd/proxmox/storage-pool` returns `exitcode` 0.
 
 ## More Information
 

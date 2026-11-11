@@ -89,11 +89,11 @@ One guest at a time, in this order: cloud hosts (below), 109, 110, 112, 111.
 
 1. **Snapshot** the guest root. `make updates-guest` does this before apt:
    `ssd/proxmox/storage-pool@pre-update-<vmid>-<date>`, through
-   `qm guest exec 100 -- zfs snapshot`. Proxmox cannot snapshot the raw
-   file. Delete it after a week with `zfs destroy` on that dataset
+   `qm guest exec 100 -- /usr/sbin/zfs snapshot`. The snapshot is
+   crash-consistent. Proxmox cannot snapshot the raw file. Delete it
+   after a week with `/usr/sbin/zfs destroy` on that dataset
    (`make updates-snapshots CMD=prune` does this). To put one disk back,
-   stop that guest, `zfs clone` the snapshot, and copy its
-   `images/<vmid>/vm-<vmid>-disk-0.raw` over the live file.
+   follow [Restore one guest root](#restore-one-guest-root).
 2. **Upgrade:** `ssh root@<guest> 'apt-get update && apt-get -y upgrade'`.
    This includes Tailscale, Vector, and GitLab Runner. `gitlab-ce` stays held
    (see below).
@@ -116,6 +116,30 @@ lets no new job start; wait for running jobs) and start it again after.
 | all | `systemctl --failed`, and `up{host="<guest>"}` in Prometheus | none failed, all 1 |
 
 Then check that `HostRebootRequired` is clear.
+
+### Restore one guest root
+
+The snapshot is crash-consistent. Stop the guest first so QEMU is not
+holding the raw file. The clone must not inherit the dataset's
+mountpoint (`/mnt/ssd/proxmox/storage-pool`, `snapdir=hidden`). Checked
+2026-11-11.
+
+```bash
+ssh root@proxmox 'qm shutdown <vmid> --timeout 120'
+ssh root@proxmox 'qm guest exec 100 --timeout 60 -- /usr/sbin/zfs clone \
+  -o mountpoint=/mnt/ssd/proxmox/restore-<vmid> \
+  ssd/proxmox/storage-pool@pre-update-<vmid>-<date> \
+  ssd/proxmox/restore-<vmid>'
+ssh root@proxmox 'qm guest exec 100 --timeout 3600 -- cp -a \
+  /mnt/ssd/proxmox/restore-<vmid>/images/<vmid>/vm-<vmid>-disk-0.raw \
+  /mnt/ssd/proxmox/storage-pool/images/<vmid>/vm-<vmid>-disk-0.raw'
+ssh root@proxmox 'qm guest exec 100 --timeout 60 -- /usr/sbin/zfs destroy \
+  ssd/proxmox/restore-<vmid>'
+ssh root@proxmox 'qm start <vmid>'
+```
+
+The `cp` runs on TrueNAS, disk to disk. Do not destroy the clone until
+that copy has finished. `qm guest exec` returns when the command exits.
 
 ### Container images
 

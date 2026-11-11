@@ -1,6 +1,7 @@
 # Runbook: NFS congestion and metadata-bound shares
 
-Use this when `NfsVmRootOffLan`, `NfsMetadataBound`, `NfsShareWriteSlow`,
+Use this when `NfsVmRootOffLan`, `NfsVmRootMountMissing`,
+`NfsMetadataBound`, `NfsShareWriteSlow`,
 `NfsShareCommitSlow`, `NfsShareLookupSlow`, `NfsClientRetransmits`, or
 `NfsShareMajorTimeouts` fires, or when a service on NFS is orders of
 magnitude slower than iperf to the same host.
@@ -62,6 +63,10 @@ mountstats /mnt/nfs/<share>
    109 to 112, set `server 192.168.3.9`, and remount
    `/mnt/pve/truenas-storage`. Confirm `addr=192.168.3.9` and
    `clientaddr=192.168.3.100`.
+
+6. **`NfsVmRootMountMissing`**: the export is not mounted at all.
+   `pvesm status` should show `truenas-storage` active. If guests are
+   still running, their roots are stuck on the old mount.
 
 ## Shares in this fleet
 

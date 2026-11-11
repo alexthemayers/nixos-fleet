@@ -97,6 +97,7 @@ expecting series. Rough cost: ~8k series for ~12 mounts against Prometheus
 | Alert | When | Meaning |
 |-------|------|---------|
 | `NfsVmRootOffLan` | hypervisor storage-pool `mountaddr` is not `192.168.3.9` | Guest roots left the LAN mount |
+| `NfsVmRootMountMissing` | no storage-pool mountstats series on `proxmox` | The guest-root export is not mounted |
 | `NfsClientRetransmits` | >5 retransmits in 15m | NAS dropping RPCs |
 | `NfsMetadataBound` | LOOKUP/GETATTR >3× READ+WRITE and >30/s | Tiny-file / POSIX metadata workload |
 | `NfsShareWriteSlow` | WRITE p̄ >250ms at >5/s | Share cannot do small writes |
