@@ -53,3 +53,5 @@ backs every guest root.
 
 [proxmox-host.md](../services/proxmox-host.md),
 [memory.md](../memory.md).
+How the hypervisor reaches that export, and the file format:
+[2026-11-11-vm-roots-lan-nfs.md](2026-11-11-vm-roots-lan-nfs.md).

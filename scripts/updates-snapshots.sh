@@ -5,8 +5,10 @@
 #   ./scripts/updates-snapshots.sh prune
 #
 # `prune` deletes only snapshots named pre-update-* that end in a date and are
-# more than 7 days old, on VMs 100 and 109 to 112. Any other snapshot is left
-# alone. UPDATES_TODAY=YYYY-MM-DD overrides today (tests).
+# more than 7 days old. VM 100 still uses qm snapshots. VMs 109 to 112 are
+# raw files, so their pre-update points are ZFS snapshots of
+# ssd/proxmox/storage-pool, listed once. Any other snapshot is left alone.
+# UPDATES_TODAY=YYYY-MM-DD overrides today (tests).
 # docs/runbooks/updates.md.
 set -euo pipefail
 
@@ -14,7 +16,7 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/updates-lib.sh
 . scripts/updates-lib.sh
 
-VMIDS="100 109 110 111 112"
+VMIDS="100"
 KEEP_DAYS=7
 
 usage() {
@@ -71,6 +73,27 @@ for vmid in $VMIDS; do
 $names
 EOF
 done
+
+names=$(dataset_snapshot_names) || die "could not list snapshots of $ROOT_DATASET"
+while IFS= read -r name; do
+	[ -n "$name" ] || continue
+	case "$name" in
+	pre-update-*) ;;
+	*) continue ;;
+	esac
+	found=$((found + 1))
+	if [ "$cmd" = list ]; then
+		echo "storage-pool  $name"
+	elif is_prunable "$name" "$cutoff"; then
+		guest_zfs destroy "$name" || die "could not delete $ROOT_DATASET@$name"
+		echo "deleted $name on $ROOT_DATASET"
+		pruned=$((pruned + 1))
+	else
+		echo "kept $name on $ROOT_DATASET"
+	fi
+done <<EOF
+$names
+EOF
 
 if [ "$cmd" = list ]; then
 	echo "$found pre-update snapshot(s)"

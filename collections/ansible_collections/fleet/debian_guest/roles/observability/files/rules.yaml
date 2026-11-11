@@ -334,6 +334,22 @@ groups:
           severity: "warning"
   - name: "nfs"
     rules:
+      - alert: "NfsVmRootOffLan"
+        annotations:
+          description: "proxmox is serving guest roots from {{ $labels.mountaddr }}, not 192.168.3.9. Root I/O is off the LAN path. storage.cfg must set server 192.168.3.9 (docs/services/proxmox-host.md)."
+          summary: "VM root NFS is not on the LAN address"
+        expr: "node_mountstats_nfs_age_seconds_total{host=\"proxmox\",export=~\".*storage-pool\",mountaddr!=\"192.168.3.9\"} > 0\n"
+        for: "10m"
+        labels:
+          severity: "warning"
+      - alert: "NfsVmRootMountMissing"
+        annotations:
+          description: "proxmox has no mountstats series for the storage-pool export. Guest roots are not mounted. Check truenas-storage (docs/runbooks/nfs-congestion.md)."
+          summary: "VM root NFS mount is missing on proxmox"
+        expr: "absent(node_mountstats_nfs_age_seconds_total{host=\"proxmox\",export=~\".*storage-pool\"})\n"
+        for: "10m"
+        labels:
+          severity: "critical"
       - alert: "NfsClientRetransmits"
         annotations:
           description: "{{ printf \"%.0f\" $value }} NFS RPC retransmits in 15m on {{ $labels.instance }}. The NAS is dropping or delaying replies. Check TrueNAS nfsd, the share, and docs/runbooks/nfs-congestion.md."

@@ -39,8 +39,10 @@ of truth for what the gates are.
 Quarterly steps, in order:
 
 1. `CMD=check`: the `--check --diff` run.
-2. `CMD=snapshot`: `pre-update-hv-<date>` on VMs 109 to 112. The TrueNAS
-   config export, dataset snapshots, and scrub check are still by hand.
+2. `CMD=snapshot`: one ZFS snapshot,
+   `ssd/proxmox/storage-pool@pre-update-hv-<date>`, covering the raw roots
+   of VMs 109 to 112. The TrueNAS config export, other dataset snapshots,
+   and the scrub check are still by hand.
 3. `CMD=upgrade`: refuses without today's snapshots and runs only
    `--tags apt_upgrade`.
 4. `CMD=dkms-gate`: every DKMS module installed for the newest kernel,
@@ -85,10 +87,13 @@ Stop if an alert is firing that the window would make worse (`ServiceDown`,
 One guest at a time, in this order: cloud hosts (below), 109, 110, 112, 111.
 111 goes last so Prometheus and Grafana can watch the others restart.
 
-1. **Snapshot** the guest root (a qcow2 on NFS):
-   `ssh root@proxmox 'qm snapshot <vmid> pre-update-$(date +%F)'`. Delete the
-   snapshot after a week with `qm delsnapshot`
-   (`make updates-snapshots CMD=prune` does this).
+1. **Snapshot** the guest root. `make updates-guest` does this before apt:
+   `ssd/proxmox/storage-pool@pre-update-<vmid>-<date>`, through
+   `qm guest exec 100 -- /usr/sbin/zfs snapshot`. The snapshot is
+   crash-consistent. Proxmox cannot snapshot the raw file. Delete it
+   after a week with `/usr/sbin/zfs destroy` on that dataset
+   (`make updates-snapshots CMD=prune` does this). To put one disk back,
+   follow [Restore one guest root](#restore-one-guest-root).
 2. **Upgrade:** `ssh root@<guest> 'apt-get update && apt-get -y upgrade'`.
    This includes Tailscale, Vector, and GitLab Runner. `gitlab-ce` stays held
    (see below).
@@ -111,6 +116,30 @@ lets no new job start; wait for running jobs) and start it again after.
 | all | `systemctl --failed`, and `up{host="<guest>"}` in Prometheus | none failed, all 1 |
 
 Then check that `HostRebootRequired` is clear.
+
+### Restore one guest root
+
+The snapshot is crash-consistent. Stop the guest first so QEMU is not
+holding the raw file. The clone must not inherit the dataset's
+mountpoint (`/mnt/ssd/proxmox/storage-pool`, `snapdir=hidden`). Checked
+2026-11-11.
+
+```bash
+ssh root@proxmox 'qm shutdown <vmid> --timeout 120'
+ssh root@proxmox 'qm guest exec 100 --timeout 60 -- /usr/sbin/zfs clone \
+  -o mountpoint=/mnt/ssd/proxmox/restore-<vmid> \
+  ssd/proxmox/storage-pool@pre-update-<vmid>-<date> \
+  ssd/proxmox/restore-<vmid>'
+ssh root@proxmox 'qm guest exec 100 --timeout 3600 -- cp -a \
+  /mnt/ssd/proxmox/restore-<vmid>/images/<vmid>/vm-<vmid>-disk-0.raw \
+  /mnt/ssd/proxmox/storage-pool/images/<vmid>/vm-<vmid>-disk-0.raw'
+ssh root@proxmox 'qm guest exec 100 --timeout 60 -- /usr/sbin/zfs destroy \
+  ssd/proxmox/restore-<vmid>'
+ssh root@proxmox 'qm start <vmid>'
+```
+
+The `cp` runs on TrueNAS, disk to disk. Do not destroy the clone until
+that copy has finished. `qm guest exec` returns when the command exits.
 
 ### Container images
 
@@ -153,7 +182,7 @@ and before you start:
 
 1. `gitlab-backup create` on VM 110, then wait for `gitlab-backup-sync`.
 2. A ZFS snapshot on TrueNAS of the GitLab and registry datasets. The
-   qcow2 snapshot does not cover the loop images on NFS. TrueNAS has no SSH
+   root-dataset snapshot does not cover the loop images on NFS. TrueNAS has no SSH
    service, so run `zfs` inside VM 100 through the guest agent from the
    hypervisor (read-only `zfs list` checked 2026-11-08):
    `ssh root@proxmox 'for ds in ssd/gitlab ssd/container-registry; do qm guest exec 100 -- /usr/sbin/zfs snapshot $ds@pre-gitlab-<version>-<date>; done'`.
@@ -214,9 +243,12 @@ the guests to shut down, 2 for the host to boot, TrueNAS then a 90 s delay
 
 1. Check [the pending list](#check-first), the alerts, and that last night's
    backups landed. Tell anyone who uses Jellyfin.
-2. Snapshot VMs 109 to 112 (`qm snapshot`). Export the TrueNAS config and
-   check that the last scrub was clean. Snapshot the datasets on TrueNAS (the hypervisor has no ZFS pool;
-   TrueNAS has no SSH, so use `qm guest exec 100 -- /usr/sbin/zfs ...` as in
+2. Snapshot the guest roots
+   (`make updates-proxmox CMD=snapshot`, one ZFS snapshot
+   `ssd/proxmox/storage-pool@pre-update-hv-<date>`). Export the TrueNAS
+   config and check that the last scrub was clean. Snapshot the other
+   datasets on TrueNAS (the hypervisor has no ZFS pool; TrueNAS has no
+   SSH, so use `qm guest exec 100 -- /usr/sbin/zfs ...` as in
    [GitLab](#gitlab)).
 3. `make proxmox-host-check`. **Do not pass `--tags packages` or any tag
    that includes the `packages` role: the `apt_upgrade` task inherits that

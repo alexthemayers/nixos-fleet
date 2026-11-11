@@ -27,7 +27,9 @@ vmid=$(guest_vmid "$host") || {
 	echo "unknown guest: $host (one of: $GUEST_HOSTS)" >&2
 	exit 64
 }
-snap="pre-update-$(date +%F)"
+# The VMID keeps two guests updated on the same day from sharing one
+# dataset snapshot. Raw disks have no qm snapshot.
+snap="pre-update-${vmid}-$(date +%F)"
 
 echo "== $host (VM $vmid)"
 

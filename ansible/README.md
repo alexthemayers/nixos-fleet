@@ -190,7 +190,7 @@ ansible-playbook -i inventory/proxmox.ini proxmox.yml --tags apt_upgrade
 ### 14. Proxmox Cluster Filesystem (pmxcfs `/etc/pve/`)
 - Files managed:
   - `/etc/pve/datacenter.cfg`: Global datacenter settings (`keyboard: en-us`).
-  - `/etc/pve/storage.cfg`: Storage pools (`local`, `local-lvm`, and `nfs: truenas-storage` at `truenas-scale:/mnt/ssd/proxmox/storage-pool`).
+  - `/etc/pve/storage.cfg`: Storage pools (`local`, `local-lvm`, and `nfs: truenas-storage` at `192.168.3.9:/mnt/ssd/proxmox/storage-pool`, `format raw`).
   - `/etc/pve/mapping/pci.cfg`: Defines `Network-SRIOV` PCI resource mappings for all 16 SR-IOV VFs across IOMMU groups 30–45.
   - `/etc/pve/user.cfg`: Declares `alex.mayers@Keycloak` (OpenID
     `preferred_username` plus realm `Keycloak`) and grants Administrator

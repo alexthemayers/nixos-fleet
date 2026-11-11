@@ -68,7 +68,8 @@ mounts do not set `x-systemd.idle-timeout`. An idle unmount stops
 Jellyfin, because the unit requires the mounts and the stop is a clean
 exit.
 
-The VM root is a 35 G qcow2 on the same TrueNAS SSD pool via Proxmox NFS.
+The VM root is a raw file on `truenas-storage`
+([vm-roots-lan-nfs](../adr/2026-11-11-vm-roots-lan-nfs.md)).
 The cache dataset is a dedicated SSD export (~624 GiB). The config
 dataset is still owned as uid **3000** (legacy containers user). Do not
 `chown` it to the NixOS `jellyfin` uid; the read-only binds do not need
