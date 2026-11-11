@@ -62,7 +62,9 @@ whole fleet.
 * Good, because the 10 to 12 minute outage happens four times a year, on a
   schedule
 * Bad, because a bad nightly update can restart a guest unattended. The
-  qcow2 snapshot is taken only in the manual windows
+  ZFS snapshot of `ssd/proxmox/storage-pool` is taken only in the manual
+  windows. Proxmox cannot snapshot the raw root files
+  ([vm-roots-lan-nfs](2026-11-11-vm-roots-lan-nfs.md))
 * Bad, because the quarterly hypervisor cadence leaves PVE point releases
   unapplied for up to three months
 

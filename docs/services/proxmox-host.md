@@ -29,7 +29,7 @@ Guests (VM ids from PVE):
 | VM | Guest | Role |
 |----|-------|------|
 | 100 | `truenas-scale` | NAS, NFS, ZFS. Root on `local-lvm`. |
-| 109 | `proxmox-applications-debian` | Apps, iGPU. Debian. NFS qcow2. |
+| 109 | `proxmox-applications-debian` | Apps, iGPU. Debian. NFS raw. |
 | 110 | `proxmox-gitlab-debian` | GitLab and the registry caches. Debian. |
 | 111 | `proxmox-observability-debian` | Prometheus, Loki, Grafana, ntfy. Debian. |
 | 112 | `proxmox-dev-debian` | Builder and GitLab runner. Answers as `proxmox-dev`. |
@@ -49,6 +49,14 @@ Destroyed 2026-09-07: VMs 104 (`proxmox-observability-2`), 105
 (`proxmox-lb`), 107 (`proxmox-db-1`), 108 (`proxmox-db-2`). Guest roots
 stay on TrueNAS NFS
 ([nfs-vm-roots](../adr/2026-09-07-nfs-vm-roots.md)).
+The hypervisor mounts that export at TrueNAS `192.168.3.9` on `vmbr0`
+(`clientaddr=192.168.3.100`). Guest roots are raw files.
+The dataset `ssd/proxmox/storage-pool` is `recordsize=16K`. Proxmox
+cannot snapshot those files; an update window takes a ZFS snapshot of
+the dataset instead
+([vm-roots-lan-nfs](../adr/2026-11-11-vm-roots-lan-nfs.md)).
+`NfsVmRootOffLan` fires when that mount's `mountaddr` is not
+`192.168.3.9`. The panel is on `fleet-nfs`.
 
 ## Deploy
 

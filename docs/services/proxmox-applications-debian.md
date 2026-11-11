@@ -28,7 +28,7 @@ installer and is the extra device.
 | VMID | 109 |
 | CPU | `host`, 6 cores |
 | RAM | 12 GiB, balloon off |
-| Root | `truenas-storage:109/vm-109-disk-0.qcow2`, 100 GiB (`debian_guest_disk_gb`), virtio-scsi, `iothread`, `discard`, `cache=none` |
+| Root | `truenas-storage:109/vm-109-disk-0.raw`, 100 GiB (`debian_guest_disk_gb`), virtio-scsi, `iothread`, `discard`, `cache=none` |
 | NIC | one VF from PCI map `Network-SRIOV`; MAC `82:cc:a5:22:e5:09` |
 | virtio `net0` | `vmbr0`, `link_down=1`. Traffic stays on the X710 VF |
 | BIOS | SeaBIOS (same as VM 101; no OVMF line in `qm config`) |

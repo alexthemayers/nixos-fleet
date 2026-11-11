@@ -25,6 +25,7 @@ There is no internal load balancer.
 | Prometheus and Loki keep 62 days on local disk | [2026-11-04-local-metrics-and-logs](2026-11-04-local-metrics-and-logs.md) | [proxmox-observability-debian.md](../services/proxmox-observability-debian.md) |
 | Garage decommissioned (zvol retained) | [2026-11-06-decommission-garage](2026-11-06-decommission-garage.md) | [proxmox-observability-debian.md](../services/proxmox-observability-debian.md) |
 | VM roots stay on TrueNAS NFS | [2026-09-07-nfs-vm-roots](2026-09-07-nfs-vm-roots.md) | [proxmox-host.md](../services/proxmox-host.md) |
+| VM root files are raw on LAN NFS | [2026-11-11-vm-roots-lan-nfs](2026-11-11-vm-roots-lan-nfs.md) | [proxmox-host.md](../services/proxmox-host.md) |
 | `xcloud-postgres` is 1 GiB | [2026-09-04-xcloud-postgres-1g](2026-09-04-xcloud-postgres-1g.md) | [postgres.md](../services/postgres.md), [memory.md](../memory.md) |
 | Postgres collation drift after a glibc bump is alerted and fixed by targeted reindex | [2026-11-08-postgres-collation-drift](2026-11-08-postgres-collation-drift.md) | [postgres.md](../services/postgres.md) |
 | Two host lists plus `check-inventory` | [2026-08-29-inventory-check](2026-08-29-inventory-check.md) | [deployments.md](../deployments.md) |

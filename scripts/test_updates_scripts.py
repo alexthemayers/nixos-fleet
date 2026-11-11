@@ -99,12 +99,9 @@ for n, rule in enumerate(rules):
 sys.exit(0)
 '''
 
-NO_SNAPSHOTS = "`-> current                  You are here!\n"
-
-
-def snapshot_listing(*names: str) -> str:
-    lines = [f"`-> {n}   2026-10-01 03:00:00   test" for n in names]
-    return "\n".join(lines + [" `-> current   You are here!"]) + "\n"
+def zfs_list(*names: str) -> str:
+    body = "".join(f"ssd/proxmox/storage-pool@{n}\n" for n in names)
+    return json.dumps({"exitcode": 0, "exited": 1, "out-data": body})
 
 
 def rule(contains: str, stdout: str = "", rc: int = 0, host: str = "*", seq=None) -> dict:
@@ -244,7 +241,7 @@ class GuestTests(ScriptTest):
 
     def test_reboot_is_inside_the_guest_and_verified(self) -> None:
         rules = [
-            rule("qm listsnapshot 111", NO_SNAPSHOTS, host="proxmox"),
+            rule("zfs list", zfs_list(), host="proxmox"),
             rule("test -f /var/run/reboot-required"),
             rule("cat /proc/sys/kernel/random/boot_id", seq=["boot-a\n", "boot-b\n"]),
             rule("systemctl reboot", rc=255),
@@ -256,14 +253,17 @@ class GuestTests(ScriptTest):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         cmds = self.ssh_cmds()
-        self.assertTrue(any(c.startswith("qm snapshot 111 pre-update-") for c in cmds))
+        self.assertTrue(
+            any("zfs snapshot ssd/proxmox/storage-pool@pre-update-111-" in c for c in cmds)
+        )
+        self.assertNoCmd("qm snapshot")
         self.assertEqual(
             [c for c in self.ssh_cmds("proxmox-observability-debian") if "reboot" in c and "reboot-required" not in c],
             ["systemctl reboot"],
         )
         self.assertNoCmd("qm reboot")
         self.assertLess(
-            next(i for i, c in enumerate(cmds) if c.startswith("qm snapshot")),
+            next(i for i, c in enumerate(cmds) if "zfs snapshot" in c),
             next(i for i, c in enumerate(cmds) if "apt-get" in c),
             "snapshot must come before apt",
         )
@@ -271,7 +271,7 @@ class GuestTests(ScriptTest):
     def test_existing_snapshot_is_not_retaken(self) -> None:
         today = datetime.date.today().isoformat()
         rules = [
-            rule("qm listsnapshot 111", snapshot_listing(f"pre-update-{today}"), host="proxmox"),
+            rule("zfs list", zfs_list(f"pre-update-111-{today}"), host="proxmox"),
             rule("test -f /var/run/reboot-required", rc=1),
             rule("--data-urlencode", '{"data":{"result":[{"value":[1,"1"]}]}}'),
             rule("http_code", "200"),
@@ -281,11 +281,12 @@ class GuestTests(ScriptTest):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertNoCmd("qm snapshot")
+        self.assertNoCmd("zfs snapshot")
         self.assertNoCmd("systemctl reboot")
 
     def test_runner_stays_stopped_when_apt_fails(self) -> None:
         rules = [
-            rule("qm listsnapshot 112", NO_SNAPSHOTS, host="proxmox"),
+            rule("zfs list", zfs_list(), host="proxmox"),
             rule("apt-get", rc=100),
         ]
         proc = self.run_script("updates-guest.sh", "proxmox-dev", rules=rules)
@@ -306,7 +307,7 @@ class GuestTests(ScriptTest):
     ) -> list[dict]:
         ts = ["inv-a\n", "inv-b\n"] if restarted else ["inv-a\n", "inv-a\n"]
         return [
-            rule("qm listsnapshot 109", NO_SNAPSHOTS, host="proxmox"),
+            rule("zfs list", zfs_list(), host="proxmox"),
             rule("systemctl show tailscaled", seq=ts),
             rule("test -f /var/run/reboot-required", rc=0 if reboot else 1),
             rule("cat /proc/sys/kernel/random/boot_id", seq=["boot-a\n", "boot-b\n"]),
@@ -389,7 +390,7 @@ class GuestTests(ScriptTest):
 
     def test_failed_verify_halts_with_the_snapshot_named(self) -> None:
         rules = [
-            rule("qm listsnapshot 111", NO_SNAPSHOTS, host="proxmox"),
+            rule("zfs list", zfs_list(), host="proxmox"),
             rule("test -f /var/run/reboot-required", rc=1),
             rule("http_code", "503"),
         ]
@@ -402,31 +403,35 @@ class GuestTests(ScriptTest):
 
 
 class SnapshotTests(ScriptTest):
-    LISTING = snapshot_listing(
-        "pre-update-2026-10-01",
-        "pre-update-2026-11-05",
-        "pre-update-hv-2026-10-20",
-        "pre-update-nodate",
-        "manual-keep",
-    )
-
     def run_snapshots(self, cmd: str) -> subprocess.CompletedProcess[str]:
         return self.run_script(
             "updates-snapshots.sh",
             cmd,
-            rules=[rule("qm listsnapshot 109", self.LISTING, host="proxmox")],
+            rules=[
+                rule(
+                    "zfs list",
+                    zfs_list(
+                        "pre-update-2026-10-01",
+                        "pre-update-2026-11-05",
+                        "pre-update-hv-2026-10-20",
+                        "pre-update-nodate",
+                        "manual-keep",
+                    ),
+                    host="proxmox",
+                )
+            ],
             env={"UPDATES_TODAY": "2026-11-08"},
         )
 
     def test_prune_deletes_only_old_dated_pre_update_snapshots(self) -> None:
         proc = self.run_snapshots("prune")
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        deleted = sorted(c for c in self.ssh_cmds() if "delsnapshot" in c)
+        deleted = sorted(c for c in self.ssh_cmds() if "zfs destroy" in c)
         self.assertEqual(
             deleted,
             [
-                "qm delsnapshot 109 pre-update-2026-10-01",
-                "qm delsnapshot 109 pre-update-hv-2026-10-20",
+                "qm guest exec 100 -- zfs destroy ssd/proxmox/storage-pool@pre-update-2026-10-01",
+                "qm guest exec 100 -- zfs destroy ssd/proxmox/storage-pool@pre-update-hv-2026-10-20",
             ],
         )
         self.assertNoCmd("manual-keep")
@@ -437,7 +442,8 @@ class SnapshotTests(ScriptTest):
         proc = self.run_snapshots("list")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertNoCmd("delsnapshot")
-        self.assertIn("VM 109  pre-update-2026-10-01", proc.stdout)
+        self.assertNoCmd("zfs destroy")
+        self.assertIn("storage-pool  pre-update-2026-10-01", proc.stdout)
         self.assertNotIn("manual-keep", proc.stdout)
 
     def test_unknown_command_is_usage(self) -> None:
@@ -536,7 +542,7 @@ class ProxmoxTests(ScriptTest):
         proc = self.run_script(
             "updates-proxmox.sh",
             "upgrade",
-            rules=[rule("qm listsnapshot", NO_SNAPSHOTS, host="proxmox")],
+            rules=[rule("zfs list", zfs_list(), host="proxmox")],
         )
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("pre-update-hv-", proc.stderr)
@@ -549,8 +555,8 @@ class ProxmoxTests(ScriptTest):
             "upgrade",
             rules=[
                 rule(
-                    "qm listsnapshot",
-                    snapshot_listing(f"pre-update-hv-{today}"),
+                    "zfs list",
+                    zfs_list(f"pre-update-hv-{today}"),
                     host="proxmox",
                 )
             ],

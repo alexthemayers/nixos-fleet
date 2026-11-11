@@ -77,7 +77,7 @@ cmd_snapshot() {
 	for vmid in $APP_VMS; do
 		take_snapshot "$vmid" "$(hv_snapshot_name)"
 	done
-	echo "Not covered by qm snapshot: TrueNAS config and dataset snapshots (docs/runbooks/updates.md)."
+	echo "Dataset snapshot ${ROOT_DATASET}@$(hv_snapshot_name) covers VMs 109 to 112. TrueNAS config export and other dataset snapshots are still by hand (docs/runbooks/updates.md)."
 }
 
 cmd_upgrade() {

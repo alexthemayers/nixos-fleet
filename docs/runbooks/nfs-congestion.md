@@ -1,6 +1,6 @@
 # Runbook: NFS congestion and metadata-bound shares
 
-Use this when `NfsMetadataBound`, `NfsShareWriteSlow`,
+Use this when `NfsVmRootOffLan`, `NfsMetadataBound`, `NfsShareWriteSlow`,
 `NfsShareCommitSlow`, `NfsShareLookupSlow`, `NfsClientRetransmits`, or
 `NfsShareMajorTimeouts` fires, or when a service on NFS is orders of
 magnitude slower than iperf to the same host.
@@ -49,12 +49,19 @@ mountstats /mnt/nfs/<share>
 
 3. **Slow COMMIT** (`NfsShareCommitSlow`): the share is fsyncing to
    TrueNAS. Databases and `metadata_fsync` do not belong here. NFS COMMIT
-   comes from the shares in the next section, or guest-root qcow2
-   ([nfs-vm-roots](../adr/2026-09-07-nfs-vm-roots.md)).
+   comes from the shares in the next section, or guest-root raw files
+   on the LAN mount
+   ([vm-roots-lan-nfs](../adr/2026-11-11-vm-roots-lan-nfs.md)).
 
-4. **Retransmits / major timeouts**: TrueNAS nfsd, ZFS, or the tailnet
-   path. Check `TrueNASHighIOWait` / `TrueNASDiskSaturated` on
+4. **Retransmits / major timeouts**: TrueNAS nfsd, ZFS, or the path to
+   the export. Check `TrueNASHighIOWait` / `TrueNASDiskSaturated` on
    `fleet-truenas`.
+
+5. **`NfsVmRootOffLan`**: `storage.cfg` on `proxmox` is mounting
+   `truenas-storage` from somewhere other than `192.168.3.9`. Stop guests
+   109 to 112, set `server 192.168.3.9`, and remount
+   `/mnt/pve/truenas-storage`. Confirm `addr=192.168.3.9` and
+   `clientaddr=192.168.3.100`.
 
 ## Shares in this fleet
 

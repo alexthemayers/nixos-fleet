@@ -11,6 +11,7 @@ lvmthin: local-lvm
 nfs: truenas-storage
 	export /mnt/ssd/proxmox/storage-pool
 	path /mnt/pve/truenas-storage
-	server truenas-scale
+	server 192.168.3.9
 	content images
+	format raw
 	prune-backups keep-all=1

@@ -150,8 +150,20 @@ systemctl start multi-user.target
 REMOTE
 }
 
-# snapshot_names <vmid>: snapshot names on the hypervisor, one per line,
-# without the "current" marker. `qm listsnapshot` prints a tree:
+# Guest roots 109–112 are raw files on NFS, which Proxmox cannot snapshot.
+# The rollback point is a ZFS snapshot of this dataset. VM 100 stays on
+# local-lvm and still uses `qm snapshot`.
+ROOT_DATASET="ssd/proxmox/storage-pool"
+
+nfs_root_vm() {
+	case "$1" in
+	109 | 110 | 111 | 112) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+# snapshot_names <vmid>: qm snapshot names, one per line, without "current".
+# `qm listsnapshot` prints a tree:
 #   `-> pre-update-2026-11-08   2026-11-08 03:00:00   description
 snapshot_names() {
 	rsh "$PROXMOX_HOST" "qm listsnapshot $1" |
@@ -159,23 +171,73 @@ snapshot_names() {
 		awk 'NF && $1 != "current" { print $1 }'
 }
 
+# dataset_snapshot_names: short names of snapshots on ROOT_DATASET.
+# Prints nothing when the dataset has no snapshots.
+dataset_snapshot_names() {
+	local raw
+	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- zfs list -H -t snapshot -o name -r $ROOT_DATASET") || return 2
+	printf '%s' "$raw" | python3 -c '
+import json, sys
+raw = sys.stdin.read()
+if not raw.strip():
+    sys.exit(0)
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    sys.exit(2)
+if data.get("exitcode", 1) != 0:
+    sys.exit(data.get("exitcode") or 1)
+prefix = "ssd/proxmox/storage-pool@"
+for line in (data.get("out-data") or "").splitlines():
+    if line.startswith(prefix):
+        print(line[len(prefix):])
+'
+}
+
+# guest_zfs snapshot|destroy <name>: one dataset snapshot, via VM 100.
+# Empty stdout is success so the SSH test shim can stand in for the host.
+guest_zfs() {
+	local action=$1 name=$2 raw
+	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- zfs $action $ROOT_DATASET@$name") || return 1
+	[ -n "$raw" ] || return 0
+	printf '%s' "$raw" | python3 -c '
+import json, sys
+raw = sys.stdin.read()
+if not raw.strip():
+    sys.exit(0)
+data = json.loads(raw)
+code = data.get("exitcode")
+sys.exit(0 if code == 0 else (code or 1))
+'
+}
+
 has_snapshot() {
 	local names
-	names=$(snapshot_names "$1") || return 2
+	if nfs_root_vm "$1"; then
+		names=$(dataset_snapshot_names) || return 2
+	else
+		names=$(snapshot_names "$1") || return 2
+	fi
 	# No -q: an early grep exit would SIGPIPE the writer and trip pipefail.
 	printf '%s\n' "$names" | grep -Fx -- "$2" >/dev/null
 }
 
 # take_snapshot <vmid> <name>: idempotent, so a re-run on the same day does
-# not fail on "snapshot already exists".
+# not fail on "snapshot already exists". For 109–112 the name is the ZFS
+# snapshot. One hypervisor-window name covers every guest root.
 take_snapshot() {
 	local rc=0
 	has_snapshot "$1" "$2" || rc=$?
 	case "$rc" in
 	0) echo "snapshot $2 already exists on VM $1" ;;
 	1)
-		rsh "$PROXMOX_HOST" "qm snapshot $1 $2"
-		echo "snapshot $2 taken on VM $1"
+		if nfs_root_vm "$1"; then
+			guest_zfs snapshot "$2" || die "could not snapshot $ROOT_DATASET@$2 for VM $1"
+			echo "dataset snapshot $2 taken for VM $1"
+		else
+			rsh "$PROXMOX_HOST" "qm snapshot $1 $2"
+			echo "snapshot $2 taken on VM $1"
+		fi
 		;;
 	*) die "could not list snapshots of VM $1" ;;
 	esac
