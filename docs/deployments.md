@@ -163,6 +163,7 @@ The GitLab image pin is
 | [scripts/check-ansible-downloads.py](../scripts/check-ansible-downloads.py) | `make check-ansible-downloads` | every `get_url` has a `checksum`, no `signed_by` URL, no `apt_key`, collections version-pinned; **in CI** |
 | [scripts/check-docs-links.py](../scripts/check-docs-links.py) | `make check-docs-links` | relative links, `scripts/*` refs and `make <target>` refs outside ADRs; **in CI** |
 | [scripts/test_makefile.py](../scripts/test_makefile.py) | `make test-makefile` | `ci` prerequisites exist, `.PHONY` complete, every checker and `test_*.py` reached by `make ci`; **in CI** |
+| [scripts/test_patch_runner_config.py](../scripts/test_patch_runner_config.py) | `make test-patch-runner-config` | runner patch adds `allowed_pull_policies` and does not set `pull_policy`; **in CI** |
 | [scripts/check-alertmanager-config.sh](../scripts/check-alertmanager-config.sh) | (via `check-obs-config`) | `amtool check-config` on committed `alertmanager.yml` |
 | [scripts/check-obs-config.sh](../scripts/check-obs-config.sh) | `make check-obs-config` | promtool + amtool (+ prom syntax); **in CI** via `.#ci-tools` |
 | [scripts/changed-hosts.sh](../scripts/changed-hosts.sh) | `make changed-hosts` | toplevel outPath vs `BEFORE` (default `origin/main`); `--all` |

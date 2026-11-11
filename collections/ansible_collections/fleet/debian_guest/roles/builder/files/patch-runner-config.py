@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Set the CI container caps in an existing config.toml.
+"""Set the CI container caps and the allowed image pull policies.
 
-Writes only when a cap is missing. Prints "changed" to stdout when the
-file was updated so Ansible can report changed_when accurately.
+Writes only when a key is missing. Does not set `pull_policy`: jobs that
+do not ask still use the runner default (`always`). Prints "changed" to
+stdout when the file was updated so Ansible can report changed_when
+accurately.
 """
 
 import sys
@@ -16,6 +18,8 @@ wanted = {
     "cpus": '"3"',
     "privileged": "false",
     "host": '"unix:///run/gitlab-runner/podman.sock"',
+    # Permit if-not-present. Do not set pull_policy; unset stays always.
+    "allowed_pull_policies": '["always", "if-not-present"]',
 }
 
 start = text.find("[runners.docker]")

@@ -10,10 +10,13 @@ date: 2026-11-11
 GitLab jobs use the `nixos/nix` image
 ([2026-11-05-ci-lint-only.md](2026-11-05-ci-lint-only.md)). The name was
 unpinned, and the runner's effective pull policy was `always`. Every job
-asked the registry for `latest`. The runner is shared
-(`proxmox-gaming-runner`), so a pull policy in `config.toml` would change
-every project on it. Which image tag do this repo's jobs run, and when do
-they pull it?
+asked the registry for `latest`. The runner on `proxmox-dev` (VM 112) is
+registered as `proxmox-gaming-runner`. Runner 19.5.3 allows a job
+`pull_policy` only when each entry is in `allowed_pull_policies`, and
+that key was unset, so the only allowed policy was `always`. Setting
+`pull_policy` in `config.toml` would change every project on that
+runner. Which image tag do this repo's jobs run, and when do they pull
+it?
 
 ## Decision Drivers
 
@@ -38,8 +41,13 @@ newer Nix is a commit that changes the tag.
 
 `default.image` carries the pin and the pull policy, so `test` and
 `live-promql` both use it. The helper image stays on the runner default
-(`always`). GitHub Actions stays an unpinned `nixos/nix`. Do not set
-`pull_policy` in the shared runner `config.toml`.
+(`always`). GitHub Actions stays an unpinned `nixos/nix`.
+
+Do not set `pull_policy` in the shared runner `config.toml`. That would
+change projects that do not ask. `patch-runner-config.py` adds
+`allowed_pull_policies = ["always", "if-not-present"]` when the key is
+missing. That only permits a job to ask. Jobs that name no policy still
+pull `always`.
 
 ### Consequences
 
@@ -48,13 +56,18 @@ newer Nix is a commit that changes the tag.
   pulls
 * Bad, because the runner keeps the old tag's layers until they are
   pruned
+* Bad, because GitHub Actions stays an unpinned `nixos/nix`, so the
+  same commit can run a different Nix there than in GitLab
 * Neutral, because the helper image still pulls on every job
 
 ## Validation
 
 `.gitlab-ci.yml` names `nixos/nix:2.35.6` and
-`pull_policy: [if-not-present, always]`. The next pipeline log shows
-that image and an effective pull policy of `[if-not-present always]`.
+`pull_policy: [if-not-present, always]`.
+`make test-patch-runner-config` checks the runner patch adds
+`allowed_pull_policies` and does not set `pull_policy`. The next
+pipeline log shows that image and an effective pull policy of
+`[if-not-present always]`.
 
 ## Pros and Cons of the Options
 
