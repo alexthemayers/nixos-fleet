@@ -66,8 +66,8 @@
       dest: /mnt/nfs/media/arr-stack/tdarr/flow/fleet-av1.json
     - src: tdarr/fleet_classify.js
       dest: /mnt/nfs/media/arr-stack/tdarr/flow/fleet_classify.js
-    - src: tdarr/fleet_apply_ffmpeg.js
-      dest: /mnt/nfs/media/arr-stack/tdarr/flow/fleet_apply_ffmpeg.js
+    - src: tdarr/fleet_run_ffmpeg.js
+      dest: /mnt/nfs/media/arr-stack/tdarr/flow/fleet_run_ffmpeg.js
     - src: tdarr/attach_fleet_av1_flow.py
       dest: /mnt/nfs/media/arr-stack/tdarr/flow/attach_fleet_av1_flow.py
       mode: "0755"
@@ -91,10 +91,7 @@
       - /mnt/nfs/media/arr-stack/tdarr/flow/fleet-av1.json
       - --classify-js
       - /mnt/nfs/media/arr-stack/tdarr/flow/fleet_classify.js
-      - --apply-js
-      - /mnt/nfs/media/arr-stack/tdarr/flow/fleet_apply_ffmpeg.js
+      - --encode-js
+      - /mnt/nfs/media/arr-stack/tdarr/flow/fleet_run_ffmpeg.js
   register: debian_guest_tdarr_attach
-  changed_when: >
-    'inserted flow' in debian_guest_tdarr_attach.stdout
-    or 'updated flow' in debian_guest_tdarr_attach.stdout
-    or 'attached' in debian_guest_tdarr_attach.stdout
+  changed_when: "'attach changed=yes' in debian_guest_tdarr_attach.stdout"

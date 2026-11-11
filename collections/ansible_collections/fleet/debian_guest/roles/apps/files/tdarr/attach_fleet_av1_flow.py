@@ -21,6 +21,11 @@ from pathlib import Path
 FLOW_ID = "fleet-av1"
 MOVIES_NAME = "Movies"
 CLASSIC_PLUGIN = "Tdarr_Plugin_fleet_hevc"
+FORBIDDEN_PLUGINS = {
+    "ffmpegCommandStart",
+    "ffmpegCommandExecute",
+    "ffmpegCommandSetContainer",
+}
 
 
 def _read_text(path: Path) -> str:
@@ -58,9 +63,11 @@ module.exports = async (args) => {{
   const plan = classifyAndPlan(probe);
   args.jobLog(plan.reason || "");
   if (!plan.process) {{
+    const reason = String(plan.reason || "");
+    const skip = reason.includes("already a fleet encode");
     return {{
       outputFileObj: args.inputFileObj,
-      outputNumber: 2,
+      outputNumber: skip ? 2 : 3,
       variables: args.variables,
     }};
   }}
@@ -73,10 +80,6 @@ module.exports = async (args) => {{
   }};
 }};
 """
-
-
-def _wrap_apply(source: str) -> str:
-    return source
 
 
 def _post(base: str, api_key: str, payload: dict) -> object:
@@ -109,22 +112,68 @@ def _wait_api(base: str, api_key: str, tries: int = 30) -> None:
     raise SystemExit(f"Tdarr API not ready: {last}")
 
 
+def _assert_flow_contract(flow: dict) -> None:
+    plugins = {p["id"]: p for p in flow["flowPlugins"]}
+    required = {
+        "fInput",
+        "fHw",
+        "fClassify",
+        "fBackup",
+        "fEncode",
+        "fMkv",
+        "fDuration",
+        "fHealth",
+        "fSize",
+        "fAudio",
+        "fPerms",
+        "fReview",
+        "fReplace",
+        "fRadarr",
+        "fSonarr",
+        "fSkip",
+        "fRefuse",
+    }
+    missing = sorted(required - set(plugins))
+    if missing:
+        raise SystemExit(f"flow missing plugins: {missing}")
+    for plugin in flow["flowPlugins"]:
+        name = plugin.get("pluginName")
+        if name in FORBIDDEN_PLUGINS:
+            raise SystemExit(f"flow must not use {name}")
+    edges = {(e["source"], e["sourceHandle"], e["target"]) for e in flow["flowEdges"]}
+    want = {
+        ("fHw", "1", "fClassify"),
+        ("fClassify", "1", "fBackup"),
+        ("fClassify", "2", "fSkip"),
+        ("fClassify", "3", "fRefuse"),
+        ("fBackup", "1", "fEncode"),
+        ("fEncode", "1", "fMkv"),
+        ("fAudio", "2", "fPerms"),
+        ("fAudio", "3", "fPerms"),
+    }
+    missing_edges = sorted(want - edges)
+    if missing_edges:
+        raise SystemExit(f"flow missing edges: {missing_edges}")
+    size = (plugins["fSize"].get("inputsDB") or {}).get("lessThan")
+    if float(size) <= 100:
+        raise SystemExit("size lessThan must allow equality ( > 100 )")
+
+
 def _build_flow(
     template: dict,
     classify_src: str,
-    apply_src: str,
+    encode_src: str,
     radarr_key: str,
     sonarr_key: str,
 ) -> dict:
     flow = json.loads(json.dumps(template))
     classify_code = _wrap_classify(classify_src)
-    apply_code = _wrap_apply(apply_src)
     for plugin in flow["flowPlugins"]:
         inputs = plugin.get("inputsDB") or {}
         if inputs.get("code") == "__FLEET_CLASSIFY_CODE__":
             inputs["code"] = classify_code
-        if inputs.get("code") == "__FLEET_APPLY_CODE__":
-            inputs["code"] = apply_code
+        if inputs.get("code") == "__FLEET_ENCODE_CODE__":
+            inputs["code"] = encode_src
         if inputs.get("arr_api_key") == "__RADARR_API_KEY__":
             inputs["arr_api_key"] = radarr_key
         if inputs.get("arr_api_key") == "__SONARR_API_KEY__":
@@ -133,7 +182,7 @@ def _build_flow(
     dumped = json.dumps(flow)
     for needle in (
         "__FLEET_CLASSIFY_CODE__",
-        "__FLEET_APPLY_CODE__",
+        "__FLEET_ENCODE_CODE__",
         "__RADARR_API_KEY__",
         "__SONARR_API_KEY__",
     ):
@@ -141,10 +190,25 @@ def _build_flow(
             raise SystemExit(f"unresolved placeholder {needle}")
     if CLASSIC_PLUGIN in dumped:
         raise SystemExit("flow must not reference the classic plugin")
+    _assert_flow_contract(flow)
     return flow
 
 
-def _upsert_flow(base: str, api_key: str, flow: dict) -> None:
+def _comparable_flow(flow: dict) -> str:
+    # Stable enough for change detection; ignore injection noise by hashing
+    # the structure with keys redacted.
+    copy = json.loads(json.dumps(flow))
+    for plugin in copy.get("flowPlugins") or []:
+        inputs = plugin.get("inputsDB") or {}
+        if "arr_api_key" in inputs:
+            inputs["arr_api_key"] = "<redacted>"
+        if "code" in inputs:
+            inputs["code"] = f"<code:{len(inputs['code'])}>"
+        plugin["inputsDB"] = inputs
+    return json.dumps(copy, sort_keys=True)
+
+
+def _upsert_flow(base: str, api_key: str, flow: dict) -> bool:
     existing = _post(base, api_key, {"collection": "FlowsJSONDB", "mode": "getAll"})
     if not isinstance(existing, list):
         raise SystemExit(f"unexpected FlowsJSONDB response: {existing!r}")
@@ -161,7 +225,10 @@ def _upsert_flow(base: str, api_key: str, flow: dict) -> None:
             },
         )
         print(f"inserted flow {FLOW_ID}")
-        return
+        return True
+    if _comparable_flow(found) == _comparable_flow(flow):
+        print(f"flow {FLOW_ID} unchanged")
+        return False
     _post(
         base,
         api_key,
@@ -173,16 +240,31 @@ def _upsert_flow(base: str, api_key: str, flow: dict) -> None:
         },
     )
     print(f"updated flow {FLOW_ID}")
+    return True
 
 
-def _attach_movies(base: str, api_key: str) -> None:
+def _attach_movies(base: str, api_key: str) -> bool:
     libs = _post(base, api_key, {"collection": "LibrarySettingsJSONDB", "mode": "getAll"})
     if not isinstance(libs, list):
         raise SystemExit(f"unexpected LibrarySettingsJSONDB response: {libs!r}")
     movies = next((row for row in libs if row.get("name") == MOVIES_NAME), None)
     if movies is None:
         raise SystemExit(f"no library named {MOVIES_NAME}")
+    classic = [
+        p.get("id")
+        for p in (movies.get("pluginIDs") or [])
+        if p.get("id") == CLASSIC_PLUGIN
+    ]
     decision = dict(movies.get("decisionMaker") or {})
+    already = (
+        movies.get("flowId") == FLOW_ID
+        and decision.get("settingsFlows") is True
+        and decision.get("settingsPlugin") is False
+        and not (movies.get("pluginIDs") or [])
+    )
+    if already:
+        print(f"Movies already on {FLOW_ID}")
+        return False
     decision["settingsFlows"] = True
     decision["settingsPlugin"] = False
     patch = {
@@ -200,15 +282,11 @@ def _attach_movies(base: str, api_key: str) -> None:
             "obj": patch,
         },
     )
-    classic = [
-        p.get("id")
-        for p in (movies.get("pluginIDs") or [])
-        if p.get("id") == CLASSIC_PLUGIN
-    ]
     print(
         f"attached {FLOW_ID} to {MOVIES_NAME} ({movies['_id']});"
         f" cleared classic={bool(classic)}"
     )
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -230,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         required=True,
     )
     parser.add_argument(
-        "--apply-js",
+        "--encode-js",
         type=Path,
         required=True,
     )
@@ -253,10 +331,10 @@ def main(argv: list[str] | None = None) -> int:
 
     template = json.loads(_read_text(args.flow_json))
     classify_src = _read_text(args.classify_js)
-    apply_src = _read_text(args.apply_js)
+    encode_src = _read_text(args.encode_js)
     radarr_key = _api_key_from_xml(args.radarr_config)
     sonarr_key = _api_key_from_xml(args.sonarr_config)
-    flow = _build_flow(template, classify_src, apply_src, radarr_key, sonarr_key)
+    flow = _build_flow(template, classify_src, encode_src, radarr_key, sonarr_key)
 
     if args.dry_run:
         names = [p.get("name") for p in flow["flowPlugins"]]
@@ -266,8 +344,12 @@ def main(argv: list[str] | None = None) -> int:
 
     api_key = _tdarr_key(args.node_config)
     _wait_api(args.tdarr_base, api_key)
-    _upsert_flow(args.tdarr_base, api_key, flow)
-    _attach_movies(args.tdarr_base, api_key)
+    changed_flow = _upsert_flow(args.tdarr_base, api_key, flow)
+    changed_lib = _attach_movies(args.tdarr_base, api_key)
+    if changed_flow or changed_lib:
+        print("attach changed=yes")
+    else:
+        print("attach changed=no")
     return 0
 
 

@@ -22,7 +22,7 @@ TDARR = (
 CLASSIFY = TDARR / "fleet_classify.js"
 FLOW_JSON = TDARR / "flows/fleet-av1.json"
 ATTACH = TDARR / "attach_fleet_av1_flow.py"
-APPLY = TDARR / "fleet_apply_ffmpeg.js"
+ENCODE = TDARR / "fleet_run_ffmpeg.js"
 
 
 def _video(**extra):
@@ -325,7 +325,13 @@ class PlanTests(unittest.TestCase):
         self.assertIn('"hardwareEncoder": "av1_qsv"', flow)
         self.assertIn("requireReview", flow)
         self.assertIn("/mnt/nfs/media/arr-stack/tdarr/backup", flow)
+        self.assertIn('"lessThan": "100.5"', flow)
         self.assertNotIn("Tdarr_Plugin_fleet_hevc", flow)
+        self.assertNotIn("ffmpegCommandExecute", flow)
+        self.assertNotIn("ffmpegCommandStart", flow)
+        self.assertIn('"sourceHandle": "2", "target": "fSkip"', flow)
+        self.assertIn('"sourceHandle": "3", "target": "fRefuse"', flow)
+        self.assertIn('"source": "fClassify", "sourceHandle": "1", "target": "fBackup"', flow)
 
     def test_languages_are_written_after_metadata_strip(self) -> None:
         sub = {
@@ -510,6 +516,46 @@ for (const item of cases) {
             text=True,
         )
 
+    def test_encode_cli_keeps_maps_without_execute_streams(self) -> None:
+        """Old apply marked every stream removed; Execute then threw.
+
+        The encode helper must build a full ffmpeg argv with -map itself.
+        """
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "node is required; it is in packages.ci-tools")
+        script = r"""
+const enc = require(process.argv[1]);
+const inputArgs = ['-init_hw_device', 'vaapi=va:/dev/dri/renderD128,driver=iHD'];
+const outputArgs = ['-map', '0:v:0', '-c:v', 'av1_qsv', '-map', '0:1', '-c:a:0', 'libopus'];
+const spawnArgs = enc.buildSpawnArgs('/in.mkv', '/out.mkv', inputArgs, outputArgs);
+if (!spawnArgs.includes('-i') || !spawnArgs.includes('/in.mkv')) {
+  console.error('missing input', spawnArgs);
+  process.exit(2);
+}
+if (!spawnArgs.includes('-map') || !spawnArgs.includes('0:v:0')) {
+  console.error('missing map', spawnArgs);
+  process.exit(3);
+}
+if (spawnArgs.includes('removed')) {
+  console.error('unexpected removed', spawnArgs);
+  process.exit(4);
+}
+// Simulate Execute 1.0.0's removed-stream filter: a zero-length streams
+// list would throw. Our path never builds that list.
+const executeWouldThrow = (streams) => streams.filter((s) => !s.removed).length === 0;
+if (!executeWouldThrow([{ removed: true }, { removed: true }])) {
+  console.error('fixture for Execute guard is wrong');
+  process.exit(5);
+}
+if (String(enc).includes('removed = true') || /removed\s*=\s*true/.test(
+  require('fs').readFileSync(process.argv[1], 'utf8'),
+)) {
+  console.error('encode helper must not mark ffmpegCommand streams removed');
+  process.exit(6);
+}
+"""
+        subprocess.run([node, "-e", script, str(ENCODE)], check=True, text=True)
+
     def test_attach_script_dry_run_builds_flow(self) -> None:
         import tempfile
 
@@ -528,8 +574,8 @@ for (const item of cases) {
                     str(FLOW_JSON),
                     "--classify-js",
                     str(CLASSIFY),
-                    "--apply-js",
-                    str(APPLY),
+                    "--encode-js",
+                    str(ENCODE),
                     "--radarr-config",
                     str(radarr),
                     "--sonarr-config",
@@ -541,6 +587,8 @@ for (const item of cases) {
             )
         self.assertIn("dry-run ok", proc.stdout)
         self.assertIn("Require Review", proc.stdout)
+        self.assertIn("Skip: already a fleet encode", proc.stdout)
+        self.assertIn("Refuse:", proc.stdout)
 
 
 if __name__ == "__main__":

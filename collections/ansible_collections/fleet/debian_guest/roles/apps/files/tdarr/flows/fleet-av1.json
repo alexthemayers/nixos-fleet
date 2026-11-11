@@ -1,7 +1,7 @@
 {
   "_id": "fleet-av1",
   "name": "Fleet AV1",
-  "description": "Movies AV1 QSV VBR with Opus pair. Classify is fleet-owned; backup, checks, review, replace, and notify use Community flow plugins.",
+  "description": "Movies AV1 QSV VBR with Opus pair. Classify is fleet-owned; backup, checks, review, replace, and notify use Community flow plugins. Encode runs via Custom JS ffmpeg, not Begin/Execute.",
   "tags": "fleet,av1,qsv",
   "flowPlugins": [
     {
@@ -30,13 +30,25 @@
       }
     },
     {
+      "id": "fClassify",
+      "name": "Custom JS Function",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 240 },
+      "inputsDB": {
+        "code": "__FLEET_CLASSIFY_CODE__"
+      }
+    },
+    {
       "id": "fBackup",
       "name": "Copy to Directory",
       "sourceRepo": "Community",
       "pluginName": "copyToDirectory",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 240 },
+      "position": { "x": 0, "y": 360 },
       "inputsDB": {
         "outputDirectory": "/mnt/nfs/media/arr-stack/tdarr/backup",
         "keepRelativePath": "true",
@@ -44,61 +56,16 @@
       }
     },
     {
-      "id": "fClassify",
+      "id": "fEncode",
       "name": "Custom JS Function",
       "sourceRepo": "Community",
       "pluginName": "customFunction",
-      "version": "1.0.0",
-      "fpEnabled": true,
-      "position": { "x": 0, "y": 360 },
-      "inputsDB": {
-        "code": "__FLEET_CLASSIFY_CODE__"
-      }
-    },
-    {
-      "id": "fBegin",
-      "name": "Begin Command",
-      "sourceRepo": "Community",
-      "pluginName": "ffmpegCommandStart",
       "version": "1.0.0",
       "fpEnabled": true,
       "position": { "x": 0, "y": 480 },
-      "inputsDB": {}
-    },
-    {
-      "id": "fApply",
-      "name": "Custom JS Function",
-      "sourceRepo": "Community",
-      "pluginName": "customFunction",
-      "version": "1.0.0",
-      "fpEnabled": true,
-      "position": { "x": 0, "y": 600 },
       "inputsDB": {
-        "code": "__FLEET_APPLY_CODE__"
+        "code": "__FLEET_ENCODE_CODE__"
       }
-    },
-    {
-      "id": "fContainer",
-      "name": "Set Container",
-      "sourceRepo": "Community",
-      "pluginName": "ffmpegCommandSetContainer",
-      "version": "1.0.0",
-      "fpEnabled": true,
-      "position": { "x": 0, "y": 720 },
-      "inputsDB": {
-        "container": "mkv",
-        "forceConform": "false"
-      }
-    },
-    {
-      "id": "fExecute",
-      "name": "Execute",
-      "sourceRepo": "Community",
-      "pluginName": "ffmpegCommandExecute",
-      "version": "1.0.0",
-      "fpEnabled": true,
-      "position": { "x": 0, "y": 840 },
-      "inputsDB": {}
     },
     {
       "id": "fMkv",
@@ -107,7 +74,7 @@
       "pluginName": "runMkvPropEdit",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 960 },
+      "position": { "x": 0, "y": 600 },
       "inputsDB": {}
     },
     {
@@ -117,7 +84,7 @@
       "pluginName": "compareFileDurationRatio",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1080 },
+      "position": { "x": 0, "y": 720 },
       "inputsDB": {
         "greaterThan": "98",
         "lessThan": "102"
@@ -130,7 +97,7 @@
       "pluginName": "runHealthCheck",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1200 },
+      "position": { "x": 0, "y": 840 },
       "inputsDB": {
         "type": "thorough",
         "gpuAcceleration": "qsv"
@@ -143,10 +110,10 @@
       "pluginName": "compareFileSizeRatio",
       "version": "2.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1320 },
+      "position": { "x": 0, "y": 960 },
       "inputsDB": {
         "greaterThan": "1",
-        "lessThan": "100"
+        "lessThan": "100.5"
       }
     },
     {
@@ -156,7 +123,7 @@
       "pluginName": "checkStreamsCount",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1440 },
+      "position": { "x": 0, "y": 1080 },
       "inputsDB": {
         "streamType": "audio",
         "streamsTarget": "1"
@@ -169,7 +136,7 @@
       "pluginName": "setFilePermissions",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1560 },
+      "position": { "x": 0, "y": 1200 },
       "inputsDB": {
         "fileToUpdate": "workingFile",
         "permissionSource": "originalFile",
@@ -186,7 +153,7 @@
       "pluginName": "requireReview",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1680 },
+      "position": { "x": 0, "y": 1320 },
       "inputsDB": {}
     },
     {
@@ -196,7 +163,7 @@
       "pluginName": "replaceOriginalFile",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1800 },
+      "position": { "x": 0, "y": 1440 },
       "inputsDB": {}
     },
     {
@@ -206,7 +173,7 @@
       "pluginName": "notifyRadarrOrSonarr",
       "version": "3.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1920 },
+      "position": { "x": 0, "y": 1560 },
       "inputsDB": {
         "arr": "radarr",
         "arr_api_key": "__RADARR_API_KEY__",
@@ -221,34 +188,53 @@
       "pluginName": "notifyRadarrOrSonarr",
       "version": "3.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 2040 },
+      "position": { "x": 0, "y": 1680 },
       "inputsDB": {
         "arr": "sonarr",
         "arr_api_key": "__SONARR_API_KEY__",
         "arr_host": "http://127.0.0.1:8989",
         "unmonitor_after_refresh": "false"
       }
+    },
+    {
+      "id": "fSkip",
+      "name": "Skip: already a fleet encode",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 280, "y": 240 },
+      "inputsDB": {}
+    },
+    {
+      "id": "fRefuse",
+      "name": "Refuse: DV without HDR10 base, or missing video/audio/bitrate",
+      "sourceRepo": "Community",
+      "pluginName": "comment",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 280, "y": 320 },
+      "inputsDB": {}
     }
   ],
   "flowEdges": [
     { "id": "e1", "source": "fInput", "sourceHandle": "1", "target": "fHw", "targetHandle": null },
-    { "id": "e2", "source": "fHw", "sourceHandle": "1", "target": "fBackup", "targetHandle": null },
-    { "id": "e3", "source": "fBackup", "sourceHandle": "1", "target": "fClassify", "targetHandle": null },
-    { "id": "e4", "source": "fClassify", "sourceHandle": "1", "target": "fBegin", "targetHandle": null },
-    { "id": "e5", "source": "fBegin", "sourceHandle": "1", "target": "fApply", "targetHandle": null },
-    { "id": "e6", "source": "fApply", "sourceHandle": "1", "target": "fContainer", "targetHandle": null },
-    { "id": "e7", "source": "fContainer", "sourceHandle": "1", "target": "fExecute", "targetHandle": null },
-    { "id": "e8", "source": "fExecute", "sourceHandle": "1", "target": "fMkv", "targetHandle": null },
-    { "id": "e9", "source": "fMkv", "sourceHandle": "1", "target": "fDuration", "targetHandle": null },
-    { "id": "e10", "source": "fDuration", "sourceHandle": "1", "target": "fHealth", "targetHandle": null },
-    { "id": "e11", "source": "fHealth", "sourceHandle": "1", "target": "fSize", "targetHandle": null },
-    { "id": "e12", "source": "fSize", "sourceHandle": "1", "target": "fAudio", "targetHandle": null },
-    { "id": "e13", "source": "fAudio", "sourceHandle": "2", "target": "fPerms", "targetHandle": null },
-    { "id": "e14", "source": "fAudio", "sourceHandle": "3", "target": "fPerms", "targetHandle": null },
-    { "id": "e15", "source": "fPerms", "sourceHandle": "1", "target": "fReview", "targetHandle": null },
-    { "id": "e16", "source": "fReview", "sourceHandle": "1", "target": "fReplace", "targetHandle": null },
-    { "id": "e17", "source": "fReplace", "sourceHandle": "1", "target": "fRadarr", "targetHandle": null },
-    { "id": "e18", "source": "fRadarr", "sourceHandle": "1", "target": "fSonarr", "targetHandle": null },
-    { "id": "e19", "source": "fRadarr", "sourceHandle": "2", "target": "fSonarr", "targetHandle": null }
+    { "id": "e2", "source": "fHw", "sourceHandle": "1", "target": "fClassify", "targetHandle": null },
+    { "id": "e3", "source": "fClassify", "sourceHandle": "1", "target": "fBackup", "targetHandle": null },
+    { "id": "e4", "source": "fClassify", "sourceHandle": "2", "target": "fSkip", "targetHandle": null },
+    { "id": "e5", "source": "fClassify", "sourceHandle": "3", "target": "fRefuse", "targetHandle": null },
+    { "id": "e6", "source": "fBackup", "sourceHandle": "1", "target": "fEncode", "targetHandle": null },
+    { "id": "e7", "source": "fEncode", "sourceHandle": "1", "target": "fMkv", "targetHandle": null },
+    { "id": "e8", "source": "fMkv", "sourceHandle": "1", "target": "fDuration", "targetHandle": null },
+    { "id": "e9", "source": "fDuration", "sourceHandle": "1", "target": "fHealth", "targetHandle": null },
+    { "id": "e10", "source": "fHealth", "sourceHandle": "1", "target": "fSize", "targetHandle": null },
+    { "id": "e11", "source": "fSize", "sourceHandle": "1", "target": "fAudio", "targetHandle": null },
+    { "id": "e12", "source": "fAudio", "sourceHandle": "2", "target": "fPerms", "targetHandle": null },
+    { "id": "e13", "source": "fAudio", "sourceHandle": "3", "target": "fPerms", "targetHandle": null },
+    { "id": "e14", "source": "fPerms", "sourceHandle": "1", "target": "fReview", "targetHandle": null },
+    { "id": "e15", "source": "fReview", "sourceHandle": "1", "target": "fReplace", "targetHandle": null },
+    { "id": "e16", "source": "fReplace", "sourceHandle": "1", "target": "fRadarr", "targetHandle": null },
+    { "id": "e17", "source": "fRadarr", "sourceHandle": "1", "target": "fSonarr", "targetHandle": null },
+    { "id": "e18", "source": "fRadarr", "sourceHandle": "2", "target": "fSonarr", "targetHandle": null }
   ]
 }

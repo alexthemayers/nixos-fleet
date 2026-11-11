@@ -102,11 +102,12 @@ node is `fleet-apps`. Git does not create a library and does not write
 Movies uses the `fleet-av1` Flow
 ([2026-11-10-tdarr-av1-flow](../adr/2026-11-10-tdarr-av1-flow.md)):
 Community plugins for backup, checks, Require Review, replace, and
-*arr notify, plus fleet classify JS for the AV1 plan. A deploy copies
-the flow artefacts, upserts the flow over the live API (injecting
+*arr notify, plus fleet classify and encode Custom JS for the AV1
+plan. Encode does not use Begin Command / Execute. A deploy copies the
+flow artefacts, upserts the flow over the live API (injecting
 Radarr/Sonarr `ApiKey` from their `config.xml`), attaches it to
 Movies, and removes `Tdarr_Plugin_fleet_hevc`. It does not clear the
-pause. Backup copies land under
+pause. Backup runs only on the encode path under
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Shows
 is not attached. A restart with the worker env unset zeroes the worker
 counts; set them again in the UI afterwards. Do not run that job while

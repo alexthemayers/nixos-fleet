@@ -47,13 +47,21 @@ not change pause or workers.
 Classify builds the same ffmpeg plan as
 `scripts/media_optimize_plan.py`. Stock Set Video Encoder is not used
 for the encode line: its QSV path is not the fleet VAAPI→QSV VBR
-command. Begin Command, a small apply Custom JS, Set Container, and
-Execute run that plan. Backup is
+command. Begin Command / Execute are also unused: Execute 1.0.0 throws
+when every stream is marked removed before it reads
+`overallOuputArguments`. A Custom JS step runs `args.ffmpegPath` with
+the classify argv instead. Classify runs before backup so skip and
+refuse paths do not copy into `tdarr/backup/`. Output 1 encodes, 2
+skips (already fleet), 3 refuses. Backup is
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Failed
-duration (~2%), thorough QSV health, size (output ≤ source), or audio
-count checks leave the original. Require Review stays in the flow;
-auto-accept stays a UI choice. After replace, notify local Radarr then
-Sonarr; a notify miss does not undo the replace.
+duration (~2%), thorough QSV health, size (output ≤ source; size gate
+`lessThan` is 100.5 so equality passes), or audio count checks leave
+the original. Require Review stays in the flow; auto-accept stays a UI
+choice. After replace, notify local Radarr then Sonarr; a notify miss
+does not undo the replace. There is still no post-encode colour/HDR
+verify like `media_optimize_plan.py` `verify()`; #19 stays open until
+a deliberate failed check and a pilot `ffprobe` of HDR10 mastering
+metadata.
 
 ### Consequences
 
