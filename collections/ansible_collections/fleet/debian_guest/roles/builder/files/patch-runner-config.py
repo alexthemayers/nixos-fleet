@@ -22,17 +22,25 @@ wanted = {
     "allowed_pull_policies": '["always", "if-not-present"]',
 }
 
-start = text.find("[runners.docker]")
-if start < 0:
+# gitlab-runner indents subtables, so a following header is not at column 0.
+lines = text.splitlines(keepends=True)
+header = next(
+    (i for i, line in enumerate(lines) if line.strip() == "[runners.docker]"),
+    None,
+)
+if header is None:
     sys.stderr.write("config.toml has no [runners.docker] section\n")
     sys.exit(1)
-rest = text[start + len("[runners.docker]") :]
-end = rest.find("\n[")
-section = rest[:end] if end >= 0 else rest
-tail = rest[end:] if end >= 0 else ""
-lines = section.splitlines()
+end = next(
+    (
+        i
+        for i, line in enumerate(lines[header + 1 :], start=header + 1)
+        if line.strip().startswith("[")
+    ),
+    len(lines),
+)
 keys_present = set()
-for line in lines:
+for line in lines[header + 1 : end]:
     stripped = line.strip()
     if not stripped or stripped.startswith("#") or "=" not in stripped:
         continue
@@ -40,8 +48,10 @@ for line in lines:
 missing = [key for key in wanted if key not in keys_present]
 if not missing:
     sys.exit(0)
-for key in missing:
-    lines.append(f"    {key} = {wanted[key]}")
-new_section = "\n".join(lines)
-path.write_text(text[:start] + "[runners.docker]" + new_section + tail)
+insert = [f"    {key} = {wanted[key]}\n" for key in missing]
+lines[end:end] = insert
+updated = "".join(lines)
+if not updated.endswith("\n"):
+    updated += "\n"
+path.write_text(updated)
 print("changed")

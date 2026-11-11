@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -76,6 +77,42 @@ class PatchRunnerConfigTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 1)
             self.assertIn("no [runners.docker] section", result.stderr)
+
+    def test_indented_following_header_stays_in_docker(self) -> None:
+        fixture = """\
+[[runners]]
+  name = "x"
+  [runners.docker]
+    image = "a"
+    [runners.docker.tmpfs]
+      "/tmp" = "rw"
+  [runners.cache]
+    MaxUploadedArchiveSize = 0
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            path.write_text(fixture)
+            result = subprocess.run(
+                ["python3", str(SCRIPT), str(path)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), "changed")
+            self.assertTrue(path.read_text().endswith("\n"))
+            data = tomllib.loads(path.read_text())
+            docker = data["runners"][0]["docker"]
+            cache = data["runners"][0]["cache"]
+            self.assertEqual(
+                docker["allowed_pull_policies"],
+                ["always", "if-not-present"],
+            )
+            self.assertEqual(docker["memory"], "12g")
+            self.assertNotIn("pull_policy", docker)
+            self.assertNotIn("allowed_pull_policies", cache)
+            self.assertEqual(cache["MaxUploadedArchiveSize"], 0)
+            self.assertEqual(docker["tmpfs"], {"/tmp": "rw"})
 
 
 if __name__ == "__main__":
