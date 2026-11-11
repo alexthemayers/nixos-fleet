@@ -45,7 +45,8 @@ block. See [adr/2026-08-29-waf-detection-only.md](adr/2026-08-29-waf-detection-o
 Eval fails if a Coraza vhost is missing `DetectionOnly` or sets
 `SecRuleEngine On`. Set `edge.wafExtraDirectives` to disable specific rules
 on paths that would otherwise spam logs (Grafana, GitLab). `edge.waf = false`
-skips Coraza (budget, paperless, Proxmox, TrueNAS). `edge.wafBypassPaths`
+skips Coraza (budget, paperless, Proxmox, TrueNAS, the GitLab container
+registry). `edge.wafBypassPaths`
 skips it for matching paths. A trailing `*` is a prefix and a leading
 `*` is a suffix. Git smart HTTP uses the suffix form, because a pack
 stalls in the body scan

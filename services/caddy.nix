@@ -401,7 +401,10 @@ in
         }
         servers {
           timeouts {
-            read_body 10s
+            # Registry layer uploads share :443 with every other vhost.
+            # A short read_body closes the connection while the layer is
+            # still being sent.
+            read_body 1h
             read_header 5s
           }
         }

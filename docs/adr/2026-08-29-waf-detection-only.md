@@ -23,7 +23,9 @@ cost (Grafana, GitLab, Immich) that this fleet has not taken.
 
 Do not describe the edge as a blocking WAF. Rate limits and oauth2-proxy (where
 actually wired) are the enforcement that exists. See
-[caddy.md](../services/caddy.md).
+[caddy.md](../services/caddy.md). The shared `:443` listener allows a request
+body to stay open for an hour so a registry layer can finish uploading.
+Rate limits are what bound a slow body on the other vhosts.
 
 Git smart HTTP on `gitlab.alexmayers.co.za` skips Coraza via
 `edge.wafBypassPaths` in `fleet/apps/gitlab.nix`. A leading `*` is a

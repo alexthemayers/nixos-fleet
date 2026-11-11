@@ -18,7 +18,11 @@ Local registry cache containers expose the following ports:
 - `5001` (TCP) &rarr; GHCR Registry Cache
 - `5002` (TCP) &rarr; Quay Registry Cache
 - `5003` (TCP) &rarr; GCR Registry Cache
-- `5005` (TCP) &rarr; GitLab Container Registry (reverse proxied via Caddy as `registry.alexmayers.co.za`)
+- `5005` (TCP) &rarr; GitLab Container Registry (reverse proxied via Caddy as
+  `registry.alexmayers.co.za`). The edge vhost disables Coraza and the shared
+  `:443` `read_body` timeout is `1h`
+  ([caddy.md](caddy.md)). Token realm and the verification certificate are
+  in [gitlab.md](gitlab.md).
 
 ## Storage and Mounts
 

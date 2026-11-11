@@ -49,6 +49,9 @@ Edge vhosts (facts in the registry files, not here):
 - `gitlab`, `registry` &rarr; `proxmox-gitlab-debian` (`:8080` and `:5005`).
   Git smart HTTP skips Coraza
   ([2026-08-29-waf-detection-only](../adr/2026-08-29-waf-detection-only.md)).
+  The registry vhost sets `edge.waf = false`: a layer body stalls in the
+  DetectionOnly scan before the registry sees the blob. Shared `:443`
+  `read_body` is `1h` so a layer upload is not closed mid-send.
 - `grafana`, `ntfy` &rarr; `proxmox-observability-debian`
 
 There are **no** `prometheus.alexmayers.co.za` or

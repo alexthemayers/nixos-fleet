@@ -51,8 +51,6 @@ ANSIBLE_REQUIRED: dict[str, frozenset[str]] = {
             "gitlab/db_encryption_secret",
             "gitlab/jws",
             "gitlab/otp",
-            "gitlab/registry_cert",
-            "gitlab/registry_key",
             "gitlab/secret",
             "postgres/gitlab_password",
             "ssh_backup/privkey",
