@@ -133,8 +133,9 @@ and not an HA pair for every app.
   [adr/2026-09-07-no-internal-lb.md](adr/2026-09-07-no-internal-lb.md) and
   [adr/2026-09-06-vaultwarden-no-edge-failover.md](adr/2026-09-06-vaultwarden-no-edge-failover.md).
 - **Web Application Firewall**: Coraza + OWASP CRS runs in **DetectionOnly**.
-  Matches are logged; they do not block. Some media/WebSocket paths omit the WAF
-  snippet. See [adr/2026-08-29-waf-detection-only.md](adr/2026-08-29-waf-detection-only.md).
+  Matches are logged; they do not block. Some media, WebSocket, and Git
+  smart HTTP paths omit the WAF snippet. See
+  [adr/2026-08-29-waf-detection-only.md](adr/2026-08-29-waf-detection-only.md).
 - **Tier-Based Rate Limiting**: `rate_limit` zones (`limit_standard`,
   `limit_heavy`, `limit_ultra_heavy`).
 - **Forward Authentication**: `forwardAuth` / `hybridForwardAuth` are **per

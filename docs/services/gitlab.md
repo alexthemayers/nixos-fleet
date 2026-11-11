@@ -15,6 +15,10 @@ is Caddy on `xcloud-caddy` dialing `proxmox-gitlab-debian`. See
 
 - **Internal Port**: `8080` (HTTP, exposed on localhost/Tailscale network).
 - **Public Domain**: `https://gitlab.alexmayers.co.za` (reverse proxied via Caddy).
+  Paths ending in `git-receive-pack`, `git-upload-pack`, or `info/refs`
+  skip Coraza. DetectionOnly still scans the body, and a pack stalls
+  there before Caddy proxies it
+  ([2026-08-29-waf-detection-only](../adr/2026-08-29-waf-detection-only.md)).
 - **Proxy Protocol**: Nginx reverse-proxies the GitLab workhorse socket internally.
 - **Git SSH**: Port `22` on the host handles GitLab SSH clone traffic.
 

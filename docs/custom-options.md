@@ -96,7 +96,7 @@ generated from this set. flake.nix imports `module` on `host` plus
 | `edge.apiBearerBypass` | bool | `false` | With `hybrid`, skip oauth2-proxy for `Authorization: Bearer` on `/api/*` |
 | `edge.waf` | bool | `true` | Coraza DetectionOnly |
 | `edge.wafExtraDirectives` | lines | `""` | Extra SecRule lines |
-| `edge.wafBypassPaths` | list of string | `[]` | URI prefixes that skip Coraza |
+| `edge.wafBypassPaths` | list of string | `[]` | Caddy `path` matchers that skip Coraza. A trailing `*` is a prefix; a leading `*` is a suffix and matches across `/` |
 | `edge.wafBypassWebsockets` | bool | `false` | Skip Coraza on websocket upgrade |
 | `edge.adminCidrPath` | null or string | `null` | Abort unless source is tailnet CGNAT |
 | `edge.securityHeaders` | `strict` / `loose` | `strict` | |
