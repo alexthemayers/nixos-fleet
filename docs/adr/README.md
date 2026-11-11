@@ -43,6 +43,7 @@ the flake on 2026-11-04.
 | Decommission Attic; deploy from the builder store | [2026-11-03-decommission-attic](2026-11-03-decommission-attic.md) | [deployments.md](../deployments.md) |
 | rpi4 decommissioned; no aarch64-linux NixOS hosts | [2026-11-06-decommission-rpi4](2026-11-06-decommission-rpi4.md) | [deployments.md](../deployments.md) |
 | CI is lint only; operator deploys; no staging | [2026-11-05-ci-lint-only](2026-11-05-ci-lint-only.md) | [deployments.md](../deployments.md) |
+| GitLab jobs pin `nixos/nix:2.35.6` and pull `[if-not-present, always]` | [2026-11-11-ci-image-pull-if-present](2026-11-11-ci-image-pull-if-present.md) | [gitlab-runner.md](../services/gitlab-runner.md), [deployments.md](../deployments.md) |
 | The smokeping exporter is not restarted by a switch (a Tailscale bump rolled xcloud-caddy back) | [2026-11-08-smokeping-no-restart-on-switch](2026-11-08-smokeping-no-restart-on-switch.md) | [updates.md](../runbooks/updates.md) |
 | Podman images are pulled by the role, outside the unit's memory cap (a Vaultwarden pull stalled 7 minutes at `MemoryHigh`) | [2026-11-08-pull-images-outside-the-unit](2026-11-08-pull-images-outside-the-unit.md) | [updates.md](../runbooks/updates.md), [memory.md](../memory.md) |
 | Proxmox hypervisor is Ansible; vault stays local | [2026-08-31-proxmox-ansible](2026-08-31-proxmox-ansible.md) | [proxmox-host.md](../services/proxmox-host.md) |

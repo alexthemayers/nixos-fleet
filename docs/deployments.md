@@ -131,13 +131,17 @@ or lint fails.
 
 | | Local | GitLab |
 |---|---|---|
-| Nix | already installed on proxmox-dev | `nixos/nix` image + `.#ci-tools` |
+| Nix | already installed on proxmox-dev | `nixos/nix:2.35.6` + `.#ci-tools`; pull `[if-not-present, always]` |
 | SSH | operator keys + `ssh/fleet_known_hosts` | not used (no deploy jobs) |
 | Gate | `make ci` | `make ci` in `test` |
 | Deploy | `deploy-host.sh` on proxmox-dev | none |
 
 A green pipeline is not a license to deploy. GitHub Actions mirrors the
-gate and has no tailnet.
+gate and has no tailnet. It stays an unpinned `nixos/nix`. The GitLab
+helper image keeps the runner pull policy (`always`).
+
+The GitLab image pin is
+[adr/2026-11-11-ci-image-pull-if-present.md](adr/2026-11-11-ci-image-pull-if-present.md).
 
 ## Scripts
 
