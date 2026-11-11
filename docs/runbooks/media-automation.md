@@ -78,12 +78,10 @@ and Jellyfin spot-check.
 
 ## Tdarr
 
-The node is paused. Leave it paused until a five-second sample of one
-8-bit file and one HDR10 file has been encoded to the temp dir and
-probed. The Movies library replaces the source in place. Do not clear
-the pause for a library scan before that sample looks right, and do
-not rescan the library until one full title has been checked in
-Jellyfin.
+Leave the node paused (or hold the queue) until the pilot matrix looks
+right. Movies uses the `fleet-av1` Flow. Require Review stays on until
+you accept one title in the UI, then turn auto-accept on yourself. Do
+not clear the pause for a full library pass before that.
 
 A restart drops an in-flight job and, because the unit does not export
 worker counts, zeroes them. After a restart, set the counts again in
@@ -91,19 +89,19 @@ the UI.
 
 1. Pause the node at `http://proxmox-applications-debian:8265` before
    a deploy or a restart.
-2. Deploy the `tdarr` tag, then restart `tdarr` while the queue is
-   still held.
-3. Set the worker counts again. One GPU transcode worker is the count
-   that was in use. Leave CPU workers at 0.
-4. Encode one 8-bit file and one HDR10 file for five seconds into
-   `/mnt/nfs/jellyfin/cache/tdarr-temp/`, using the plugin's ffmpeg
-   flags. Probe the outputs: AV1, the expected pixel format and
-   transfer, Opus 5.1 plus stereo, and a language tag on each track.
-   `ffmpeg -encoders` listing `av1_qsv` is not that check.
-5. Only after those probes look right, encode one library title and
-   play it. Then unpause. A file that is already AV1, at or under
-   40 Mbps, with the Opus pair and no PGS, is left alone. The release
-   name stays.
+2. Deploy the `tdarr` tag (`--tags tdarr`). The role upserts
+   `fleet-av1`, attaches it to Movies, and removes the classic local
+   plugin. It does not clear the pause.
+3. Confirm Movies `flowId` is `fleet-av1`, `pluginIDs` is empty, and
+   `/mnt/nfs/media/arr-stack/tdarr/backup/` exists.
+4. Pilot outside the library (temp or backup only): 8-bit SDR, HDR10,
+   10-bit SDR, DV profile 5 (must refuse), DV 8.1, stereo-only,
+   non-English. Probe AV1, transfer, Opus pair or stereo, language
+   tags. `ffmpeg -encoders` listing `av1_qsv` is not that check.
+5. Run one Movies title under Require Review; accept it in the UI and
+   confirm Radarr refreshes. Then turn auto-accept on and unpause when
+   ready. Close #19 only when a deliberate failed check has left the
+   original and its backup.
 
 Do not run a Tdarr job while Jellyfin is transcoding on this guest.
 

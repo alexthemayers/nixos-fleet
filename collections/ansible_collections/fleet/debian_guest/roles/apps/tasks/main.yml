@@ -43,7 +43,7 @@
   ansible.builtin.import_tasks: bazarr.yml
   tags: bazarr
 
-- name: Install Tdarr paused with no library
+- name: Install Tdarr and the Fleet AV1 flow
   ansible.builtin.import_tasks: tdarr.yml
   tags: tdarr
 

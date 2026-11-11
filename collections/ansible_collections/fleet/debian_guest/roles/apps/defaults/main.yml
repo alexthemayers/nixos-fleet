@@ -628,7 +628,7 @@ debian_guest_podman_apps:
     read_only: false
 
   # Server and internal node. Worker counts and pause live in the UI.
-  # A deploy does not write them back.
+  # A deploy upserts the Fleet AV1 flow and does not write pause back.
   - name: tdarr
     description: Tdarr
     user: tdarr

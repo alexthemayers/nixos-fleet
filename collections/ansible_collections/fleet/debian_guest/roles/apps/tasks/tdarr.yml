@@ -1,7 +1,7 @@
 ---
-# Tdarr server and its internal node. Libraries, workers, and pause live
-# in the UI. A deploy refreshes the plugin file and does not edit the
-# database or restart a job that is already running.
+# Tdarr server and its internal node. Pause and workers live in the UI.
+# A deploy refreshes the Fleet AV1 flow artefacts, upserts the flow, and
+# points Movies at it. It does not clear pauseAllNodes or edit worker counts.
 
 - name: Create the Tdarr group
   ansible.builtin.group:
@@ -49,18 +49,49 @@
     - /mnt/nfs/media/arr-stack/tdarr/server
     - /mnt/nfs/media/arr-stack/tdarr/configs
     - /mnt/nfs/media/arr-stack/tdarr/logs
+    - /mnt/nfs/media/arr-stack/tdarr/backup
+    - /mnt/nfs/media/arr-stack/tdarr/flow
     - /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/Plugins/Local
     - /mnt/nfs/jellyfin/cache/tdarr-temp
 
-- name: Install the Fleet AV1 plugin
+- name: Install Fleet AV1 flow artefacts
   ansible.builtin.copy:
-    src: tdarr/Tdarr_Plugin_fleet_hevc.js
-    dest: /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/Plugins/Local/Tdarr_Plugin_fleet_hevc.js
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
     owner: tdarr
     group: media
-    mode: "0644"
+    mode: "{{ item.mode | default('0644') }}"
+  loop:
+    - src: tdarr/flows/fleet-av1.json
+      dest: /mnt/nfs/media/arr-stack/tdarr/flow/fleet-av1.json
+    - src: tdarr/fleet_classify.js
+      dest: /mnt/nfs/media/arr-stack/tdarr/flow/fleet_classify.js
+    - src: tdarr/fleet_run_ffmpeg.js
+      dest: /mnt/nfs/media/arr-stack/tdarr/flow/fleet_run_ffmpeg.js
+    - src: tdarr/attach_fleet_av1_flow.py
+      dest: /mnt/nfs/media/arr-stack/tdarr/flow/attach_fleet_av1_flow.py
+      mode: "0755"
+
+- name: Remove the classic Fleet HEVC/AV1 local plugin
+  ansible.builtin.file:
+    path: /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/Plugins/Local/Tdarr_Plugin_fleet_hevc.js
+    state: absent
 
 - name: Cut Tdarr over to rootless Podman
   ansible.builtin.include_tasks: container.yml
   vars:
     item: "{{ debian_guest_podman_apps | selectattr('name', 'equalto', 'tdarr') | first }}"
+
+- name: Attach the Fleet AV1 flow to Movies
+  ansible.builtin.command:
+    argv:
+      - python3
+      - /mnt/nfs/media/arr-stack/tdarr/flow/attach_fleet_av1_flow.py
+      - --flow-json
+      - /mnt/nfs/media/arr-stack/tdarr/flow/fleet-av1.json
+      - --classify-js
+      - /mnt/nfs/media/arr-stack/tdarr/flow/fleet_classify.js
+      - --encode-js
+      - /mnt/nfs/media/arr-stack/tdarr/flow/fleet_run_ffmpeg.js
+  register: debian_guest_tdarr_attach
+  changed_when: "'attach changed=yes' in debian_guest_tdarr_attach.stdout"
