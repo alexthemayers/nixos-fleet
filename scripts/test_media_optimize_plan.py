@@ -15,10 +15,14 @@ from pathlib import Path
 import media_optimize_plan as plan
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = (
+TDARR = (
     ROOT
-    / "collections/ansible_collections/fleet/debian_guest/roles/apps/files/tdarr/Tdarr_Plugin_fleet_hevc.js"
+    / "collections/ansible_collections/fleet/debian_guest/roles/apps/files/tdarr"
 )
+CLASSIFY = TDARR / "fleet_classify.js"
+FLOW_JSON = TDARR / "flows/fleet-av1.json"
+ATTACH = TDARR / "attach_fleet_av1_flow.py"
+APPLY = TDARR / "fleet_apply_ffmpeg.js"
 
 
 def _video(**extra):
@@ -305,11 +309,10 @@ class PlanTests(unittest.TestCase):
         self.assertIn("arib-std-b67", args)
         self.assertNotIn("smpte2084", args)
 
-    def test_plugin_transcribes_the_planner(self) -> None:
-        text = PLUGIN.read_text()
-        self.assertIn('id: "Tdarr_Plugin_fleet_hevc"', text)
-        self.assertIn("av1_qsv", text)
+    def test_classify_transcribes_the_planner(self) -> None:
+        text = CLASSIFY.read_text()
         self.assertIn("40000000", text)
+        self.assertIn("av1_qsv", text)
         self.assertIn("libopus", text)
         self.assertIn("mapping_family", text)
         self.assertIn("384k", text)
@@ -318,6 +321,11 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("-pix_fmt", text)
         self.assertNotIn("hevc_qsv", text)
         self.assertNotIn("eac3", text)
+        flow = FLOW_JSON.read_text()
+        self.assertIn('"hardwareEncoder": "av1_qsv"', flow)
+        self.assertIn("requireReview", flow)
+        self.assertIn("/mnt/nfs/media/arr-stack/tdarr/backup", flow)
+        self.assertNotIn("Tdarr_Plugin_fleet_hevc", flow)
 
     def test_languages_are_written_after_metadata_strip(self) -> None:
         sub = {
@@ -332,34 +340,44 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(tail.count("language=eng"), 2)
         self.assertIn("language=spa", tail)
 
-    def test_plugin_runs_against_probe_fixtures(self) -> None:
+    def test_classify_runs_against_probe_fixtures(self) -> None:
         node = shutil.which("node")
         self.assertIsNotNone(node, "node is required; it is in packages.ci-tools")
         script = r"""
-const plugin = require(process.argv[1]);
+const { classifyAndPlan } = require(process.argv[1]);
 const cases = JSON.parse(process.argv[2]);
 for (const item of cases) {
   let result;
   try {
-    result = plugin.plugin({ ffProbeData: item.probe });
+    result = classifyAndPlan(item.probe);
   } catch (err) {
     console.error(item.name, err);
     process.exit(2);
   }
-  if (result.processFile !== item.processFile) {
-    console.error(item.name, "processFile", result.processFile, result.infoLog);
+  if (result.process !== item.process) {
+    console.error(item.name, "process", result.process, result.reason);
     process.exit(3);
   }
-  const preset = result.preset || "";
-  if (preset.includes("-pix_fmt")) {
-    console.error(item.name, "pix_fmt", preset);
+  const joined = [...(result.inputArgs || []), ...(result.outputArgs || [])].join(" ");
+  if (joined.includes("-pix_fmt")) {
+    console.error(item.name, "pix_fmt", joined);
     process.exit(4);
   }
   for (const needle of item.needles || []) {
-    if (!preset.includes(needle)) {
-      console.error(item.name, "missing", needle, preset);
+    if (!joined.includes(needle)) {
+      console.error(item.name, "missing", needle, joined);
       process.exit(5);
     }
+  }
+  for (const needle of item.forbidden || []) {
+    if (joined.includes(needle)) {
+      console.error(item.name, "forbidden", needle, joined);
+      process.exit(6);
+    }
+  }
+  if (item.reasonIncludes && !(result.reason || "").includes(item.reasonIncludes)) {
+    console.error(item.name, "reason", result.reason);
+    process.exit(7);
   }
 }
 """
@@ -388,11 +406,53 @@ for (const item of cases) {
             _audio(1, "opus", 2, lang="eng"),
             bit_rate="9000000",
         )
+        ten_bit_sdr = _probe(
+            _video(
+                codec_name="hevc",
+                profile="Main 10",
+                pix_fmt="yuv420p10le",
+                color_transfer="bt709",
+                bit_rate="20000000",
+            ),
+            _audio(1, "aac", 2, lang="eng"),
+        )
+        hlg = _probe(
+            _video(
+                codec_name="hevc",
+                bit_rate="50000000",
+                color_transfer="arib-std-b67",
+            ),
+            _audio(1, "truehd", 8, lang="eng"),
+        )
+        dv = _probe(
+            {
+                **_video(codec_name="hevc", bit_rate="70000000"),
+                "side_data_list": [
+                    {
+                        "side_data_type": "DOVI configuration record",
+                        "dv_profile": 5,
+                        "dv_bl_signal_compatibility_id": 0,
+                    }
+                ],
+            },
+            _audio(1, "truehd", 8),
+        )
+        no_audio = _probe(_video())
+        pgs_only_fix = _probe(
+            _av1(pix_fmt="yuv420p", color_transfer="bt709", bit_rate="8000000"),
+            _audio(1, "opus", 2, lang="eng"),
+            {
+                "index": 2,
+                "codec_type": "subtitle",
+                "codec_name": "hdmv_pgs_subtitle",
+            },
+            bit_rate="9000000",
+        )
         cases = [
             {
                 "name": "hdr",
                 "probe": hdr,
-                "processFile": True,
+                "process": True,
                 "needles": [
                     "language=eng",
                     "language=spa",
@@ -406,16 +466,81 @@ for (const item of cases) {
             {
                 "name": "stereo",
                 "probe": stereo,
-                "processFile": True,
-                "needles": ["language=eng", "av1_qsv", "-ac:a:0 2"],
+                "process": True,
+                "needles": ["language=eng", "av1_qsv", "-ac:a:0", "2"],
+                "forbidden": ["384k"],
             },
-            {"name": "done", "probe": done, "processFile": False, "needles": []},
+            {"name": "done", "probe": done, "process": False, "needles": []},
+            {
+                "name": "ten_bit_sdr",
+                "probe": ten_bit_sdr,
+                "process": True,
+                "needles": ["av1_qsv", "bt709"],
+                "forbidden": ["smpte2084"],
+            },
+            {
+                "name": "hlg",
+                "probe": hlg,
+                "process": True,
+                "needles": ["arib-std-b67", "av1_qsv"],
+            },
+            {
+                "name": "dv5",
+                "probe": dv,
+                "process": False,
+                "reasonIncludes": "dolby vision",
+            },
+            {
+                "name": "no_audio",
+                "probe": no_audio,
+                "process": False,
+                "reasonIncludes": "no audio",
+            },
+            {
+                "name": "pgs",
+                "probe": pgs_only_fix,
+                "process": True,
+                "needles": ["-c:v", "copy"],
+                "forbidden": ["hdmv_pgs_subtitle"],
+            },
         ]
         subprocess.run(
-            [node, "-e", script, str(PLUGIN), json.dumps(cases)],
+            [node, "-e", script, str(CLASSIFY), json.dumps(cases)],
             check=True,
             text=True,
         )
+
+    def test_attach_script_dry_run_builds_flow(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            radarr = root / "radarr.xml"
+            sonarr = root / "sonarr.xml"
+            radarr.write_text("<Config><ApiKey>radarr-test-key-32chars-xxxxxx</ApiKey></Config>\n")
+            sonarr.write_text("<Config><ApiKey>sonarr-test-key-32chars-xxxxxx</ApiKey></Config>\n")
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ATTACH),
+                    "--dry-run",
+                    "--flow-json",
+                    str(FLOW_JSON),
+                    "--classify-js",
+                    str(CLASSIFY),
+                    "--apply-js",
+                    str(APPLY),
+                    "--radarr-config",
+                    str(radarr),
+                    "--sonarr-config",
+                    str(sonarr),
+                ],
+                check=True,
+                text=True,
+                capture_output=True,
+            )
+        self.assertIn("dry-run ok", proc.stdout)
+        self.assertIn("Require Review", proc.stdout)
 
 
 if __name__ == "__main__":

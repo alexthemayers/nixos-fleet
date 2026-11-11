@@ -30,14 +30,16 @@ Chosen option: "The role installs Tdarr and the plugin, and leaves
 pause and workers alone", because the pipeline is already running
 from the UI.
 
-The apps role copies `Tdarr_Plugin_fleet_hevc.js` and starts the unit
-if it is stopped. It does not set `pauseAllNodes`, does not write
-worker limits, and does not export the four `*Workers` variables.
-Libraries are not created from git. Anime and documentaries are not
-added by the role.
+The apps role installs the Fleet AV1 flow artefacts, attaches that
+flow to Movies
+([2026-11-10-tdarr-av1-flow](2026-11-10-tdarr-av1-flow.md)), and
+starts the unit if it is stopped. It does not set `pauseAllNodes`,
+does not write worker limits, and does not export the four
+`*Workers` variables. Libraries are not created from git. Anime and
+documentaries are not added by the role.
 
-The new plugin is read when Tdarr starts. Restart it while the queue
-is held, then unpause and rescan. Do not wipe the job database.
+A flow upsert does not restart Tdarr. Hold the queue before a restart
+for unrelated reasons. Do not wipe the job database.
 
 ### Consequences
 
@@ -51,10 +53,13 @@ is held, then unpause and rescan. Do not wipe the job database.
 
 The pause tasks and the worker env pins are absent from
 `roles/apps/tasks/tdarr.yml` and the tdarr entry in
-`roles/apps/defaults/main.yml`.
+`roles/apps/defaults/main.yml`. The attach script does not write
+`pauseAllNodes`.
 
 ## More Information
 
 The encode itself:
 [2026-11-10-av1-opus-encode](2026-11-10-av1-opus-encode.md).
+The flow mechanism:
+[2026-11-10-tdarr-av1-flow](2026-11-10-tdarr-av1-flow.md).
 Service doc: [media-automation.md](../services/media-automation.md).

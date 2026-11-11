@@ -1,0 +1,77 @@
+---
+status: accepted
+date: 2026-11-10
+---
+
+# Movies encode runs as a Tdarr Flow, not the classic local plugin
+
+## Context and Problem Statement
+
+The fleet AV1 contract lived in a classic local plugin
+(`Tdarr_Plugin_fleet_hevc`). Note 373 on MR !45 rejected drop-in
+community AV1 plugins. How should Movies get backup, pre-replace
+checks, Require Review, and *arr notify without growing that classic
+plugin?
+
+## Decision Drivers
+
+* Keep the AV1 / Opus / refuse-DV contract in
+  [2026-11-10-av1-opus-encode](2026-11-10-av1-opus-encode.md).
+* Prefer Tdarr Community flow plugins for backup, health, size,
+  duration, permissions, review, replace, and notify.
+* Classify must stay fleet-owned and tested in CI.
+* A deploy must not clear `pauseAllNodes` or worker counts
+  ([2026-11-10-tdarr-follows-the-ui](2026-11-10-tdarr-follows-the-ui.md)).
+* Shows stay off this path for now.
+
+## Considered Options
+
+* Keep growing `Tdarr_Plugin_fleet_hevc`
+* Drop-in Boosh / samssausages / systemdbrew AV1 plugins
+* Tdarr Flow of Community plugins plus fleet classify Custom JS
+
+## Decision Outcome
+
+Chosen option: "Tdarr Flow of Community plugins plus fleet classify
+Custom JS", because the Community plugins already cover backup and
+gates, and only the bitrate / Opus / DV rules need fleet code.
+
+The flow id is `fleet-av1`. Ansible copies the flow JSON, classify JS,
+and apply JS, then runs `attach_fleet_av1_flow.py` against the live
+Tdarr API. That script injects classify/apply source and the Radarr /
+Sonarr `ApiKey` values from their `config.xml` files (never committed),
+upserts the flow, points the Movies library at it (`settingsFlows`,
+empty `pluginIDs`), and deletes the classic local plugin file. It does
+not change pause or workers.
+
+Classify builds the same ffmpeg plan as
+`scripts/media_optimize_plan.py`. Stock Set Video Encoder is not used
+for the encode line: its QSV path is not the fleet VAAPI→QSV VBR
+command. Begin Command, a small apply Custom JS, Set Container, and
+Execute run that plan. Backup is
+`/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Failed
+duration (~2%), thorough QSV health, size (output ≤ source), or audio
+count checks leave the original. Require Review stays in the flow;
+auto-accept stays a UI choice. After replace, notify local Radarr then
+Sonarr; a notify miss does not undo the replace.
+
+### Consequences
+
+* Good, because backup and pre-replace checks are first-class.
+* Good, because the classic plugin leaves git and the Movies stack.
+* Bad, because the first flow JSON is hand-authored; UI edits must be
+  re-exported into git or they drift.
+* Bad, because Shows is still unattached.
+
+## Validation
+
+`make test-media-optimize` covers classify fixtures and an attach
+dry-run. After `make deploy-debian-guest` with `--tags tdarr`, Movies
+`flowId` is `fleet-av1` and `pluginIDs` is empty while pause is
+unchanged.
+
+## More Information
+
+Service doc: [media-automation.md](../services/media-automation.md).
+Runbook: [media-automation.md](../runbooks/media-automation.md).
+Format ADR: [2026-11-10-av1-opus-encode](2026-11-10-av1-opus-encode.md).

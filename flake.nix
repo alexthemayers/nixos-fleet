@@ -123,7 +123,7 @@
               pkgs.gnused
               pkgs.gnutar
               pkgs.gzip
-              # The Tdarr plugin test loads the classic plugin and calls it.
+              # The Tdarr classify test loads fleet_classify.js and calls it.
               pkgs.nodejs
               pkgs.openssh
               # promtool is the prometheus.cli output, not pkgs.prometheus.

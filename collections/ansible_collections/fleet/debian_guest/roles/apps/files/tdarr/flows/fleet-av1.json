@@ -1,0 +1,254 @@
+{
+  "_id": "fleet-av1",
+  "name": "Fleet AV1",
+  "description": "Movies AV1 QSV VBR with Opus pair. Classify is fleet-owned; backup, checks, review, replace, and notify use Community flow plugins.",
+  "tags": "fleet,av1,qsv",
+  "flowPlugins": [
+    {
+      "id": "fInput",
+      "name": "Input File",
+      "sourceRepo": "Community",
+      "pluginName": "inputFile",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 0 },
+      "inputsDB": {
+        "fileAccessChecks": "false",
+        "pauseNodeIfAccessChecksFail": "false"
+      }
+    },
+    {
+      "id": "fHw",
+      "name": "Check Node Hardware Encoder",
+      "sourceRepo": "Community",
+      "pluginName": "checkNodeHardwareEncoder",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 120 },
+      "inputsDB": {
+        "hardwareEncoder": "av1_qsv"
+      }
+    },
+    {
+      "id": "fBackup",
+      "name": "Copy to Directory",
+      "sourceRepo": "Community",
+      "pluginName": "copyToDirectory",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 240 },
+      "inputsDB": {
+        "outputDirectory": "/mnt/nfs/media/arr-stack/tdarr/backup",
+        "keepRelativePath": "true",
+        "makeWorkingFile": "false"
+      }
+    },
+    {
+      "id": "fClassify",
+      "name": "Custom JS Function",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 360 },
+      "inputsDB": {
+        "code": "__FLEET_CLASSIFY_CODE__"
+      }
+    },
+    {
+      "id": "fBegin",
+      "name": "Begin Command",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandStart",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 480 },
+      "inputsDB": {}
+    },
+    {
+      "id": "fApply",
+      "name": "Custom JS Function",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 600 },
+      "inputsDB": {
+        "code": "__FLEET_APPLY_CODE__"
+      }
+    },
+    {
+      "id": "fContainer",
+      "name": "Set Container",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandSetContainer",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 720 },
+      "inputsDB": {
+        "container": "mkv",
+        "forceConform": "false"
+      }
+    },
+    {
+      "id": "fExecute",
+      "name": "Execute",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandExecute",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 840 },
+      "inputsDB": {}
+    },
+    {
+      "id": "fMkv",
+      "name": "Run MKVPropEdit",
+      "sourceRepo": "Community",
+      "pluginName": "runMkvPropEdit",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 960 },
+      "inputsDB": {}
+    },
+    {
+      "id": "fDuration",
+      "name": "Compare File Duration Ratio",
+      "sourceRepo": "Community",
+      "pluginName": "compareFileDurationRatio",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1080 },
+      "inputsDB": {
+        "greaterThan": "98",
+        "lessThan": "102"
+      }
+    },
+    {
+      "id": "fHealth",
+      "name": "Run Health Check",
+      "sourceRepo": "Community",
+      "pluginName": "runHealthCheck",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1200 },
+      "inputsDB": {
+        "type": "thorough",
+        "gpuAcceleration": "qsv"
+      }
+    },
+    {
+      "id": "fSize",
+      "name": "Compare File Size Ratio",
+      "sourceRepo": "Community",
+      "pluginName": "compareFileSizeRatio",
+      "version": "2.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1320 },
+      "inputsDB": {
+        "greaterThan": "1",
+        "lessThan": "100"
+      }
+    },
+    {
+      "id": "fAudio",
+      "name": "Check Streams Count",
+      "sourceRepo": "Community",
+      "pluginName": "checkStreamsCount",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1440 },
+      "inputsDB": {
+        "streamType": "audio",
+        "streamsTarget": "1"
+      }
+    },
+    {
+      "id": "fPerms",
+      "name": "Set File Permissions",
+      "sourceRepo": "Community",
+      "pluginName": "setFilePermissions",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1560 },
+      "inputsDB": {
+        "fileToUpdate": "workingFile",
+        "permissionSource": "originalFile",
+        "customPermissions": "664",
+        "ownerGroupSource": "originalFile",
+        "customUser": "",
+        "customGroup": ""
+      }
+    },
+    {
+      "id": "fReview",
+      "name": "Require Review",
+      "sourceRepo": "Community",
+      "pluginName": "requireReview",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1680 },
+      "inputsDB": {}
+    },
+    {
+      "id": "fReplace",
+      "name": "Replace Original File",
+      "sourceRepo": "Community",
+      "pluginName": "replaceOriginalFile",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1800 },
+      "inputsDB": {}
+    },
+    {
+      "id": "fRadarr",
+      "name": "Notify Radarr or Sonarr",
+      "sourceRepo": "Community",
+      "pluginName": "notifyRadarrOrSonarr",
+      "version": "3.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 1920 },
+      "inputsDB": {
+        "arr": "radarr",
+        "arr_api_key": "__RADARR_API_KEY__",
+        "arr_host": "http://127.0.0.1:7878",
+        "unmonitor_after_refresh": "false"
+      }
+    },
+    {
+      "id": "fSonarr",
+      "name": "Notify Radarr or Sonarr",
+      "sourceRepo": "Community",
+      "pluginName": "notifyRadarrOrSonarr",
+      "version": "3.0.0",
+      "fpEnabled": true,
+      "position": { "x": 0, "y": 2040 },
+      "inputsDB": {
+        "arr": "sonarr",
+        "arr_api_key": "__SONARR_API_KEY__",
+        "arr_host": "http://127.0.0.1:8989",
+        "unmonitor_after_refresh": "false"
+      }
+    }
+  ],
+  "flowEdges": [
+    { "id": "e1", "source": "fInput", "sourceHandle": "1", "target": "fHw", "targetHandle": null },
+    { "id": "e2", "source": "fHw", "sourceHandle": "1", "target": "fBackup", "targetHandle": null },
+    { "id": "e3", "source": "fBackup", "sourceHandle": "1", "target": "fClassify", "targetHandle": null },
+    { "id": "e4", "source": "fClassify", "sourceHandle": "1", "target": "fBegin", "targetHandle": null },
+    { "id": "e5", "source": "fBegin", "sourceHandle": "1", "target": "fApply", "targetHandle": null },
+    { "id": "e6", "source": "fApply", "sourceHandle": "1", "target": "fContainer", "targetHandle": null },
+    { "id": "e7", "source": "fContainer", "sourceHandle": "1", "target": "fExecute", "targetHandle": null },
+    { "id": "e8", "source": "fExecute", "sourceHandle": "1", "target": "fMkv", "targetHandle": null },
+    { "id": "e9", "source": "fMkv", "sourceHandle": "1", "target": "fDuration", "targetHandle": null },
+    { "id": "e10", "source": "fDuration", "sourceHandle": "1", "target": "fHealth", "targetHandle": null },
+    { "id": "e11", "source": "fHealth", "sourceHandle": "1", "target": "fSize", "targetHandle": null },
+    { "id": "e12", "source": "fSize", "sourceHandle": "1", "target": "fAudio", "targetHandle": null },
+    { "id": "e13", "source": "fAudio", "sourceHandle": "2", "target": "fPerms", "targetHandle": null },
+    { "id": "e14", "source": "fAudio", "sourceHandle": "3", "target": "fPerms", "targetHandle": null },
+    { "id": "e15", "source": "fPerms", "sourceHandle": "1", "target": "fReview", "targetHandle": null },
+    { "id": "e16", "source": "fReview", "sourceHandle": "1", "target": "fReplace", "targetHandle": null },
+    { "id": "e17", "source": "fReplace", "sourceHandle": "1", "target": "fRadarr", "targetHandle": null },
+    { "id": "e18", "source": "fRadarr", "sourceHandle": "1", "target": "fSonarr", "targetHandle": null },
+    { "id": "e19", "source": "fRadarr", "sourceHandle": "2", "target": "fSonarr", "targetHandle": null }
+  ]
+}
