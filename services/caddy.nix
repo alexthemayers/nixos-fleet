@@ -428,6 +428,10 @@ in
         );
         notDetection = lib.filter (s: !(lib.hasInfix "SecRuleEngine DetectionOnly" s)) wafConfigs;
         blocking = lib.filter (s: lib.hasInfix "SecRuleEngine On" s) wafConfigs;
+        gitlabVhost =
+          config.services.caddy.virtualHosts."https://gitlab.alexmayers.co.za".extraConfig or "";
+        # The bypass handle is the first `handle` block. Coraza belongs in the next one.
+        gitlabBypass = lib.head (lib.splitString "\nhandle {" gitlabVhost);
       in
       [
         {
@@ -436,6 +440,16 @@ in
             Coraza must stay SecRuleEngine DetectionOnly
             (docs/adr/2026-08-29-waf-detection-only.md). A vhost is missing
             DetectionOnly or sets SecRuleEngine On.
+          '';
+        }
+        {
+          assertion =
+            lib.hasInfix "*/git-receive-pack */git-upload-pack */info/refs" gitlabVhost
+            && !(lib.hasInfix "coraza_waf" gitlabBypass);
+          message = ''
+            Git smart HTTP on gitlab.alexmayers.co.za must skip Coraza.
+            A pack stalls in ProcessRequestBody even in DetectionOnly
+            (docs/adr/2026-08-29-waf-detection-only.md).
           '';
         }
       ];

@@ -8,8 +8,11 @@ date: 2026-08-29
 ## Context and Problem Statement
 
 Coraza + OWASP CRS is loaded on the edge Caddy. `SecRuleEngine DetectionOnly`
-means matches are logged and never blocked. Media paths (`/api/media/*`,
-`/socket*`, WebSocket upgrades) omit the WAF snippet entirely.
+means matches are logged and never blocked. The body is still
+scanned. Media paths (`/api/media/*`, `/socket*`, WebSocket upgrades)
+and Git smart HTTP omit the WAF snippet entirely. On 2026-11-11 a 5 MB
+`git-receive-pack` sat in Coraza `ProcessRequestBody` and never reached
+GitLab.
 
 ## Decision Outcome
 
@@ -21,3 +24,8 @@ cost (Grafana, GitLab, Immich) that this fleet has not taken.
 Do not describe the edge as a blocking WAF. Rate limits and oauth2-proxy (where
 actually wired) are the enforcement that exists. See
 [caddy.md](../services/caddy.md).
+
+Git smart HTTP on `gitlab.alexmayers.co.za` skips Coraza via
+`edge.wafBypassPaths` in `fleet/apps/gitlab.nix`. A leading `*` is a
+suffix match, so the three patterns cover every project:
+`git-receive-pack`, `git-upload-pack`, and `info/refs`.

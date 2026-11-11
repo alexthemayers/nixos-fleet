@@ -95,7 +95,10 @@ let
       wafBypassPaths = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        description = "URI prefixes that skip Coraza (streaming, sockets).";
+        description = ''
+          Caddy path matchers that skip Coraza. A trailing * is a prefix.
+          A leading * is a suffix and matches across slashes.
+        '';
       };
       wafBypassWebsockets = lib.mkOption {
         type = lib.types.bool;
@@ -356,6 +359,11 @@ in
         bearerBypassWithoutHybrid = lib.filter (
           a: a.edge != null && a.edge.apiBearerBypass && a.edge.auth != "hybrid"
         ) named;
+        gitSmartHttp = [
+          "*/git-receive-pack"
+          "*/git-upload-pack"
+          "*/info/refs"
+        ];
       in
       [
         {
@@ -434,6 +442,15 @@ in
           message = ''
             fleet.apps edge.apiBearerBypass requires edge.auth = "hybrid":
             ${lib.concatMapStringsSep ", " (a: a.name) bearerBypassWithoutHybrid}
+          '';
+        }
+        {
+          assertion = lib.all (p: lib.elem p cfg.gitlab.edge.wafBypassPaths) gitSmartHttp;
+          message = ''
+            Git smart HTTP must skip Coraza. A pack stalls in ProcessRequestBody
+            even with SecRuleEngine DetectionOnly (docs/adr/2026-08-29-waf-detection-only.md).
+            fleet.apps.gitlab.edge.wafBypassPaths needs:
+            ${lib.concatStringsSep " " gitSmartHttp}
           '';
         }
       ];
