@@ -26,7 +26,7 @@ FLOW_JSON = TDARR / "flows/fleet-av1.json"
 ATTACH = TDARR / "attach_fleet_av1_flow.py"
 ENCODE = TDARR / "fleet_run_ffmpeg.js"
 REQUEUE = TDARR / "requeue_gpu_false_skips.py"
-CUSTOM_FUNCTION = TDARR / "customFunction.js"
+REQUIRE_PATCH = TDARR / "tdarr_require_patch.js"
 
 
 def _video(**extra):
@@ -337,9 +337,9 @@ class PlanTests(unittest.TestCase):
         self.assertIn('"sourceHandle": "2", "target": "fSkip"', flow)
         self.assertIn('"sourceHandle": "3", "target": "fRefuse"', flow)
         self.assertIn('"source": "fClassify", "sourceHandle": "1", "target": "fBackup"', flow)
-        plugin = CUSTOM_FUNCTION.read_text()
-        self.assertIn('require(require("path").resolve(outputFilePath))', plugin)
-        self.assertNotIn("func = require(outputFilePath);", plugin)
+        patch = REQUIRE_PATCH.read_text()
+        self.assertIn("tdarr-workDir", patch)
+        self.assertIn("path.resolve(id)", patch)
 
     def test_languages_are_written_after_metadata_strip(self) -> None:
         sub = {

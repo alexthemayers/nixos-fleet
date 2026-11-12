@@ -106,16 +106,16 @@ Community plugins for backup, checks, Require Review, replace, and
 plan. Encode does not use Begin Command / Execute. The image node run
 script is replaced: `s6-setuidgid abc` drops the host `render` group
 that `--group-add=keep-groups` put on the supervisor, and with
-`PUID=0` that setuid does not change the user. The image
-customFunction plugin is mounted over so it loads `script.js` from
-the worker directory; Node otherwise resolves that relative path
-next to the plugin. A failed `av1_qsv` check throws. An unconnected
-output is Tdarr's not-required verdict
+`PUID=0` that setuid does not change the user. `NODE_OPTIONS` loads a
+require patch so customFunction reads `script.js` from the worker
+directory. A file mounted over the plugin tree is read-only to plugin
+sync, and the flow plugins then never arrive. A failed `av1_qsv`
+check throws. An unconnected output is Tdarr's not-required verdict
 and retires the file. A deploy copies the flow artefacts, upserts the
 flow over the live API (injecting Radarr/Sonarr `ApiKey` from their
 `config.xml`), attaches it to Movies, and removes
 `Tdarr_Plugin_fleet_hevc`. It does not clear the pause. A changed node
-run script or customFunction plugin restarts the unit. Backup runs
+run script or require patch restarts the unit. Backup runs
 only on the encode path under
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Shows
 is not attached. A restart with the worker env unset zeroes the worker

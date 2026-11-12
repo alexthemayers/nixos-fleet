@@ -50,10 +50,12 @@ for the encode line: its QSV path is not the fleet VAAPI→QSV VBR
 command. Begin Command / Execute are also unused: Execute 1.0.0 throws
 when every stream is marked removed before it reads
 `overallOuputArguments`. A Custom JS step runs `args.ffmpegPath` with
-the classify argv instead. The image customFunction 1.0.0 is mounted
-over so `require` loads `script.js` from the worker directory. Node
-resolves a relative require next to the plugin, and the work dir is
-`./tdarr-workDir2-<job>`. Classify runs before backup so skip and
+the classify argv instead. `NODE_OPTIONS=--require` loads a patch that
+resolves `./tdarr-workDir2-<job>/.../script.js` against the worker
+cwd. Node otherwise loads that relative path from beside the plugin.
+The patch stays outside the plugin tree: a read-only mount there makes
+plugin sync fail and the community plugins never arrive. Classify runs
+before backup so skip and
 refuse paths do not copy into `tdarr/backup/`. Output 1 encodes, 2
 skips (already fleet), 3 refuses. Output 2 of the `av1_qsv` check
 throws. An unconnected output is Tdarr's not-required verdict and
