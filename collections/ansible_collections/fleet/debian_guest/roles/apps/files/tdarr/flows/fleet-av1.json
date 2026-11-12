@@ -30,6 +30,18 @@
       }
     },
     {
+      "id": "fNoGpu",
+      "name": "Error: av1_qsv is not usable on this node",
+      "sourceRepo": "Community",
+      "pluginName": "customFunction",
+      "version": "1.0.0",
+      "fpEnabled": true,
+      "position": { "x": 280, "y": 120 },
+      "inputsDB": {
+        "code": "module.exports = async (args) => {\n  args.jobLog('av1_qsv is not usable on this node');\n  throw new Error('av1_qsv is not usable on this node');\n};\n"
+      }
+    },
+    {
       "id": "fClassify",
       "name": "Custom JS Function",
       "sourceRepo": "Community",
@@ -220,6 +232,7 @@
   "flowEdges": [
     { "id": "e1", "source": "fInput", "sourceHandle": "1", "target": "fHw", "targetHandle": null },
     { "id": "e2", "source": "fHw", "sourceHandle": "1", "target": "fClassify", "targetHandle": null },
+    { "id": "e2b", "source": "fHw", "sourceHandle": "2", "target": "fNoGpu", "targetHandle": null },
     { "id": "e3", "source": "fClassify", "sourceHandle": "1", "target": "fBackup", "targetHandle": null },
     { "id": "e4", "source": "fClassify", "sourceHandle": "2", "target": "fSkip", "targetHandle": null },
     { "id": "e5", "source": "fClassify", "sourceHandle": "3", "target": "fRefuse", "targetHandle": null },

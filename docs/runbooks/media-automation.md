@@ -93,12 +93,26 @@ the UI.
    `fleet-av1`, attaches it to Movies, and removes the classic local
    plugin. It does not clear the pause.
 3. Confirm Movies `flowId` is `fleet-av1`, `pluginIDs` is empty, and
-   `/mnt/nfs/media/arr-stack/tdarr/backup/` exists.
-4. Pilot outside the library (temp or backup only): 8-bit SDR, HDR10,
+   `/mnt/nfs/media/arr-stack/tdarr/backup/` exists. A changed node run
+   script or require patch restarts Tdarr and zeroes the worker
+   counts; set them again in the UI. Confirm `Tdarr_Node` still has the
+   host `render` group
+   (`grep Groups /proc/$(pidof Tdarr_Node)/status` includes `991`).
+4. Files already marked Not required by the old dead-end encoder
+   check stay that way. On the guest, dry-run then apply once:
+
+   ```bash
+   python3 /mnt/nfs/media/arr-stack/tdarr/flow/requeue_gpu_false_skips.py
+   python3 /mnt/nfs/media/arr-stack/tdarr/flow/requeue_gpu_false_skips.py --apply
+   ```
+
+   That queues only a file whose newest transcode report died on
+   `Encoder av1_qsv is disabled` and `No next plugin`.
+5. Pilot outside the library (temp or backup only): 8-bit SDR, HDR10,
    10-bit SDR, DV profile 5 (must refuse), DV 8.1, stereo-only,
    non-English. Probe AV1, transfer, Opus pair or stereo, language
    tags. `ffmpeg -encoders` listing `av1_qsv` is not that check.
-5. Run one Movies title under Require Review; accept it in the UI and
+6. Run one Movies title under Require Review; accept it in the UI and
    confirm Radarr refreshes. Then turn auto-accept on and unpause when
    ready. Close #19 only when a deliberate failed check has left the
    original and its backup.

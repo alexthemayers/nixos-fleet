@@ -162,7 +162,14 @@ running digest. The pull has to happen outside the unit because the unit's
 `TMPDIR` is a tmpfs that counts against `MemoryHigh`: Vaultwarden's 128M cap
 throttled an in-unit pull to a standstill for 7 minutes on 2026-11-08 (41k
 `memory.high` events in `memory.events`; the same pull took 7 s outside).
-`scripts/test_apps_image_pull.py` guards it. If a unit had to be killed and
+`scripts/test_apps_image_pull.py` guards it. Tdarr's node run script
+and `tdarr_require_patch.js` track the pinned image. On a Tdarr digest
+bump, diff the image's `/etc/services.d/tdarr_node/run` against
+`tdarr_node_run` (the fleet copy omits `s6-setuidgid`), and confirm a
+custom-function job still loads `./tdarr-workDir2-<job>/.../script.js`.
+`NODE_OPTIONS` applies to every Node process in that container. The
+hook only rewrites a require id that contains `tdarr-workDir` and ends
+in `/script.js`. If a unit had to be killed and
 `podman` then fails with `cannot re-exec process to join the existing user
 namespace`, `/run/user/<uid>/libpod/tmp/pause.pid` names a dead PID: remove it,
 and only when `pgrep -u <user>` finds nothing. Each app user keeps
