@@ -66,15 +66,20 @@ registry attr (`budget`, `identity`, `tasks`, `auth`, `registry`).
 oauth2-proxy is **not** fleet-wide
 ([adr/2026-08-29-oauth2-proxy-coverage.md](adr/2026-08-29-oauth2-proxy-coverage.md)).
 Set `edge.auth = "forward"` or `"hybrid"` only on the vhosts that need it
-(Grafana hybrid; budget, paperless, proxmox, truenas). Keycloak has none;
-it is the IdP. `edge.adminCidrPath = "/admin*"` aborts unless the client
-is in `100.64.0.0/10`.
+(Grafana hybrid; Prometheus, budget, paperless, proxmox, truenas).
+Keycloak has none; it is the IdP. `edge.adminCidrPath = "/admin*"` aborts
+unless the client is in `100.64.0.0/10`.
 
 Grafana uses hybrid auth with `edge.apiBearerBypass`:
 `Authorization: Bearer` on `/api/*` skips oauth2-proxy so Grafana can
 authenticate a service-account token; other `/api/*` calls still hit
 oauth2-proxy without a redirect; the browser UI still goes to Keycloak
 ([adr/2026-11-05-grafana-api-bearer-bypass.md](adr/2026-11-05-grafana-api-bearer-bypass.md)).
+
+Prometheus uses forward auth with `edge.allowedGroups = [ "grafana admin" ]`.
+Caddy puts that name on `/oauth2/auth` as `allowed_groups`. Eval fails if
+the Prometheus vhost drops the list. Other forward-auth vhosts leave it
+empty.
 
 ## 5. Keycloak `/admin` (Tailscale source IP)
 

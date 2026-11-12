@@ -5,10 +5,11 @@ infrastructure.
 
 ## Overview
 
-OAuth2 Proxy secures selected public vhosts (Grafana hybrid; budget,
-paperless, Proxmox, TrueNAS) by integrating them with Keycloak OIDC.
-Prometheus and Alertmanager have no public vhost and are not in this
-path ([oauth2-proxy coverage](../adr/2026-08-29-oauth2-proxy-coverage.md)).
+OAuth2 Proxy secures selected public vhosts (Grafana hybrid; Prometheus,
+budget, paperless, Proxmox, TrueNAS) by integrating them with Keycloak
+OIDC. Alertmanager has no public vhost
+([prometheus public UI](../adr/2026-11-12-prometheus-public-ui.md),
+[oauth2-proxy coverage](../adr/2026-08-29-oauth2-proxy-coverage.md)).
 It is deployed on the cloud gateway node, **`xcloud-caddy`**.
 
 ## Networking and Ports
@@ -48,6 +49,9 @@ Secrets are decrypted using SOPS and mapped to owner `oauth2-proxy:oauth2-proxy`
     - **Issuer URL**: `https://identity.alexmayers.co.za/realms/master`
     - **Challenge**: S256 PKCE enabled.
     - **Domains**: Allowed email domain set to `*` (filtered at the application level like Grafana).
+      `oidc-groups-claim` is `groups`. Prometheus is the vhost that sends
+      `allowed_groups=grafana admin`; other forward-auth vhosts leave the
+      list empty and keep their own login behind the cookie.
 - **Log Formatting**: Overrides request, authorization, and standard logs to write structured JSON:
   ```nix
   standard-logging-format = ''{"timestamp":"{{.Timestamp}}","file":"{{.File}}","msg":"{{.Message}}"}'';

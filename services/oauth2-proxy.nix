@@ -73,6 +73,9 @@ in
         pass-access-token = true;
         set-authorization-header = "true";
         email-domain = "*";
+        # Keycloak group-membership mapper on client oauth2-proxy. Claim
+        # values are group names (full path off), not grafana client roles.
+        oidc-groups-claim = "groups";
 
         skip-jwt-bearer-tokens = true;
         extra-jwt-issuers = "https://identity.alexmayers.co.za/realms/master=grafana";

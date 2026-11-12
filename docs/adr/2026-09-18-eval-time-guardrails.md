@@ -35,6 +35,8 @@ Assertions cover:
 
 * `fleet.apps` docs, module, and dashboard paths exist
 * Edge `listenerHost` is `xcloud-caddy`; Keycloak `edge.auth` is null
+* Prometheus `edge.auth` is `forward` and `edge.allowedGroups` is set
+  ([2026-11-12-prometheus-public-ui.md](2026-11-12-prometheus-public-ui.md))
 * `hosts/**/*.nix` do not mention `fleet.apps`, `fleet.services`, or
   `virtualHosts`
 * Deployed `nix.settings` substituters do not name Attic

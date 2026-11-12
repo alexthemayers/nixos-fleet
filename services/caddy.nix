@@ -49,30 +49,38 @@ let
       }
     }
   '';
-  forwardAuth = ''
-    # 1. Match everything EXCEPT the OAuth2 endpoints and the Blackbox bypass header
-    @requireAuth {
-      not path /oauth2/*
-      not header X-Blackbox-Token "{$BLACKBOX_TOKEN}"
-    }
-
-    # 2. Apply forward_auth ONLY to those matched routes
-    forward_auth @requireAuth 127.0.0.1:4180 {
-      uri /oauth2/auth
-      
-      # Extract headers provided by oauth2-proxy and pass them to the backend
-      copy_headers X-Auth-Request-User X-Auth-Request-Email X-Auth-Request-Preferred-Username
-      
-      # Catch the headless 401 from OAuth2-Proxy and trigger the Keycloak redirect
-      @error status 401
-      handle_response @error {
-        redir * https://auth.alexmayers.co.za/oauth2/start?rd=https://{host}{uri}
+  forwardAuth =
+    groups:
+    let
+      # Encode each name, then join with a raw comma. oauth2-proxy splits
+      # allowed_groups on comma after decoding the query.
+      allowed =
+        if groups == [ ] then "" else "?allowed_groups=${lib.concatMapStringsSep "," lib.escapeURL groups}";
+    in
+    ''
+      # 1. Match everything EXCEPT the OAuth2 endpoints and the Blackbox bypass header
+      @requireAuth {
+        not path /oauth2/*
+        not header X-Blackbox-Token "{$BLACKBOX_TOKEN}"
       }
-    }
 
-    # 3. Route the callback and auth endpoints directly to oauth2-proxy
-    reverse_proxy /oauth2/* 127.0.0.1:4180
-  '';
+      # 2. Apply forward_auth ONLY to those matched routes
+      forward_auth @requireAuth 127.0.0.1:4180 {
+        uri /oauth2/auth${allowed}
+        
+        # Extract headers provided by oauth2-proxy and pass them to the backend
+        copy_headers X-Auth-Request-User X-Auth-Request-Email X-Auth-Request-Preferred-Username
+        
+        # Catch the headless 401 from OAuth2-Proxy and trigger the Keycloak redirect
+        @error status 401
+        handle_response @error {
+          redir * https://auth.alexmayers.co.za/oauth2/start?rd=https://{host}{uri}
+        }
+      }
+
+      # 3. Route the callback and auth endpoints directly to oauth2-proxy
+      reverse_proxy /oauth2/* 127.0.0.1:4180
+    '';
   hybridForwardAuth = ''
     # 1. Handle API Traffic (Headless -> No Redirect)
     @apiAuth {
@@ -269,7 +277,7 @@ let
       wafBlock = lib.optionalString e.waf (wafDetectionModeWith e.wafExtraDirectives);
       authBlock =
         if e.auth == "forward" then
-          forwardAuth
+          forwardAuth e.allowedGroups
         else if e.auth == "hybrid" && e.apiBearerBypass then
           hybridForwardAuthApiBearerBypass
         else if e.auth == "hybrid" then

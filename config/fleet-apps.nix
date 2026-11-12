@@ -74,6 +74,15 @@ let
         default = null;
         description = "oauth2-proxy on this vhost, or null for none.";
       };
+      allowedGroups = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = ''
+          Keycloak group names sent as allowed_groups on this vhost's
+          /oauth2/auth request. Empty means any session oauth2-proxy
+          accepts. Applied only when auth is forward.
+        '';
+      };
       apiBearerBypass = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -359,6 +368,21 @@ in
         bearerBypassWithoutHybrid = lib.filter (
           a: a.edge != null && a.edge.apiBearerBypass && a.edge.auth != "hybrid"
         ) named;
+        groupsNotOnForward = lib.filter (
+          a: a.edge != null && a.edge.allowedGroups != [ ] && a.edge.auth != "forward"
+        ) named;
+        badGroupNames = lib.concatMap (
+          a:
+          if a.edge == null then
+            [ ]
+          else
+            map (g: "${a.name}:${g}") (
+              lib.filter (g: builtins.match "[A-Za-z0-9][A-Za-z0-9 ._-]*" g == null) a.edge.allowedGroups
+            )
+        ) named;
+        prometheusEdge = cfg.prometheus.edge;
+        prometheusUngated =
+          prometheusEdge != null && (prometheusEdge.auth != "forward" || prometheusEdge.allowedGroups == [ ]);
         gitSmartHttp = [
           "*/git-receive-pack"
           "*/git-upload-pack"
@@ -442,6 +466,29 @@ in
           message = ''
             fleet.apps edge.apiBearerBypass requires edge.auth = "hybrid":
             ${lib.concatMapStringsSep ", " (a: a.name) bearerBypassWithoutHybrid}
+          '';
+        }
+        {
+          assertion = groupsNotOnForward == [ ];
+          message = ''
+            fleet.apps edge.allowedGroups is applied only when edge.auth is forward:
+            ${lib.concatMapStringsSep ", " (a: a.name) groupsNotOnForward}
+          '';
+        }
+        {
+          assertion = badGroupNames == [ ];
+          message = ''
+            fleet.apps edge.allowedGroups entries must be one Keycloak group name
+            (letters, digits, space, dot, underscore, hyphen):
+            ${lib.concatStringsSep ", " badGroupNames}
+          '';
+        }
+        {
+          assertion = !prometheusUngated;
+          message = ''
+            Prometheus has no login of its own. fleet.apps.prometheus.edge.auth
+            must be "forward" and edge.allowedGroups must name a Keycloak group
+            (docs/adr/2026-11-12-prometheus-public-ui.md).
           '';
         }
         {
