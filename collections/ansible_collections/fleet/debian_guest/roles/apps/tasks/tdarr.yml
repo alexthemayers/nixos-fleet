@@ -84,6 +84,15 @@
     mode: "0755"
   register: debian_guest_tdarr_node_run
 
+- name: Install the Tdarr customFunction plugin
+  ansible.builtin.copy:
+    src: tdarr/customFunction.js
+    dest: /mnt/nfs/media/arr-stack/tdarr/flow/customFunction.js
+    owner: tdarr
+    group: media
+    mode: "0644"
+  register: debian_guest_tdarr_custom_function
+
 - name: Remove the classic Fleet HEVC/AV1 local plugin
   ansible.builtin.file:
     path: /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/Plugins/Local/Tdarr_Plugin_fleet_hevc.js
@@ -99,7 +108,9 @@
     name: tdarr
     state: restarted
     daemon_reload: true
-  when: debian_guest_tdarr_node_run is changed
+  when: >-
+    debian_guest_tdarr_node_run is changed
+    or debian_guest_tdarr_custom_function is changed
 
 - name: Attach the Fleet AV1 flow to Movies
   ansible.builtin.command:

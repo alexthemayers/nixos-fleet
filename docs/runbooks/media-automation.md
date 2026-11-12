@@ -94,8 +94,9 @@ the UI.
    plugin. It does not clear the pause.
 3. Confirm Movies `flowId` is `fleet-av1`, `pluginIDs` is empty, and
    `/mnt/nfs/media/arr-stack/tdarr/backup/` exists. A changed node run
-   script restarts Tdarr and zeroes the worker counts; set them again
-   in the UI. Confirm `Tdarr_Node` still has the host `render` group
+   script or customFunction plugin restarts Tdarr and zeroes the worker
+   counts; set them again in the UI. Confirm `Tdarr_Node` still has the
+   host `render` group
    (`grep Groups /proc/$(pidof Tdarr_Node)/status` includes `991`).
 4. Files already marked Not required by the old dead-end encoder
    check stay that way. On the guest, dry-run then apply once:
