@@ -52,6 +52,14 @@
                 <guid>056195ad-ba53-4af5-a5e7-49da4cf500f4</guid>
               </value>
             </item>
+            <item>
+              <key>
+                <string>nica</string>
+              </key>
+              <value>
+                <guid>b9fee142-b675-462d-b676-e962a69eaf4d</guid>
+              </value>
+            </item>
           </CanonicalLinks>
           <DisableHttps>false</DisableHttps>
           <DisablePushedAuthorization>false</DisablePushedAuthorization>

@@ -35,6 +35,40 @@
     own_group: jellyfin
     own_mode: "0750"
 
+- name: Stat the live Jellyfin SSO config
+  ansible.builtin.stat:
+    path: /run/jellyfin/live/config/plugins/configurations/SSO-Auth.xml
+  register: debian_guest_jellyfin_sso_live
+
+- name: Read the live Jellyfin SSO config
+  ansible.builtin.slurp:
+    src: /run/jellyfin/live/config/plugins/configurations/SSO-Auth.xml
+  register: debian_guest_jellyfin_sso_xml
+  no_log: true
+  when: debian_guest_jellyfin_sso_live.stat.exists | default(false)
+
+# role_path is roles/apps. Six parents up is the repo root. The script
+# unions new CanonicalLinks into the checkout, then the copy below
+# pushes that file. stdin is the live XML and contains the client secret.
+- name: Merge new Jellyfin SSO users into the checkout
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ role_path }}/../../../../../../scripts/merge_jellyfin_sso_links.py"
+      - "{{ role_path }}/files/jellyfin/plugins/SSO-Auth.xml"
+      - "-"
+    stdin: "{{ debian_guest_jellyfin_sso_xml.content | b64decode }}"
+    stdin_add_newline: false
+  delegate_to: localhost
+  become: false
+  no_log: true
+  when:
+    - debian_guest_jellyfin_sso_live.stat.exists | default(false)
+    - not ansible_check_mode
+  register: debian_guest_jellyfin_sso_merge
+  changed_when: debian_guest_jellyfin_sso_merge.rc | default(0) == 10
+  failed_when: debian_guest_jellyfin_sso_merge.rc | default(0) not in [0, 10]
+
 - name: Install the managed Jellyfin config
   ansible.builtin.copy:
     src: jellyfin/

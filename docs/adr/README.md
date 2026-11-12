@@ -113,6 +113,7 @@ on 2026-11-06.
 | Movies encode runs as a Tdarr Flow plus fleet classify | [2026-11-10-tdarr-av1-flow](2026-11-10-tdarr-av1-flow.md) | [media-automation.md](../services/media-automation.md) |
 | Tdarr's pause and workers stay where the UI put them | [2026-11-10-tdarr-follows-the-ui](2026-11-10-tdarr-follows-the-ui.md) | [media-automation.md](../services/media-automation.md) |
 | Jellyfin XML config is declarative (now Ansible files) | [2026-09-04-jellyfin-declarative-config](2026-09-04-jellyfin-declarative-config.md) | [jellyfin.md](../services/jellyfin.md) |
+| Jellyfin SSO canonical links are pulled on deploy | [2026-11-12-jellyfin-sso-canonical-links](2026-11-12-jellyfin-sso-canonical-links.md) | [jellyfin.md](../services/jellyfin.md) |
 | Jellyfin transcode throttling stays on | [2026-08-31-jellyfin-transcode-throttle](2026-08-31-jellyfin-transcode-throttle.md) | [jellyfin.md](../services/jellyfin.md) |
 
 Anime and Documentaries still use sidecar NFO as the durable ID; that

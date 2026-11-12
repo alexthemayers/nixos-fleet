@@ -503,7 +503,7 @@ debian_guest_podman_apps:
       - /run/jellyfin/live/config/config/xbmcmetadata.xml:/config/config/xbmcmetadata.xml:rw
       - /run/jellyfin/live/config/config/logging.json:/config/config/logging.json:rw
       - /run/jellyfin/live/config/config/network.xml:/config/config/network.xml:rw
-      - /run/jellyfin/live/config/plugins/configurations/SSO-Auth.xml:/config/plugins/configurations/SSO-Auth.xml:ro
+      - /run/jellyfin/live/config/plugins/configurations/SSO-Auth.xml:/config/plugins/configurations/SSO-Auth.xml:rw
       - /run/jellyfin/live/config/plugins/configurations/Jellyfin.Plugin.AniDB.xml:/config/plugins/configurations/Jellyfin.Plugin.AniDB.xml:rw
       - /run/jellyfin/live/config/plugins/configurations/Jellyfin.Plugin.MusicBrainz.xml:/config/plugins/configurations/Jellyfin.Plugin.MusicBrainz.xml:rw
       - /run/jellyfin/live/config/plugins/configurations/Jellyfin.Plugin.Omdb.xml:/config/plugins/configurations/Jellyfin.Plugin.Omdb.xml:rw
