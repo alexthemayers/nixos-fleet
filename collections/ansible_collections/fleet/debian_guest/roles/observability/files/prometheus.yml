@@ -48,6 +48,7 @@ scrape_configs:
           - "https://ntfy.alexmayers.co.za"
           - "https://auth.alexmayers.co.za/ping"
           - "https://paperless.alexmayers.co.za/accounts/login/"
+          - "https://prometheus.alexmayers.co.za/-/healthy"
           - "https://proxmox.alexmayers.co.za"
           - "https://truenas.alexmayers.co.za/ui/"
           - "https://vaultwarden.alexmayers.co.za"

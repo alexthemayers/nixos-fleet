@@ -5,10 +5,11 @@ infrastructure.
 
 ## Overview
 
-OAuth2 Proxy secures selected public vhosts (Grafana hybrid; budget,
-paperless, Proxmox, TrueNAS) by integrating them with Keycloak OIDC.
-Prometheus and Alertmanager have no public vhost and are not in this
-path ([oauth2-proxy coverage](../adr/2026-08-29-oauth2-proxy-coverage.md)).
+OAuth2 Proxy secures selected public vhosts (Grafana hybrid; Prometheus,
+budget, paperless, Proxmox, TrueNAS) by integrating them with Keycloak
+OIDC. Alertmanager has no public vhost
+([prometheus public UI](../adr/2026-11-12-prometheus-public-ui.md),
+[oauth2-proxy coverage](../adr/2026-08-29-oauth2-proxy-coverage.md)).
 It is deployed on the cloud gateway node, **`xcloud-caddy`**.
 
 ## Networking and Ports

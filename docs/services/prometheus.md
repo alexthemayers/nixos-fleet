@@ -13,8 +13,10 @@ Prometheus is a local server with 62 days of TSDB. It runs on
 ## Networking and Ports
 
 - **Internal Port**: `9090` (TCP, HTTP)
-- **Reachability**: tailnet only (`proxmox-observability-debian:9090`). There
-  is no `prometheus.alexmayers.co.za` vhost ([caddy.md](caddy.md)).
+- **Reachability**: the process stays on tailnet port `9090`. The UI is
+  `https://prometheus.alexmayers.co.za` with per-vhost forward-auth
+  ([2026-11-12-prometheus-public-ui](../adr/2026-11-12-prometheus-public-ui.md)).
+  Alertmanager has no public vhost. Lifecycle and admin APIs stay off.
 - **Firewall**: Exposes port `9090` to the Tailscale interface only.
 
 ## Config source

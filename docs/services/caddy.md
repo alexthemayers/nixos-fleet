@@ -52,13 +52,14 @@ Edge vhosts (facts in the registry files, not here):
   The registry vhost sets `edge.waf = false`: a layer body stalls in the
   DetectionOnly scan before the registry sees the blob. Shared `:443`
   `read_body` is `1h` so a layer upload is not closed mid-send.
-- `grafana`, `ntfy` &rarr; `proxmox-observability-debian`
+- `grafana`, `ntfy`, `prometheus` &rarr; `proxmox-observability-debian`
+  (`:3000`, `:2586`, `:9090`). Prometheus is per-vhost forward-auth
+  ([2026-11-12-prometheus-public-ui](../adr/2026-11-12-prometheus-public-ui.md)).
+  Alertmanager stays on the tailnet.
 
-There are **no** `prometheus.alexmayers.co.za` or
-`alertmanager.alexmayers.co.za` vhosts. The other unlisted
-services are reachable only over the tailnet on the serving host
-(`proxmox-observability-debian:9090` Prometheus, `:9093` Alertmanager,
-`:3100` Loki).
+There is no `alertmanager.alexmayers.co.za` vhost. Loki stays on the
+tailnet (`proxmox-observability-debian:3100`). Prometheus's process port
+`9090` stays tailnet-only; the public UI is the vhost above.
 
 ## Key Configurations
 
@@ -71,11 +72,13 @@ services are reachable only over the tailnet on the serving host
     Referrer-Policy "strict-origin-when-cross-origin"
   }
   ```
-- **Forward Authentication Integration**: Per-vhost only (Grafana hybrid; budget,
-  paperless, proxmox, truenas). Grafana sets `edge.apiBearerBypass` so
-  `Authorization: Bearer` on `/api/*` skips oauth2-proxy
+- **Forward Authentication Integration**: Per-vhost only (Grafana hybrid;
+  Prometheus, budget, paperless, proxmox, truenas). Grafana sets
+  `edge.apiBearerBypass` so `Authorization: Bearer` on `/api/*` skips
+  oauth2-proxy
   ([adr/2026-11-05-grafana-api-bearer-bypass.md](../adr/2026-11-05-grafana-api-bearer-bypass.md)).
-  There is no public Prometheus vhost. Keycloak has no forward-auth. See
+  Prometheus uses `forward`, so the query API needs the same session.
+  Alertmanager has no public vhost. Keycloak has no forward-auth. See
   [adr/2026-08-29-oauth2-proxy-coverage.md](../adr/2026-08-29-oauth2-proxy-coverage.md).
   Eval fails if `fleet.apps.keycloak.edge.auth` is set, or if
   `apiBearerBypass` is set without `auth = "hybrid"`.
