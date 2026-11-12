@@ -50,13 +50,18 @@ for the encode line: its QSV path is not the fleet VAAPI→QSV VBR
 command. Begin Command / Execute are also unused: Execute 1.0.0 throws
 when every stream is marked removed before it reads
 `overallOuputArguments`. A Custom JS step runs `args.ffmpegPath` with
-the classify argv instead. `NODE_OPTIONS=--require` loads a patch that
-resolves `./tdarr-workDir2-<job>/.../script.js` against the worker
-cwd. Node otherwise loads that relative path from beside the plugin.
-The patch stays outside the plugin tree: a read-only mount there makes
-plugin sync fail and the community plugins never arrive. Classify runs
-before backup so skip and
-refuse paths do not copy into `tdarr/backup/`. Output 1 encodes, 2
+the classify argv instead. The node creates each job directory as
+`./tdarr-workDir2-<job>` under its own cwd (`/app/Tdarr_Node`). The
+Movies library cache is `.`, which is the server process directory,
+not that job directory, so pointing the library cache at `/temp` does
+not make the job directory absolute. `NODE_OPTIONS=--require` loads a
+patch into every Node process in the container. It resolves a require
+id that contains `tdarr-workDir` and ends in `/script.js` against the
+worker cwd, and leaves every other require alone. A Tdarr release that
+renames that directory turns the hook off. The patch stays outside the
+plugin tree: a read-only mount there makes plugin sync fail and the
+community plugins never arrive. Classify runs before backup so skip
+and refuse paths do not copy into `tdarr/backup/`. Output 1 encodes, 2
 skips (already fleet), 3 refuses. Output 2 of the `av1_qsv` check
 throws. An unconnected output is Tdarr's not-required verdict and
 retires the file. Backup is

@@ -98,6 +98,11 @@
     path: /mnt/nfs/media/arr-stack/tdarr/server/Tdarr/Plugins/Local/Tdarr_Plugin_fleet_hevc.js
     state: absent
 
+- name: Remove the unused customFunction overlay
+  ansible.builtin.file:
+    path: /mnt/nfs/media/arr-stack/tdarr/flow/customFunction.js
+    state: absent
+
 - name: Cut Tdarr over to rootless Podman
   ansible.builtin.include_tasks: container.yml
   vars:

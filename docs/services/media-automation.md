@@ -108,9 +108,13 @@ script is replaced: `s6-setuidgid abc` drops the host `render` group
 that `--group-add=keep-groups` put on the supervisor, and with
 `PUID=0` that setuid does not change the user. `NODE_OPTIONS` loads a
 require patch so customFunction reads `script.js` from the worker
-directory. A file mounted over the plugin tree is read-only to plugin
-sync, and the flow plugins then never arrive. A failed `av1_qsv`
-check throws. An unconnected output is Tdarr's not-required verdict
+directory. The hook loads in every Node process in the container and
+only rewrites that one require id. The run script and the patch are
+`tdarr:media` (uid 3007, gid 3000) on the flow directory, the same
+place as the other files this unit bind-mounts. A file mounted over
+the plugin tree is read-only to plugin sync, and the flow plugins
+then never arrive. A failed `av1_qsv` check throws. An unconnected
+output is Tdarr's not-required verdict
 and retires the file. A deploy copies the flow artefacts, upserts the
 flow over the live API (injecting Radarr/Sonarr `ApiKey` from their
 `config.xml`), attaches it to Movies, and removes
