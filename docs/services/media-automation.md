@@ -103,11 +103,17 @@ Movies uses the `fleet-av1` Flow
 ([2026-11-10-tdarr-av1-flow](../adr/2026-11-10-tdarr-av1-flow.md)):
 Community plugins for backup, checks, Require Review, replace, and
 *arr notify, plus fleet classify and encode Custom JS for the AV1
-plan. Encode does not use Begin Command / Execute. A deploy copies the
-flow artefacts, upserts the flow over the live API (injecting
-Radarr/Sonarr `ApiKey` from their `config.xml`), attaches it to
-Movies, and removes `Tdarr_Plugin_fleet_hevc`. It does not clear the
-pause. Backup runs only on the encode path under
+plan. Encode does not use Begin Command / Execute. The image node run
+script is replaced: `s6-setuidgid abc` drops the host `render` group
+that `--group-add=keep-groups` put on the supervisor, and with
+`PUID=0` that setuid does not change the user. A failed `av1_qsv`
+check throws. An unconnected output is Tdarr's not-required verdict
+and retires the file. A deploy copies the flow artefacts, upserts the
+flow over the live API (injecting Radarr/Sonarr `ApiKey` from their
+`config.xml`), attaches it to Movies, and removes
+`Tdarr_Plugin_fleet_hevc`. It does not clear the pause. A changed node
+run script restarts the unit. Backup runs
+only on the encode path under
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Shows
 is not attached. A restart with the worker env unset zeroes the worker
 counts; set them again in the UI afterwards. Do not run that job while

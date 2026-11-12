@@ -643,6 +643,8 @@ debian_guest_podman_apps:
       - /mnt/nfs/media:/mnt/nfs/media:rw
       - /mnt/nfs/jellyfin/cache/tdarr-temp:/temp:rw
       - /dev/dri/renderD128:/dev/dri/renderD128:rw
+      # Replaces the image run script so s6-setuidgid does not drop render.
+      - /mnt/nfs/media/arr-stack/tdarr/flow/tdarr_node_run:/etc/services.d/tdarr_node/run:ro
     env:
       TZ: Africa/Johannesburg
       # LinuxServer s6 must start as container root. Rootless Podman maps
@@ -657,8 +659,9 @@ debian_guest_podman_apps:
       inContainer: "true"
     podman_args:
       - --device=/dev/dri/renderD128
-      # s6 refuses --userns=keep-id. keep-groups is separate: without the
-      # host render group, root inside the container cannot open renderD128.
+      # s6 refuses --userns=keep-id. keep-groups puts the host render
+      # group on the supervisor. The mounted node run script must not
+      # s6-setuidgid, or that group is gone before ffmpeg starts.
       - --group-add=keep-groups
     device_allow:
       - /dev/dri/renderD128 rw

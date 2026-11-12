@@ -52,7 +52,9 @@ when every stream is marked removed before it reads
 `overallOuputArguments`. A Custom JS step runs `args.ffmpegPath` with
 the classify argv instead. Classify runs before backup so skip and
 refuse paths do not copy into `tdarr/backup/`. Output 1 encodes, 2
-skips (already fleet), 3 refuses. Backup is
+skips (already fleet), 3 refuses. Output 2 of the `av1_qsv` check
+throws. An unconnected output is Tdarr's not-required verdict and
+retires the file. Backup is
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Failed
 duration (~2%), thorough QSV health, size (output ≤ source; size gate
 `lessThan` is 100.5 so equality passes), or audio count checks leave

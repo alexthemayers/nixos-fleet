@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -23,6 +25,7 @@ CLASSIFY = TDARR / "fleet_classify.js"
 FLOW_JSON = TDARR / "flows/fleet-av1.json"
 ATTACH = TDARR / "attach_fleet_av1_flow.py"
 ENCODE = TDARR / "fleet_run_ffmpeg.js"
+REQUEUE = TDARR / "requeue_gpu_false_skips.py"
 
 
 def _video(**extra):
@@ -329,6 +332,7 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("Tdarr_Plugin_fleet_hevc", flow)
         self.assertNotIn("ffmpegCommandExecute", flow)
         self.assertNotIn("ffmpegCommandStart", flow)
+        self.assertIn('"sourceHandle": "2", "target": "fNoGpu"', flow)
         self.assertIn('"sourceHandle": "2", "target": "fSkip"', flow)
         self.assertIn('"sourceHandle": "3", "target": "fRefuse"', flow)
         self.assertIn('"source": "fClassify", "sourceHandle": "1", "target": "fBackup"', flow)
@@ -557,8 +561,6 @@ if (String(enc).includes('removed = true') || /removed\s*=\s*true/.test(
         subprocess.run([node, "-e", script, str(ENCODE)], check=True, text=True)
 
     def test_attach_script_dry_run_builds_flow(self) -> None:
-        import tempfile
-
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             radarr = root / "radarr.xml"
@@ -589,6 +591,39 @@ if (String(enc).includes('removed = true') || /removed\s*=\s*true/.test(
         self.assertIn("Require Review", proc.stdout)
         self.assertIn("Skip: already a fleet encode", proc.stdout)
         self.assertIn("Refuse:", proc.stdout)
+        self.assertIn("av1_qsv is not usable", proc.stdout)
+
+    def test_requeue_keeps_the_newest_report(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            older = root / "old()transcode()a.txt"
+            newer = root / "new()transcode()b.txt"
+            other = root / "other()transcode()c.txt"
+            older.write_text(
+                'Received file, original: "/movies/A.mkv"\n'
+                "Encoder av1_qsv is disabled\n"
+                "No next plugin\n"
+            )
+            newer.write_text(
+                'Received file, original: "/movies/A.mkv"\n'
+                "fleet ffmpeg -c:v av1_qsv\n"
+            )
+            other.write_text(
+                'Received file, original: "/movies/B.mkv"\n'
+                "Encoder av1_qsv is disabled\n"
+                "No next plugin\n"
+            )
+            os.utime(older, (1_700_000_000, 1_700_000_000))
+            os.utime(newer, (1_700_000_100, 1_700_000_100))
+            proc = subprocess.run(
+                [sys.executable, str(REQUEUE), "--reports", str(root)],
+                check=True,
+                text=True,
+                capture_output=True,
+            )
+        self.assertIn("false skips=1", proc.stdout)
+        self.assertIn("/movies/B.mkv", proc.stdout)
+        self.assertNotIn("/movies/A.mkv", proc.stdout)
 
 
 if __name__ == "__main__":

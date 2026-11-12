@@ -117,6 +117,7 @@ def _assert_flow_contract(flow: dict) -> None:
     required = {
         "fInput",
         "fHw",
+        "fNoGpu",
         "fClassify",
         "fBackup",
         "fEncode",
@@ -143,6 +144,7 @@ def _assert_flow_contract(flow: dict) -> None:
     edges = {(e["source"], e["sourceHandle"], e["target"]) for e in flow["flowEdges"]}
     want = {
         ("fHw", "1", "fClassify"),
+        ("fHw", "2", "fNoGpu"),
         ("fClassify", "1", "fBackup"),
         ("fClassify", "2", "fSkip"),
         ("fClassify", "3", "fRefuse"),
