@@ -93,6 +93,7 @@ generated from this set. flake.nix imports `module` on `host` plus
 | `edge.upstreamTls` | bool | `false` | Dial backend with `https://` |
 | `edge.tlsInsecure` | bool | `false` | Skip backend TLS verify |
 | `edge.auth` | null / `forward` / `hybrid` | `null` | oauth2-proxy on this vhost |
+| `edge.allowedGroups` | list of string | `[]` | `allowed_groups` on `forward` only. Prometheus must set it |
 | `edge.apiBearerBypass` | bool | `false` | With `hybrid`, skip oauth2-proxy for `Authorization: Bearer` on `/api/*` |
 | `edge.waf` | bool | `true` | Coraza DetectionOnly |
 | `edge.wafExtraDirectives` | lines | `""` | Extra SecRule lines |
@@ -112,7 +113,8 @@ derivations): `host`, `edge.listenerHost`, and `extraHosts` must be in
 `scheme://domain` and UDP `listenPort` must be unique; `docs`, `module`,
 and `dashboard` paths must exist; `listenerHost` is `xcloud-caddy`;
 Keycloak `edge.auth` is null; `edge.apiBearerBypass` requires
-`edge.auth = "hybrid"`. Host files must not mention `fleet.apps`,
+`edge.auth = "hybrid"`; `edge.allowedGroups` requires `forward`;
+Prometheus must set that list. Host files must not mention `fleet.apps`,
 `fleet.services`, or `virtualHosts`. Deployed substituters must not name
 Attic. flake.nix
 imports each `module` on `host` plus `extraHosts` only

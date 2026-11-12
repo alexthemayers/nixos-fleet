@@ -73,7 +73,7 @@ tailnet CIDR at the edge.
 | Jellyfin access is Keycloak groups | [2026-09-04-jellyfin-sso-groups](2026-09-04-jellyfin-sso-groups.md) | [jellyfin.md](../services/jellyfin.md) |
 | Grafana access is Keycloak groups | [2026-09-07-grafana-sso-groups](2026-09-07-grafana-sso-groups.md) | [grafana.md](../services/grafana.md) |
 | Grafana Bearer `/api/*` skips forward-auth | [2026-11-05-grafana-api-bearer-bypass](2026-11-05-grafana-api-bearer-bypass.md) | [grafana.md](../services/grafana.md) |
-| Prometheus UI is public behind per-vhost forward-auth | [2026-11-12-prometheus-public-ui](2026-11-12-prometheus-public-ui.md) | [prometheus.md](../services/prometheus.md) |
+| Prometheus UI is public for the grafana admin group | [2026-11-12-prometheus-public-ui](2026-11-12-prometheus-public-ui.md) | [prometheus.md](../services/prometheus.md) |
 | Vaultwarden has no edge failover | [2026-09-06-vaultwarden-no-edge-failover](2026-09-06-vaultwarden-no-edge-failover.md) | [vaultwarden.md](../services/vaultwarden.md) |
 | Proxmox Administrator is Keycloak | [2026-09-07-proxmox-openid-admin](2026-09-07-proxmox-openid-admin.md) | [proxmox-host.md](../services/proxmox-host.md) |
 

@@ -40,7 +40,8 @@ in the monthly window: [updates.md](../runbooks/updates.md).
 Rootless Podman, host networking, digest-pinned (the tag is a comment beside each digest in
 `roles/observability/defaults/main.yml`): Prometheus 3.16.0
 (62-day TSDB, `MemoryMax` 2.5G, public UI
-`https://prometheus.alexmayers.co.za` behind forward-auth), Loki 3.7.9
+`https://prometheus.alexmayers.co.za` behind forward-auth for group
+`grafana admin`), Loki 3.7.9
 (filesystem, 62 days,
 `MemoryMax` 768M), Grafana 13.3.0 (`MemoryMax` 1G), Alertmanager 0.34.2,
 ntfy 2.37.2, blackbox exporter 0.29.1, graphite exporter 0.17.0,

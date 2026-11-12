@@ -77,11 +77,14 @@ tailnet (`proxmox-observability-debian:3100`). Prometheus's process port
   `edge.apiBearerBypass` so `Authorization: Bearer` on `/api/*` skips
   oauth2-proxy
   ([adr/2026-11-05-grafana-api-bearer-bypass.md](../adr/2026-11-05-grafana-api-bearer-bypass.md)).
-  Prometheus uses `forward`, so the query API needs the same session.
+  Prometheus uses `forward` with `edge.allowedGroups = [ "grafana admin" ]`,
+  so `/oauth2/auth` carries `allowed_groups`. The query API needs that
+  session; a Bearer JWT with audience `grafana` does not.
   Alertmanager has no public vhost. Keycloak has no forward-auth. See
   [adr/2026-08-29-oauth2-proxy-coverage.md](../adr/2026-08-29-oauth2-proxy-coverage.md).
-  Eval fails if `fleet.apps.keycloak.edge.auth` is set, or if
-  `apiBearerBypass` is set without `auth = "hybrid"`.
+  Eval fails if `fleet.apps.keycloak.edge.auth` is set, if
+  `apiBearerBypass` is set without `auth = "hybrid"`, or if the
+  Prometheus vhost omits `edge.allowedGroups`.
   ```caddy
   forward_auth @requireAuth 127.0.0.1:4180 {
     uri /oauth2/auth

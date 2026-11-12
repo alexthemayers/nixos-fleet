@@ -49,6 +49,9 @@ Secrets are decrypted using SOPS and mapped to owner `oauth2-proxy:oauth2-proxy`
     - **Issuer URL**: `https://identity.alexmayers.co.za/realms/master`
     - **Challenge**: S256 PKCE enabled.
     - **Domains**: Allowed email domain set to `*` (filtered at the application level like Grafana).
+      `oidc-groups-claim` is `groups`. Prometheus is the vhost that sends
+      `allowed_groups=grafana admin`; other forward-auth vhosts leave the
+      list empty and keep their own login behind the cookie.
 - **Log Formatting**: Overrides request, authorization, and standard logs to write structured JSON:
   ```nix
   standard-logging-format = ''{"timestamp":"{{.Timestamp}}","file":"{{.File}}","msg":"{{.Message}}"}'';

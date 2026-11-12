@@ -76,6 +76,11 @@ authenticate a service-account token; other `/api/*` calls still hit
 oauth2-proxy without a redirect; the browser UI still goes to Keycloak
 ([adr/2026-11-05-grafana-api-bearer-bypass.md](adr/2026-11-05-grafana-api-bearer-bypass.md)).
 
+Prometheus uses forward auth with `edge.allowedGroups = [ "grafana admin" ]`.
+Caddy puts that name on `/oauth2/auth` as `allowed_groups`. Eval fails if
+the Prometheus vhost drops the list. Other forward-auth vhosts leave it
+empty.
+
 ## 5. Keycloak `/admin` (Tailscale source IP)
 
 `https://identity.alexmayers.co.za/admin*` is `abort`ed unless Caddy's

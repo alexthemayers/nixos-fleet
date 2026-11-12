@@ -6,6 +6,7 @@
   edge = {
     domain = "prometheus.alexmayers.co.za";
     auth = "forward";
+    allowedGroups = [ "grafana admin" ];
     healthUri = "/-/healthy";
     healthInterval = "5s";
     healthTimeout = "2s";

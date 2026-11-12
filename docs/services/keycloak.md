@@ -126,6 +126,16 @@ Keycloak connects to the central PostgreSQL database instance:
   client roles on the OIDC `roles` claim. See [grafana.md](grafana.md)
   and
   [adr/2026-09-07-grafana-sso-groups.md](../adr/2026-09-07-grafana-sso-groups.md).
+- **oauth2-proxy groups**: client `oauth2-proxy` has a group-membership
+  mapper named `groups` (`oidc-group-membership-mapper`, full path off).
+  Access token, ID token, and userinfo carry group names on the `groups`
+  claim. That is the claim Prometheus forward-auth checks
+  (`allowed_groups=grafana admin`). The grafana client's `roles` claim
+  does not satisfy it. The mapper is the same shape as the `jellyfin`
+  client's and lives in the Keycloak database. After adding or changing
+  it, restart `keycloak.service` so the local cache reloads. A session
+  minted before the mapper has no groups until the user signs in again.
+  Realm `registration_allowed` is false.
 - **Group `parent_group`**: Keycloak's top-level sentinel is a **single
   space** (`' '`, `GroupEntity.TOP_PARENT_ID`). That is not corruption.
   `getParentId()` maps the space to null and token minting is fine.
