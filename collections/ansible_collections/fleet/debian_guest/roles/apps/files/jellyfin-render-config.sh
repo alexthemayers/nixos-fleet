@@ -61,4 +61,6 @@ chown "${uid}:${gid}" \
   "${live}/config/config/network.xml" \
   "${live}/config/plugins/configurations/SSO-Auth.xml"
 chmod 0644 "${live}/config/config/network.xml"
-chmod 0440 "${live}/config/plugins/configurations/SSO-Auth.xml"
+# The plugin appends CanonicalLinks for new SSO users. Deploy reads
+# those links back into the repo file; the next render rewrites the rest.
+chmod 0640 "${live}/config/plugins/configurations/SSO-Auth.xml"

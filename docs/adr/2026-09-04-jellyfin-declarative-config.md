@@ -36,7 +36,10 @@ deploy; do not rely on the dashboard for those settings.
 ### Consequences
 
 A dashboard save of a managed file is shadowed until the next start, then
-lost. Do not chown the config dataset to the NixOS `jellyfin` uid; NFS
+lost. SSO CanonicalLinks are the exception: deploy unions new links from
+the live file
+([2026-11-12-jellyfin-sso-canonical-links](2026-11-12-jellyfin-sso-canonical-links.md)).
+Do not chown the config dataset to the NixOS `jellyfin` uid; NFS
 still shows uid 3000 and the binds do not need a chown.
 `EnableThrottling` remains on in `encoding.xml`
 ([2026-08-31-jellyfin-transcode-throttle](2026-08-31-jellyfin-transcode-throttle.md)).

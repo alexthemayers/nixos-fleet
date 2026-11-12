@@ -152,6 +152,8 @@ The GitLab image pin is
 | [scripts/check-inventory.sh](../scripts/check-inventory.sh) | `make check-inventory` | Makefile ↔ Nix; calls debian-inventory |
 | [scripts/check-debian-inventory.sh](../scripts/check-debian-inventory.sh) | (via `check-inventory`) | Debian guests ⊆ `fleet.inventory.hosts` |
 | [scripts/check-jellyfin-xml.sh](../scripts/check-jellyfin-xml.sh) | `make check-jellyfin-xml` | well-formed XML under apps role; **in CI** |
+| [scripts/merge_jellyfin_sso_links.py](../scripts/merge_jellyfin_sso_links.py) | (via `make deploy-debian-guest`) | unions new SSO CanonicalLinks from the live file into the repo; leaves `@OID_SECRET@`; **in CI** via `test-merge-jellyfin-sso-links` |
+| [scripts/test_merge_jellyfin_sso_links.py](../scripts/test_merge_jellyfin_sso_links.py) | `make test-merge-jellyfin-sso-links` | the merge adds users, keeps an existing guid, and refuses the client secret; **in CI** |
 | [scripts/shellcheck.sh](../scripts/shellcheck.sh) | `make shellcheck` | `scripts/*.sh` at `--severity=style` with `-x` (follows `source`); an intentional client-side `ssh` expansion or Nix `${}` carries a `# shellcheck disable=` with its reason; **in CI** via `.#ci-tools` |
 | [scripts/check-secrets.sh](../scripts/check-secrets.sh) | `make check-secrets` | age key decrypt; **not CI** |
 | [scripts/check-secrets-keys.py](../scripts/check-secrets-keys.py) | `make check-secrets-keys` | required key names; **in CI**; no decrypt |

@@ -152,7 +152,7 @@ See [jellyfin-metadata.md](../runbooks/jellyfin-metadata.md).
   ([jellyfin-metadata.md](../runbooks/jellyfin-metadata.md)).
 
 **Not** in git: `jellyfin.db` / `library.db` (users `alex`,
-`alex.mayers`, `callum.mcdonald`, `tim.mayers`; watch progress),
+`alex.mayers`, `callum.mcdonald`, `tim.mayers`, `nica`; watch progress),
 metadata, trickplay, and plugin DLLs (SSO-Auth 4.0.0.4, AniDB 11.0.0.0).
 `system.xml` still lists the SSO-Auth plugin repository so the dashboard
 can update those DLLs.
@@ -169,8 +169,13 @@ Every Keycloak user has `jellyfin:read`. Put a user in `jellyfin admin`
 only if they need the dashboard. Do not use realm role `admin` for
 Jellyfin. SSO-Auth `RoleClaim` is `roles`. Local password users (`alex`,
 `tim.mayers`) are unchanged. CanonicalLinks in `SSO-Auth.xml` map
-Keycloak users onto existing Jellyfin GUIDs; do not regenerate those
-GUIDs.
+Keycloak usernames onto existing Jellyfin GUIDs (`alex.mayers`,
+`callum.mcdonald`, `nica`). Do not regenerate those GUIDs. The
+container mount is read-write so a first SSO login can append a link.
+`make deploy-debian-guest` copies new links into this file and pushes
+every other SSO setting from the repo. Commit that checkout diff. The
+client secret stays `@OID_SECRET@`
+([2026-11-12-jellyfin-sso-canonical-links](../adr/2026-11-12-jellyfin-sso-canonical-links.md)).
 
 - **JSON logging**: Serilog console JSON for Loki (same template as
   before).
