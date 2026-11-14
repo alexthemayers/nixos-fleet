@@ -50,6 +50,12 @@ Immich stores photos and machine learning caches on the TrueNAS NAS:
     - `immich-server` binds NFS photos to `/var/lib/immich/photos`.
     - `immich-machine-learning` binds NFS model cache to `/var/lib/immich/model-cache`.
 
+## Memory
+
+`immich-server` is `MemoryHigh` 2G / `MemoryMax` 2.5G.
+`immich-machine-learning` is 3G / 4G. Caps and rationale:
+[memory.md](../memory.md).
+
 ## Graphics Hardware Acceleration
 
 To perform efficient image transcoding and video processing:

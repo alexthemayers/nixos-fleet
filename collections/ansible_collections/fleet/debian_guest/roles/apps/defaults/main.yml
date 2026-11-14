@@ -588,8 +588,11 @@ debian_guest_podman_apps:
       - immich-machine-learning.service
     requires_mounts: [/mnt/nfs/immich/photos]
     keep_id: true
-    memory_high: 1536M
-    memory_max: 2G
+    # 1536M MemoryHigh throttled the API for ~15h on 2026-11-14
+    # (UnitMemoryThrottled + EndpointDown). Nest worker + API sat at
+    # the high watermark with MemoryAvailable 0; guest had ~9 GiB free.
+    memory_high: 2G
+    memory_max: 2.5G
     read_only: false
 
   - name: immich-machine-learning
