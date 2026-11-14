@@ -84,6 +84,15 @@
     mode: "0755"
   register: debian_guest_tdarr_bind_helper
 
+- name: Install the Tdarr node workdir unbind helper
+  ansible.builtin.copy:
+    src: tdarr/tdarr_unbind_node_workdirs.sh
+    dest: /usr/local/sbin/tdarr-unbind-node-workdirs.sh
+    owner: root
+    group: root
+    mode: "0755"
+  register: debian_guest_tdarr_unbind_helper
+
 - name: Install the Tdarr node run script
   ansible.builtin.copy:
     src: tdarr/tdarr_node_run
@@ -135,7 +144,8 @@
   when: >-
     (debian_guest_tdarr_node_run is changed
      or debian_guest_tdarr_require_patch is changed
-     or debian_guest_tdarr_bind_helper is changed)
+     or debian_guest_tdarr_bind_helper is changed
+     or debian_guest_tdarr_unbind_helper is changed)
     and debian_guest_tdarr_pre_active.stdout == "active"
 
 - name: Attach the Fleet AV1 flow to Movies

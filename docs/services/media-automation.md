@@ -111,7 +111,8 @@ is replaced: `s6-setuidgid abc` drops the host `render` group that
 that setuid does not change the user. A host `ExecStartPost` copies
 the node tree onto NFS `/temp/node-home` (once per image id) and binds
 it over `/app/Tdarr_Node` so `./tdarr-workDir2-<job>` lands on the SSD
-share, not the guest root overlay. The run script waits for that bind.
+share, not the guest root overlay. The run script waits until
+`/proc/self/mountinfo` shows that bind (not a durable NFS file marker).
 Successful encodes run `replaceOriginalFile` (source on
 `/mnt/nfs/media` is replaced; the job directory is removed from the
 node). `NODE_OPTIONS` loads a

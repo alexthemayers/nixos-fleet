@@ -80,7 +80,9 @@ class PullTaskTests(unittest.TestCase):
         post_lines = [ln for ln in out.splitlines() if ln.startswith("ExecStartPost=")]
         self.assertEqual(post_lines, [f"ExecStartPost={c}" for c in tdarr["exec_start_post"]])
         self.assertIn("TimeoutStartSec=180", out)
-        self.assertIn("TimeoutStopSec=120", out)
+        self.assertIn("TimeoutStopSec=60", out)
+        stop_lines = [ln for ln in out.splitlines() if ln.startswith("ExecStop=")]
+        self.assertEqual(stop_lines, [f"ExecStop={c}" for c in tdarr["exec_stop"]])
 
     def test_the_pull_is_installed_before_the_unit_is_started(self) -> None:
         n = self.names()

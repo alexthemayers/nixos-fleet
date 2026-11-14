@@ -59,9 +59,11 @@ bind-mounts that directory over `/app/Tdarr_Node`, so job dirs leave
 the guest root overlay without breaking `/app/configs`. Kernel
 overlayfs cannot use NFS as upperdir; a symlink farm aside the image
 makes ExePath resolve under `/temp` and the node looks for configs
-there. The node run script waits for `/temp/.node-bind-ready` before
-exec. The Movies library cache is `.` (server directory) and does not
-move the job directory.
+there. The node run script waits until `/proc/self/mountinfo` lists
+`/app/Tdarr_Node` as its own mount (a file marker on NFS would survive
+restarts and let the node start on the overlay before the bind). The
+Movies library cache is `.` (server directory) and does not move the
+job directory.
 `NODE_OPTIONS=--require` loads a patch into every Node process in the
 container. It resolves a require id that contains `tdarr-workDir` and
 ends in `/script.js` against the worker cwd, and leaves every other

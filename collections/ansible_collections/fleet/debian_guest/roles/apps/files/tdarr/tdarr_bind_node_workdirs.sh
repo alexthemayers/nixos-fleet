@@ -7,6 +7,7 @@
 # /temp/configs). So: copy the image tree onto NFS once per image id,
 # then bind that directory over /app/Tdarr_Node. Runs as root from
 # ExecStartPost; enters the container user+mount namespaces for the bind.
+# The node run script waits on /proc/self/mountinfo, not a file marker.
 set -euo pipefail
 
 home=/var/lib/tdarr
@@ -42,11 +43,14 @@ if [[ -f "${stamp}" && -x "${host_temp}/node-home/Tdarr_Node" ]]; then
 fi
 
 if [[ "${need_seed}" -eq 1 ]]; then
+  # Seed into a sibling dir, then replace atomically so a killed copy
+  # never leaves a half-written tree stamped as ready.
+  rm -rf "${host_temp}/node-home.new"
+  mkdir -p "${host_temp}/node-home.new"
+  cp -a "/proc/${cid}/root/app/Tdarr_Node/." "${host_temp}/node-home.new/"
+  printf '%s\n' "${image_id}" > "${host_temp}/node-home.new/.image-id"
   rm -rf "${host_temp}/node-home"
-  mkdir -p "${host_temp}/node-home"
-  # Copy through the container's root before the bind covers /app/Tdarr_Node.
-  cp -a "/proc/${cid}/root/app/Tdarr_Node/." "${host_temp}/node-home/"
-  printf '%s\n' "${image_id}" > "${stamp}"
+  mv "${host_temp}/node-home.new" "${host_temp}/node-home"
 fi
 
 nsenter -t "${cid}" -m -U -- /bin/sh -c '
@@ -55,5 +59,4 @@ mkdir -p /temp/node-home
 umount /app/Tdarr_Node 2>/dev/null || true
 rm -f /temp/.node-bind-ready
 mount --bind /temp/node-home /app/Tdarr_Node
-: > /temp/.node-bind-ready
 '

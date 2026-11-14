@@ -50,6 +50,10 @@ ExecStart=/usr/bin/podman run --rm --replace --name={{ item.name }} --cgroup-man
 ExecStartPost={{ cmd }}
 {% endfor %}
 
+{% for cmd in item.exec_stop | default([]) %}
+ExecStop={{ cmd }}
+{% endfor %}
+
 Restart=always
 RestartSec=5s
 
