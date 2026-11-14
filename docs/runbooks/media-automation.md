@@ -79,9 +79,10 @@ and Jellyfin spot-check.
 ## Tdarr
 
 Leave the node paused (or hold the queue) until the pilot matrix looks
-right. Movies uses the `fleet-av1` Flow. Require Review stays on until
-you accept one title in the UI, then turn auto-accept on yourself. Do
-not clear the pause for a full library pass before that.
+right. Movies uses the `fleet-av1` Flow. A successful check path
+replaces the source in place; there is no Require Review hold. Do not
+clear the pause for a full library pass before the pilot matrix looks
+right.
 
 A restart drops an in-flight job and, because the unit does not export
 worker counts, zeroes them. After a restart, set the counts again in
@@ -112,10 +113,10 @@ the UI.
    10-bit SDR, DV profile 5 (must refuse), DV 8.1, stereo-only,
    non-English. Probe AV1, transfer, Opus pair or stereo, language
    tags. `ffmpeg -encoders` listing `av1_qsv` is not that check.
-6. Run one Movies title under Require Review; accept it in the UI and
-   confirm Radarr refreshes. Then turn auto-accept on and unpause when
-   ready. Close #19 only when a deliberate failed check has left the
-   original and its backup.
+6. Run one Movies title end-to-end and confirm the source is replaced
+   and Radarr refreshes. Unpause when ready for a wider pass. Close
+   #19 only when a deliberate failed check has left the original and
+   its backup.
 
 Do not run a Tdarr job while Jellyfin is transcoding on this guest.
 

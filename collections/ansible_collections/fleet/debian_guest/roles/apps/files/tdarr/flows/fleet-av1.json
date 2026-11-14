@@ -1,7 +1,7 @@
 {
   "_id": "fleet-av1",
   "name": "Fleet AV1",
-  "description": "Movies AV1 QSV VBR with Opus pair. Classify is fleet-owned; backup, checks, review, replace, and notify use Community flow plugins. Encode runs via Custom JS ffmpeg, not Begin/Execute.",
+  "description": "Movies AV1 QSV VBR with Opus pair. Classify is fleet-owned; backup, checks, replace, and notify use Community flow plugins. Encode runs via Custom JS ffmpeg, not Begin/Execute. Successful checks replace the source in place.",
   "tags": "fleet,av1,qsv",
   "flowPlugins": [
     {
@@ -159,23 +159,13 @@
       }
     },
     {
-      "id": "fReview",
-      "name": "Require Review",
-      "sourceRepo": "Community",
-      "pluginName": "requireReview",
-      "version": "1.0.0",
-      "fpEnabled": true,
-      "position": { "x": 0, "y": 1320 },
-      "inputsDB": {}
-    },
-    {
       "id": "fReplace",
       "name": "Replace Original File",
       "sourceRepo": "Community",
       "pluginName": "replaceOriginalFile",
       "version": "1.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1440 },
+      "position": { "x": 0, "y": 1320 },
       "inputsDB": {}
     },
     {
@@ -185,7 +175,7 @@
       "pluginName": "notifyRadarrOrSonarr",
       "version": "3.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1560 },
+      "position": { "x": 0, "y": 1440 },
       "inputsDB": {
         "arr": "radarr",
         "arr_api_key": "__RADARR_API_KEY__",
@@ -200,7 +190,7 @@
       "pluginName": "notifyRadarrOrSonarr",
       "version": "3.0.0",
       "fpEnabled": true,
-      "position": { "x": 0, "y": 1680 },
+      "position": { "x": 0, "y": 1560 },
       "inputsDB": {
         "arr": "sonarr",
         "arr_api_key": "__SONARR_API_KEY__",
@@ -244,10 +234,9 @@
     { "id": "e11", "source": "fSize", "sourceHandle": "1", "target": "fAudio", "targetHandle": null },
     { "id": "e12", "source": "fAudio", "sourceHandle": "2", "target": "fPerms", "targetHandle": null },
     { "id": "e13", "source": "fAudio", "sourceHandle": "3", "target": "fPerms", "targetHandle": null },
-    { "id": "e14", "source": "fPerms", "sourceHandle": "1", "target": "fReview", "targetHandle": null },
-    { "id": "e15", "source": "fReview", "sourceHandle": "1", "target": "fReplace", "targetHandle": null },
-    { "id": "e16", "source": "fReplace", "sourceHandle": "1", "target": "fRadarr", "targetHandle": null },
-    { "id": "e17", "source": "fRadarr", "sourceHandle": "1", "target": "fSonarr", "targetHandle": null },
-    { "id": "e18", "source": "fRadarr", "sourceHandle": "2", "target": "fSonarr", "targetHandle": null }
+    { "id": "e14", "source": "fPerms", "sourceHandle": "1", "target": "fReplace", "targetHandle": null },
+    { "id": "e15", "source": "fReplace", "sourceHandle": "1", "target": "fRadarr", "targetHandle": null },
+    { "id": "e16", "source": "fRadarr", "sourceHandle": "1", "target": "fSonarr", "targetHandle": null },
+    { "id": "e17", "source": "fRadarr", "sourceHandle": "2", "target": "fSonarr", "targetHandle": null }
   ]
 }

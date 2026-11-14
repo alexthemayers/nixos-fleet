@@ -127,7 +127,6 @@ def _assert_flow_contract(flow: dict) -> None:
         "fSize",
         "fAudio",
         "fPerms",
-        "fReview",
         "fReplace",
         "fRadarr",
         "fSonarr",
@@ -152,6 +151,7 @@ def _assert_flow_contract(flow: dict) -> None:
         ("fEncode", "1", "fMkv"),
         ("fAudio", "2", "fPerms"),
         ("fAudio", "3", "fPerms"),
+        ("fPerms", "1", "fReplace"),
     }
     missing_edges = sorted(want - edges)
     if missing_edges:

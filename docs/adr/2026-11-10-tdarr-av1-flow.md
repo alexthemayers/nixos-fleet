@@ -10,7 +10,7 @@ date: 2026-11-10
 The fleet AV1 contract lived in a classic local plugin
 (`Tdarr_Plugin_fleet_hevc`). Note 373 on MR !45 rejected drop-in
 community AV1 plugins. How should Movies get backup, pre-replace
-checks, Require Review, and *arr notify without growing that classic
+checks, in-place replace, and *arr notify without growing that classic
 plugin?
 
 ## Decision Drivers
@@ -18,7 +18,7 @@ plugin?
 * Keep the AV1 / Opus / refuse-DV contract in
   [2026-11-10-av1-opus-encode](2026-11-10-av1-opus-encode.md).
 * Prefer Tdarr Community flow plugins for backup, health, size,
-  duration, permissions, review, replace, and notify.
+  duration, permissions, replace, and notify.
 * Classify must stay fleet-owned and tested in CI.
 * A deploy must not clear `pauseAllNodes` or worker counts
   ([2026-11-10-tdarr-follows-the-ui](2026-11-10-tdarr-follows-the-ui.md)).
@@ -68,9 +68,9 @@ retires the file. Backup is
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Failed
 duration (~2%), thorough QSV health, size (output ≤ source; size gate
 `lessThan` is 100.5 so equality passes), or audio count checks leave
-the original. Require Review stays in the flow; auto-accept stays a UI
-choice. After replace, notify local Radarr then Sonarr; a notify miss
-does not undo the replace. There is still no post-encode colour/HDR
+the original. There is no Require Review step: a file that passes the
+checks replaces the source in place. After replace, notify local
+Radarr then Sonarr; a notify miss does not undo the replace. There is still no post-encode colour/HDR
 verify like `media_optimize_plan.py` `verify()`; #19 stays open until
 a deliberate failed check and a pilot `ffprobe` of HDR10 mastering
 metadata.
