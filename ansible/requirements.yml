@@ -1,9 +1,11 @@
 ---
-# Pinned: scripts/ansible-lint.sh installs these with --force from Galaxy, so
-# an unpinned entry changes the lint result without a commit. Bump together
-# with a green `make ansible-lint`.
+# Pinned: scripts/ansible-lint.sh installs these with --force. Install from
+# the collection git tags, not Galaxy's pulp CDN: that CDN returns Cloudflare
+# 403 from the GitLab runner. Bump the tag with a green `make ansible-lint`.
 collections:
-  - name: ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
     version: "2.2.2"
-  - name: community.general
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
     version: "14.0.0"

@@ -22,7 +22,8 @@ cleanup() {
 trap cleanup EXIT
 
 # Force into the temp path so a stale ~/.ansible/collections does not
-# satisfy the install and leave -p empty.
+# satisfy the install and leave -p empty. requirements.yml pins the
+# collection git tags; Galaxy's pulp CDN 403s the runner.
 export ANSIBLE_COLLECTIONS_PATH="$collections_path:${root}/collections"
 ansible-galaxy collection install --force \
   -r "$root/ansible/requirements.yml" \

@@ -47,7 +47,9 @@ exporter tarballs already follow.
    vendor's published one when you first pin it or refresh it
    ([updates.md](../runbooks/updates.md)).
 4. Both `requirements.yml` files pin `ansible.posix` and
-   `community.general` to an exact version.
+   `community.general` to an exact git tag (GitHub
+   `ansible-collections/...`), not Galaxy's pulp CDN. The CDN returns
+   Cloudflare 403 from the GitLab runner.
 5. `scripts/check-ansible-downloads.py` (`make check-ansible-downloads`,
    in `make ci`) fails on any of the above, including a checksum variable
    that no defaults or vars file defines.
