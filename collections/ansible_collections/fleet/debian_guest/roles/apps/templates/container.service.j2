@@ -32,11 +32,23 @@ Environment=TMPDIR=/run/user/{{ app_user.uid }}
 WorkingDirectory={{ item.home | default("/var/lib/" ~ item.user) }}
 MemoryHigh={{ item.memory_high }}
 MemoryMax={{ item.memory_max }}
+{% if item.timeout_start_sec is defined %}
+TimeoutStartSec={{ item.timeout_start_sec }}
+{% endif %}
+{% if item.timeout_stop_sec is defined %}
+TimeoutStopSec={{ item.timeout_stop_sec }}
+{% endif %}
 ExecStartPre=+/usr/bin/install -d -o {{ item.user }} -g {{ item.group | default(item.user) }} -m 700 /run/user/{{ app_user.uid }}
 ExecStartPre=/bin/rm -rf /tmp/containers /tmp/libpod
 {# cgroupfs: rootless units under system User= have no user systemd session,
    so the default systemd cgroup manager fails creating libpod-*.scope. #}
+{# trim_blocks eats the newline after the trailing {% endfor %} on ExecStart;
+   keep a blank line before ExecStartPost so the image digest is not glued. #}
 ExecStart=/usr/bin/podman run --rm --replace --name={{ item.name }} --cgroup-manager=cgroupfs --security-opt=no-new-privileges{% if item.cap_drop | default(true) %} --cap-drop=all{% endif %}{% if item.keep_id | default(false) %} --userns=keep-id --group-add=keep-groups{% endif %}{% if item.read_only | default(true) %} --read-only --tmpfs=/tmp{% endif %}{% if item.network is defined %} --network={{ item.network }}{% elif item.ports | default([]) %} --network=slirp4netns:port_handler=slirp4netns{% endif %}{% if item.network | default('') != 'host' %}{% for p in item.ports | default([]) %} --publish={{ p }}{% endfor %}{% endif %}{% for v in item.volumes | default([]) %} --volume={{ v }}{% endfor %}{% if item.env_file is defined %} --env-file={{ item.env_file }}{% endif %}{% for e in (item.env | default({})) | dict2items %} --env={{ (e.key ~ "=" ~ e.value) | quote }}{% endfor %}{% for a in item.podman_args | default([]) %} {{ a }}{% endfor %} {{ item.image }}{% for c in item.command | default([]) %} {{ c | quote }}{% endfor %}
+
+{% for cmd in item.exec_start_post | default([]) %}
+ExecStartPost={{ cmd }}
+{% endfor %}
 
 Restart=always
 RestartSec=5s

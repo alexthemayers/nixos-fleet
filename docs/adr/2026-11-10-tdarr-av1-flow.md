@@ -51,26 +51,34 @@ command. Begin Command / Execute are also unused: Execute 1.0.0 throws
 when every stream is marked removed before it reads
 `overallOuputArguments`. A Custom JS step runs `args.ffmpegPath` with
 the classify argv instead. The node creates each job directory as
-`./tdarr-workDir2-<job>` under its own cwd (`/app/Tdarr_Node`). The
-Movies library cache is `.`, which is the server process directory,
-not that job directory, so pointing the library cache at `/temp` does
-not make the job directory absolute. `NODE_OPTIONS=--require` loads a
-patch into every Node process in the container. It resolves a require
-id that contains `tdarr-workDir` and ends in `/script.js` against the
-worker cwd, and leaves every other require alone. A Tdarr release that
-renames that directory turns the hook off. The patch stays outside the
-plugin tree: a read-only mount there makes plugin sync fail and the
-community plugins never arrive. Classify runs before backup so skip
-and refuse paths do not copy into `tdarr/backup/`. Output 1 encodes, 2
-skips (already fleet), 3 refuses. Output 2 of the `av1_qsv` check
-throws. An unconnected output is Tdarr's not-required verdict and
-retires the file. Backup is
+`./tdarr-workDir2-<job>` under `/app/Tdarr_Node` (Rust workers keep
+that cwd and realpath the binary for config). A host `ExecStartPost`
+copies the image's `/app/Tdarr_Node` onto NFS
+`jellyfin/cache/tdarr-temp/node-home` (once per image id) and
+bind-mounts that directory over `/app/Tdarr_Node`, so job dirs leave
+the guest root overlay without breaking `/app/configs`. Kernel
+overlayfs cannot use NFS as upperdir; a symlink farm aside the image
+makes ExePath resolve under `/temp` and the node looks for configs
+there. The node run script waits for `/temp/.node-bind-ready` before
+exec. The Movies library cache is `.` (server directory) and does not
+move the job directory.
+`NODE_OPTIONS=--require` loads a patch into every Node process in the
+container. It resolves a require id that contains `tdarr-workDir` and
+ends in `/script.js` against the worker cwd, and leaves every other
+require alone. A Tdarr release that renames that directory turns the
+hook off. The patch stays outside the plugin tree: a read-only mount
+there makes plugin sync fail and the community plugins never arrive.
+Classify runs before backup so skip and refuse paths do not copy into
+`tdarr/backup/`. Output 1 encodes, 2 skips (already fleet), 3 refuses.
+Output 2 of the `av1_qsv` check throws. An unconnected output is
+Tdarr's not-required verdict and retires the file. Backup is
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Failed
 duration (~2%), thorough QSV health, size (output ≤ source; size gate
 `lessThan` is 100.5 so equality passes), or audio count checks leave
-the original. There is no Require Review step: a file that passes the
-checks replaces the source in place. After replace, notify local
-Radarr then Sonarr; a notify miss does not undo the replace. There is still no post-encode colour/HDR
+the original. There is no Require Review step: `replaceOriginalFile`
+writes the encode over the media source and Tdarr removes the job
+directory from the node. After replace, notify local Radarr then
+Sonarr; a notify miss does not undo the replace. There is still no post-encode colour/HDR
 verify like `media_optimize_plan.py` `verify()`; #19 stays open until
 a deliberate failed check and a pilot `ffprobe` of HDR10 mastering
 metadata.

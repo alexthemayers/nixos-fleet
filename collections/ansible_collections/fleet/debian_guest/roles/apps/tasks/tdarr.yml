@@ -75,6 +75,15 @@
       dest: /mnt/nfs/media/arr-stack/tdarr/flow/requeue_gpu_false_skips.py
       mode: "0755"
 
+- name: Install the Tdarr node workdir bind helper
+  ansible.builtin.copy:
+    src: tdarr/tdarr_bind_node_workdirs.sh
+    dest: /usr/local/sbin/tdarr-bind-node-workdirs.sh
+    owner: root
+    group: root
+    mode: "0755"
+  register: debian_guest_tdarr_bind_helper
+
 - name: Install the Tdarr node run script
   ansible.builtin.copy:
     src: tdarr/tdarr_node_run
@@ -103,6 +112,16 @@
     path: /mnt/nfs/media/arr-stack/tdarr/flow/customFunction.js
     state: absent
 
+# container.yml Enable starts a stopped unit. A second restarted right
+# after that races podman --replace and times out the stop. Record
+# activity before the include; only bounce when it was already up.
+- name: Record whether Tdarr is already active
+  ansible.builtin.command:
+    argv: [systemctl, is-active, tdarr]
+  register: debian_guest_tdarr_pre_active
+  changed_when: false
+  failed_when: false
+
 - name: Cut Tdarr over to rootless Podman
   ansible.builtin.include_tasks: container.yml
   vars:
@@ -114,8 +133,10 @@
     state: restarted
     daemon_reload: true
   when: >-
-    debian_guest_tdarr_node_run is changed
-    or debian_guest_tdarr_require_patch is changed
+    (debian_guest_tdarr_node_run is changed
+     or debian_guest_tdarr_require_patch is changed
+     or debian_guest_tdarr_bind_helper is changed)
+    and debian_guest_tdarr_pre_active.stdout == "active"
 
 - name: Attach the Fleet AV1 flow to Movies
   ansible.builtin.command:

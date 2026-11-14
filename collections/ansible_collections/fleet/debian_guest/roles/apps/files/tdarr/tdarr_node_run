@@ -19,5 +19,21 @@ fi
 # The linuxserver base only applies UMASK when the container starts as root
 [ -n "$UMASK" ] && umask "$UMASK"
 
+# Host ExecStartPost bind-mounts an NFS symlink farm over /app/Tdarr_Node
+# so job dirs (./tdarr-workDir2-<job>) land on /temp, not the guest root
+# overlay. Wait for that bind before starting the node.
+echo "Waiting for /temp/.node-bind-ready"
+for _ in $(seq 1 120); do
+    if [ -f /temp/.node-bind-ready ]; then
+        break
+    fi
+    sleep 0.5
+done
+if [ ! -f /temp/.node-bind-ready ]; then
+    echo "tdarr node workdir bind did not become ready" >&2
+    exit 1
+fi
+
 echo "Starting Tdarr_Node"
+cd /app/Tdarr_Node || exit 1
 exec /app/Tdarr_Node/Tdarr_Node
