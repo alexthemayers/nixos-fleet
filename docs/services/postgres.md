@@ -96,8 +96,9 @@ starvation and optimize memory overhead:
 
 PostgreSQL runs version **17** with vector extensions `pgvector` and `vectorchord` preloaded:
 
-- **Bootstrap Service**: A oneshot systemd service (`postgresql-custom-setup`) runs after initialization:
-    - It waits for databases to be ready.
+- **Bootstrap Service**: A oneshot systemd service (`postgresql-custom-setup`) runs after
+  `postgresql-setup` (so `ensureUsers` / `ensureDatabases` have created new roles):
+    - It waits for the immich database and for each role that gets a password.
     - Generates extensions for the `immich` database: `unaccent`, `uuid-ossp`, `cube`, `earthdistance`, `pg_trgm`,
       `vector`, and `vchord`.
     - Dynamically reads the sops-decrypted password files from `/run/secrets/` and runs SQL queries to set the passwords
