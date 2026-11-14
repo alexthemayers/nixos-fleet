@@ -116,6 +116,7 @@ on 2026-11-06.
 | Jellyfin XML config is declarative (now Ansible files) | [2026-09-04-jellyfin-declarative-config](2026-09-04-jellyfin-declarative-config.md) | [jellyfin.md](../services/jellyfin.md) |
 | Jellyfin SSO canonical links are pulled on deploy | [2026-11-12-jellyfin-sso-canonical-links](2026-11-12-jellyfin-sso-canonical-links.md) | [jellyfin.md](../services/jellyfin.md) |
 | Jellyfin transcode throttling stays on | [2026-08-31-jellyfin-transcode-throttle](2026-08-31-jellyfin-transcode-throttle.md) | [jellyfin.md](../services/jellyfin.md) |
+| Rustfin is tailnet-only with Keycloak SSO on `:8097` | [2026-11-14-rustfin-tailnet-keycloak](2026-11-14-rustfin-tailnet-keycloak.md) | [rustfin.md](../services/rustfin.md) |
 
 Anime and Documentaries still use sidecar NFO as the durable ID; that
 contract is in [jellyfin.md](../services/jellyfin.md) and

@@ -45,7 +45,8 @@ Scrape tasks live in `prometheus.yml` with a default interval of `30s`:
   ```
   Alerts: [blackbox-exporter.md](blackbox-exporter.md).
 - **`blackbox_http_internal`**: same prober, `fleet.internalHttpProbeTargets`
-  (*arr stack and FlareSolverr on `proxmox-applications-debian`).
+  (*arr stack, FlareSolverr, Tdarr, and Rustfin on
+  `proxmox-applications-debian`).
 - **`blackbox`**: scrapes the exporter process on `proxmox-observability-debian:9115`.
 - **`caddy`**: Scrapes HTTP proxy performance metrics from `xcloud-caddy:2019`.
 - **`prometheus`**: Scrapes `proxmox-observability:9090`.

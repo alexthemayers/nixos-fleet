@@ -26,7 +26,8 @@ dedicated database node, **`xcloud-postgres`**.
 Passwords for all database system roles are decrypted using SOPS under ownership `postgres` (mode `0400`):
 
 - Role Passwords: `postgres/gitlab_password`, `vaultwarden_password`, `immich_password`, `grafana_password`,
-  `keycloak_password`, `vikunja_password`, `paperless_password`, and exporter passwords.
+  `keycloak_password`, `vikunja_password`, `paperless_password`,
+  `rustfin_password`, and exporter passwords.
 - `ssh_backup/privkey`: Private key used to sync SQL archives to `backup-relay@proxmox-dev`.
 
 ## Memory (1 GiB hub)
@@ -53,12 +54,13 @@ PgBouncer is deployed in front of PostgreSQL to prevent connection
 starvation and optimize memory overhead:
 
 - **Default Mode**: Transaction pooling (`pool_mode = "transaction"`).
-- **Exceptions**: Session pooling for Immich (`pool_size=16`) and
-  Vikunja (3). Those clients use session-scoped features (advisory
-  locks or prepared statements). `pool_size` must be set explicitly: it
-  otherwise inherits `default_pool_size=4`, and Immich queued then
-  `query_wait_timeout`. Immich at 8 still timed out during upload bursts
-  (API + microservices).
+- **Exceptions**: Session pooling for Immich (`pool_size=16`),
+  Vikunja (3), and Rustfin (10). Those clients use session-scoped
+  features (advisory locks or prepared statements). `pool_size` must be
+  set explicitly: it otherwise inherits `default_pool_size=4`, and Immich
+  queued then `query_wait_timeout`. Immich at 8 still timed out during
+  upload bursts (API + microservices). Rustfin's sqlx 0.8 pool defaults
+  to 10 connections; session `pool_size` matches that.
 - **Vikunja's own pool must not exceed its `pool_size`.** In session mode each
   Vikunja database connection holds a backend for its whole life. Vikunja
   defaults to 100 open connections; the per-minute cron jobs then queued a 4th
