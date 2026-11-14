@@ -296,8 +296,17 @@ in
     in
     {
       description = "Custom PostgreSQL Setup for Immich";
-      requires = [ "postgresql.service" ];
-      after = [ "postgresql.service" ];
+      # postgresql-setup creates ensureUsers / ensureDatabases. Without it,
+      # set_role_password races a new role (rustfin 2026-11-14) and the unit
+      # fails while magic-rollback undoes the PgBouncer pool line.
+      requires = [
+        "postgresql.service"
+        "postgresql-setup.service"
+      ];
+      after = [
+        "postgresql.service"
+        "postgresql-setup.service"
+      ];
       wantedBy = [ "multi-user.target" ];
 
       serviceConfig = {
@@ -323,6 +332,19 @@ in
         done
 
         echo "Database 'immich' is ready. Applying custom setup..."
+
+        echo "Waiting for NixOS ensureUsers roles before set_role_password..."
+        for role in vaultwarden immich grafana keycloak gitlab vikunja paperless rustfin pgbouncer_exporter; do
+          retries=30
+          until $PSQL -c "SELECT 1 FROM pg_roles WHERE rolname = '$role'" | grep -q 1; do
+            if [ $retries -le 0 ]; then
+              echo "Timeout waiting for role $role."
+              exit 1
+            fi
+            sleep 1
+            retries=$((retries - 1))
+          done
+        done
 
         # Execute Immich extension setup
         $PSQL -d immich -f "${sqlFile}"

@@ -43,6 +43,7 @@
       - --password-stdin
       - registry.alexmayers.co.za:443
     stdin: "{{ debian_guest_secrets.registry.ports_rustfin.token }}"
+    chdir: /
   no_log: true
   changed_when: false
 

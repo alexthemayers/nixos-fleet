@@ -104,8 +104,12 @@ Postgres role and pool first, then the guest:
 
 ```bash
 make deploy-host HOST=xcloud-postgres
-ANSIBLE_ARGS='--tags rustfin' make deploy-debian-guest
+ANSIBLE_ARGS='--tags podman,rustfin' make deploy-debian-guest
 ```
+
+The `podman` tag creates the `rustfin` user and subuid range on first
+apply. Registry login must `chdir: /` so `runuser` is not stuck on
+`/root`.
 
 Blackbox target:
 `make deploy-debian-observability` (or the observability scrape apply).
