@@ -95,10 +95,20 @@ the UI.
    plugin. It does not clear the pause.
 3. Confirm Movies `flowId` is `fleet-av1`, `pluginIDs` is empty, and
    `/mnt/nfs/media/arr-stack/tdarr/backup/` exists. A changed node run
-   script or require patch restarts Tdarr and zeroes the worker
-   counts; set them again in the UI. Confirm `Tdarr_Node` still has the
-   host `render` group
-   (`grep Groups /proc/$(pidof Tdarr_Node)/status` includes `991`).
+   script, require patch, or workdir bind helper restarts Tdarr and
+   zeroes the worker counts; set them again in the UI. Confirm
+   `Tdarr_Node` still has the host `render` group
+   (`grep Groups /proc/$(pidof Tdarr_Node)/status` includes `991`),
+   `findmnt /app/Tdarr_Node` (inside the container) shows the NFS
+   bind of `tdarr-temp/node-home`, and new `tdarr-workDir2-*` dirs
+   appear there (not under the Podman overlay on `/`). After a
+   successful encode, the source under `/mnt/nfs/media` is replaced
+   and the job directory is gone from `node-home`. Confirm the same
+   after a second `systemctl restart tdarr` (the node waits on
+   mountinfo, not a durable NFS file marker; ExecStop unbinds before
+   podman stop so the restart does not burn TimeoutStopSec). Stale overlay
+   `tdarr-workDir2-*` under the Podman storage fill the guest root;
+   remove them only after a stop if `df -h /` is full.
 4. Files already marked Not required by the old dead-end encoder
    check stay that way. On the guest, dry-run then apply once:
 

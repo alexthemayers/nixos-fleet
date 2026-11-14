@@ -19,5 +19,25 @@ fi
 # The linuxserver base only applies UMASK when the container starts as root
 [ -n "$UMASK" ] && umask "$UMASK"
 
+# Host ExecStartPost copies the image tree onto NFS /temp/node-home and
+# bind-mounts it over /app/Tdarr_Node so job dirs land on the SSD share,
+# not the guest root overlay. Do not trust a file marker on that NFS
+# share: it survives restarts. Wait until this mount namespace actually
+# has /app/Tdarr_Node as its own mount (matches TimeoutStartSec=180).
+# mountinfo field 5 is the mount point; require an exact match so a
+# longer path cannot satisfy the wait.
+echo "Waiting for /app/Tdarr_Node NFS bind"
+for _ in $(seq 1 360); do
+    if awk '$5 == "/app/Tdarr_Node" { found=1 } END { exit !found }' /proc/self/mountinfo; then
+        break
+    fi
+    sleep 0.5
+done
+if ! awk '$5 == "/app/Tdarr_Node" { found=1 } END { exit !found }' /proc/self/mountinfo; then
+    echo "tdarr node workdir bind did not become ready" >&2
+    exit 1
+fi
+
 echo "Starting Tdarr_Node"
+cd /app/Tdarr_Node || exit 1
 exec /app/Tdarr_Node/Tdarr_Node

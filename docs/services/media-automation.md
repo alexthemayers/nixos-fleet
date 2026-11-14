@@ -103,11 +103,19 @@ Movies uses the `fleet-av1` Flow
 ([2026-11-10-tdarr-av1-flow](../adr/2026-11-10-tdarr-av1-flow.md)):
 Community plugins for backup, checks, replace, and *arr notify, plus
 fleet classify and encode Custom JS for the AV1 plan. A file that
-passes the checks replaces the source in place; there is no review
-hold. Encode does not use Begin Command / Execute. The image node run
-script is replaced: `s6-setuidgid abc` drops the host `render` group
-that `--group-add=keep-groups` put on the supervisor, and with
-`PUID=0` that setuid does not change the user. `NODE_OPTIONS` loads a
+passes the checks replaces the source in place (`replaceOriginalFile`)
+and clears the job directory on the node; there is no review hold.
+Encode does not use Begin Command / Execute. The image node run script
+is replaced: `s6-setuidgid abc` drops the host `render` group that
+`--group-add=keep-groups` put on the supervisor, and with `PUID=0`
+that setuid does not change the user. A host `ExecStartPost` copies
+the node tree onto NFS `/temp/node-home` (once per image id) and binds
+it over `/app/Tdarr_Node` so `./tdarr-workDir2-<job>` lands on the SSD
+share, not the guest root overlay. The run script waits until
+`/proc/self/mountinfo` shows that bind (not a durable NFS file marker).
+Successful encodes run `replaceOriginalFile` (source on
+`/mnt/nfs/media` is replaced; the job directory is removed from the
+node). `NODE_OPTIONS` loads a
 require patch so customFunction reads `script.js` from the worker
 directory. The hook loads in every Node process in the container and
 only rewrites that one require id. The run script and the patch are
@@ -119,8 +127,8 @@ output is Tdarr's not-required verdict
 and retires the file. A deploy copies the flow artefacts, upserts the
 flow over the live API (injecting Radarr/Sonarr `ApiKey` from their
 `config.xml`), attaches it to Movies, and removes
-`Tdarr_Plugin_fleet_hevc`. It does not clear the pause. A changed node
-run script or require patch restarts the unit. Backup runs
+`Tdarr_Plugin_fleet_hevc`. It does not clear the pause. A changed node run script, require patch, or workdir bind helper
+restarts the unit. Backup runs
 only on the encode path under
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Shows
 is not attached. A restart with the worker env unset zeroes the worker

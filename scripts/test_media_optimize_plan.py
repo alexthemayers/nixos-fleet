@@ -27,6 +27,9 @@ ATTACH = TDARR / "attach_fleet_av1_flow.py"
 ENCODE = TDARR / "fleet_run_ffmpeg.js"
 REQUEUE = TDARR / "requeue_gpu_false_skips.py"
 REQUIRE_PATCH = TDARR / "tdarr_require_patch.js"
+NODE_RUN = TDARR / "tdarr_node_run"
+BIND_HELPER = TDARR / "tdarr_bind_node_workdirs.sh"
+UNBIND_HELPER = TDARR / "tdarr_unbind_node_workdirs.sh"
 
 
 def _video(**extra):
@@ -341,6 +344,31 @@ class PlanTests(unittest.TestCase):
         patch = REQUIRE_PATCH.read_text()
         self.assertIn("tdarr-workDir", patch)
         self.assertIn("path.resolve(id)", patch)
+        run = NODE_RUN.read_text()
+        self.assertIn("/proc/self/mountinfo", run)
+        self.assertIn('$5 == "/app/Tdarr_Node"', run)
+        self.assertNotIn("/temp/.node-bind-ready", run)
+        self.assertIn("exec /app/Tdarr_Node/Tdarr_Node", run)
+        self.assertNotIn("s6-setuidgid abc", run)
+        self.assertNotIn("symlink farm", run)
+        bind = BIND_HELPER.read_text()
+        self.assertIn("mount --bind", bind)
+        self.assertIn("/temp/node-home", bind)
+        self.assertIn("cp -a", bind)
+        self.assertIn("node-home.new", bind)
+        self.assertIn("/proc/${cid}/root/app/Tdarr_Node/", bind)
+        self.assertIn("nsenter -t", bind)
+        self.assertIn("-m -U", bind)
+        self.assertIn("State.Status", bind)
+        self.assertIn("/proc/${pid}/ns/mnt", bind)
+        self.assertIn(".image-id", bind)
+        self.assertNotIn(": > /temp/.node-bind-ready", bind)
+        unbind = UNBIND_HELPER.read_text()
+        self.assertIn("umount -l", unbind)
+        self.assertIn("podman stop", unbind)
+        for path in (NODE_RUN, BIND_HELPER, UNBIND_HELPER):
+            with self.subTest(script=path.name):
+                subprocess.run(["bash", "-n", str(path)], check=True)
 
     def test_languages_are_written_after_metadata_strip(self) -> None:
         sub = {

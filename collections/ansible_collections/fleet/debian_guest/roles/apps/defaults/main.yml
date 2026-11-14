@@ -687,6 +687,22 @@ debian_guest_podman_apps:
     # (~35 memory.high events/s) while this max still had headroom.
     memory_high: 3G
     memory_max: 3G
+    # Copy the node tree onto NFS /temp and bind it over /app/Tdarr_Node
+    # so job dirs leave the guest root. First start seeds ~180MiB; later
+    # starts reuse the copy until the image id changes. The node run
+    # script waits on /proc/self/mountinfo for that bind.
+    exec_start_post:
+      - +/usr/local/sbin/tdarr-bind-node-workdirs.sh
+    # Unbind before stop: node cwd on the NFS bind makes umount EBUSY and
+    # podman --rm then burns TimeoutStopSec.
+    exec_stop:
+      - +/usr/local/sbin/tdarr-unbind-node-workdirs.sh
+    timeout_start_sec: 180
+    timeout_stop_sec: 60
+    # Unit-file-only edits (timeouts, exec_start_post text) rewrite the
+    # unit on deploy but restart only when the helper, unbind helper,
+    # node run script, or require patch changes (and Tdarr was already
+    # active). New timeouts apply on the next natural restart otherwise.
     read_only: false
 
   # Rustfin v0.3.0. Tailnet only (no Caddy edge). Postgres on xcloud-postgres.

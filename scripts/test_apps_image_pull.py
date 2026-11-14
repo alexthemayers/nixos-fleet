@@ -61,6 +61,29 @@ class PullTaskTests(unittest.TestCase):
     def test_the_unit_still_has_a_memory_high_cap(self) -> None:
         self.assertIn("MemoryHigh=", TEMPLATE.read_text(encoding="utf-8"))
 
+    def test_exec_start_post_is_on_its_own_line(self) -> None:
+        # Ansible trim_blocks eats the newline after ExecStart's trailing
+        # {% endfor %}; without a blank line, ExecStartPost glues onto the
+        # image digest and podman rejects the reference (Tdarr 2026-11-14).
+        tdarr = next(a for a in self.apps if a["name"] == "tdarr")
+        self.assertTrue(tdarr.get("exec_start_post"), "tdarr must keep exec_start_post")
+        env = jinja2.Environment(trim_blocks=True, lstrip_blocks=False)
+        env.filters["dict2items"] = lambda d: [{"key": k, "value": v} for k, v in d.items()]
+        env.filters["quote"] = lambda s: "'" + str(s).replace("'", "'\"'\"'") + "'"
+        out = env.from_string(TEMPLATE.read_text(encoding="utf-8")).render(
+            item=tdarr,
+            debian_guest_app_users=list(self.users.values()),
+        )
+        digest = tdarr["image"].rsplit("@", 1)[-1]
+        self.assertIn(digest, out)
+        self.assertNotIn(digest + "ExecStartPost=", out)
+        post_lines = [ln for ln in out.splitlines() if ln.startswith("ExecStartPost=")]
+        self.assertEqual(post_lines, [f"ExecStartPost={c}" for c in tdarr["exec_start_post"]])
+        self.assertIn("TimeoutStartSec=180", out)
+        self.assertIn("TimeoutStopSec=60", out)
+        stop_lines = [ln for ln in out.splitlines() if ln.startswith("ExecStop=")]
+        self.assertEqual(stop_lines, [f"ExecStop={c}" for c in tdarr["exec_stop"]])
+
     def test_the_pull_is_installed_before_the_unit_is_started(self) -> None:
         n = self.names()
         self.assertLess(n.index(CHECK), n.index(PULL))
