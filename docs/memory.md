@@ -48,8 +48,8 @@ no longer part of the guest commit.
 | `qbittorrent` | `proxmox-applications-debian` | 640M | 1G | | Download client; live RSS was ~40M at 512M cap |
 | `flaresolverr` | `proxmox-applications-debian` | 1G | 2G | | Chromium session-not-created at 1G on 1337x |
 | `bazarr` | `proxmox-applications-debian` | 384M | 512M | | Subtitle downloads; no Chromium |
-| `immich-server` | `proxmox-applications-debian` | 1536M | 2G | | Nest API + microservices; live peak ~1.5G |
-| `immich-machine-learning` | `proxmox-applications-debian` | 2G | 3G | | CPU ONNX; native peak was 3G under OpenVINO |
+| `immich-server` | `proxmox-applications-debian` | 2G | 2.5G | | Nest API + microservices. 1536M MemoryHigh throttled for ~15h on 2026-11-14 (`UnitMemoryThrottled`, `EndpointDown`); RSS sat on the high watermark with MemoryAvailable 0 while the guest had ~9 GiB free |
+| `immich-machine-learning` | `proxmox-applications-debian` | 3G | 4G | | OpenVINO model load previously sat on a 3G cap |
 | `jellyfin` | `proxmox-applications-debian` | 5G | 5G | | 4K HDR QSV transcode. 768M/1536M stalled in `mem_cgroup_handle_over_high` with no segments written. 3G cgroup-OOM on HEVC decode 2026-11-09 and 2026-11-10 (anon ~2.5 GiB). Guest had ~2.6 GiB available, so the ceiling stops at 5 GiB. Idle RSS ~500M |
 | `tdarr` | `proxmox-applications-debian` | 3G | 3G | | 1536M MemoryHigh throttled a GPU AV1 job (~35 events/s on 2026-11-12, RSS ~1.1 GiB) while MemoryMax was already 3G. Guest had ~10 GiB available. High matches Max so one job can use 3 GiB. Do not run a job while Jellyfin is transcoding |
 | `rustfin` | `proxmox-applications-debian` | 1536M | 2G | | First fleet pin (v0.3.0). No GPU: upstream returns 501 for transcode |
