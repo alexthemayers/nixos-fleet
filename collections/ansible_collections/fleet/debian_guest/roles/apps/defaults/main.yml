@@ -679,7 +679,8 @@ debian_guest_podman_apps:
     # s6-overlay fixes /run on start. cap-drop=all makes that exit 100
     # ("lacking the privileges to fix it").
     cap_drop: false
-    # Idle is the node process. 3G is the headroom for one manual 4K QSV job.
-    memory_high: 1536M
+    # 1536M MemoryHigh throttled a GPU AV1 job on 2026-11-12
+    # (~35 memory.high events/s) while this max still had headroom.
+    memory_high: 3G
     memory_max: 3G
     read_only: false

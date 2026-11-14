@@ -101,9 +101,10 @@ node is `fleet-apps`. Git does not create a library and does not write
 
 Movies uses the `fleet-av1` Flow
 ([2026-11-10-tdarr-av1-flow](../adr/2026-11-10-tdarr-av1-flow.md)):
-Community plugins for backup, checks, Require Review, replace, and
-*arr notify, plus fleet classify and encode Custom JS for the AV1
-plan. Encode does not use Begin Command / Execute. The image node run
+Community plugins for backup, checks, replace, and *arr notify, plus
+fleet classify and encode Custom JS for the AV1 plan. A file that
+passes the checks replaces the source in place; there is no review
+hold. Encode does not use Begin Command / Execute. The image node run
 script is replaced: `s6-setuidgid abc` drops the host `render` group
 that `--group-add=keep-groups` put on the supervisor, and with
 `PUID=0` that setuid does not change the user. `NODE_OPTIONS` loads a

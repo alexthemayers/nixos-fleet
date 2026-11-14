@@ -5,7 +5,7 @@ A file meets the target when it is AV1, at or under 40 Mbps, and its
 audio is the Opus pair (5.1 plus stereo) or one stereo Opus track.
 HDR10/HLG stays 10-bit. Dolby Vision without an HDR10 base is left in
 place. PGS is dropped; Bazarr owns text subtitles. Tdarr replaces the
-file at the same path after flow checks and Require Review.
+file at the same path after flow checks pass.
 """
 
 from __future__ import annotations
