@@ -11,6 +11,8 @@ Fleet choice: [2026-11-14-rustfin-tailnet-keycloak](../adr/2026-11-14-rustfin-ta
 Pinned image `registry.alexmayers.co.za:443/ports/rustfin` at digests for
 release tags (currently **v0.3.0**). Rootless Podman unit `rustfin.service`.
 Postgres is on `xcloud-postgres`. There is **no** public Caddy vhost.
+v0.3.0 returns `501` for transcode requests; the unit has no `renderD128`
+passthrough.
 
 ## Networking and Ports
 
@@ -18,7 +20,9 @@ Postgres is on `xcloud-postgres`. There is **no** public Caddy vhost.
 - **Reachability**: tailnet only. Open
   `http://proxmox-applications-debian:8097/` (web) or
   `http://proxmox-applications-debian:8097/System/Ping`.
-- **Firewall**: guest nftables trusts `tailscale0`; no edge proxy.
+- **Firewall**: guest nftables input policy is drop. `tailscale0` is
+  trusted; the LAN CIDR only accepts TCP 22. `:8097` is not reachable on
+  the VF / LAN interface.
 
 ## Secrets
 
@@ -36,20 +40,30 @@ In `secrets/proxmox-applications-debian/secrets.yaml` (alex-only):
 Edit with `make edit-secrets HOST=proxmox-applications-debian` and
 `make edit-secrets HOST=xcloud-postgres`.
 
+Registry login runs on every apps apply into
+`/run/user/3008/containers/auth.json` (tmpfs); a reboot clears it, and the
+next apply logs in again before the pull.
+
 ## Database
 
 - **Host**: `xcloud-postgres:5432` (PgBouncer)
 - **Database/User**: `rustfin`
-- **Pool**: `pool_size=3` / `max_db_connections=3`
+- **Pool**: session mode, `pool_size=10` / `max_db_connections=10`
+  (sqlx 0.8 default pool is 10; prepared statements and the migrator
+  advisory lock need session pooling)
 - Migrations run on process start
 
 ## Configuration
 
 Env file `/etc/rustfin.env` (root:rustfin `0640`):
 
-- `RUSTFIN_LIBRARY_PATH=/media` → host `/mnt/nfs/media/movies` (read-only)
-- `RUSTFIN_WEB_DIR=/web` → `/var/lib/rustfin/jellyfin-web` (copied once from
-  the pinned Jellyfin 12.4 image)
+- `RUSTFIN_LIBRARY_PATH=/media` → host `/mnt/nfs/media/movies` (read-only).
+  The host user is in `media`; `keep_id` adds `--group-add=keep-groups` so
+  those GIDs are visible inside the container.
+- `RUSTFIN_WEB_DIR=/web` → `/var/lib/rustfin/jellyfin-web` (extracted from
+  the pinned Jellyfin image; stamp
+  `/var/lib/rustfin/jellyfin-web/.jellyfin-digest` refreshes on digest
+  change)
 - `RUSTFIN_SEED_USERNAME=alex`
 - Keycloak:
   `RUSTFIN_OIDC_ISSUER=https://identity.alexmayers.co.za/realms/master`,
@@ -58,6 +72,16 @@ Env file `/etc/rustfin.env` (root:rustfin `0640`):
 
 SSO start URL (no button on the pinned web login):
 `http://proxmox-applications-debian:8097/sso/OID/start/keycloak`.
+
+### Seed user and Keycloak
+
+`RUSTFIN_SEED_*` creates a local admin `alex` on first start (jellyfin-style
+seed). Keycloak SSO uses the jellyfin-plugin-sso OIDC routes: a successful
+login creates or matches a user from the IdP claims (typically
+`preferred_username`). Keep the Keycloak username `alex` so SSO lands on
+the seeded account rather than a second user. Leave the seed password as
+break-glass until SSO works, then rotate or clear
+`rustfin/seed_password` and redeploy the env file.
 
 ## Keycloak client (operator)
 
@@ -72,8 +96,7 @@ Create a confidential OpenID client `rustfin` in realm `master`:
 ## Memory
 
 `MemoryHigh` 1536M, `MemoryMax` 2G
-([memory.md](../memory.md)). Shares `renderD128` with Jellyfin and Tdarr;
-do not run a heavy encode while those units already own the GPU.
+([memory.md](../memory.md)). No GPU encode in v0.3.0.
 
 ## Apply
 

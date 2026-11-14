@@ -25,7 +25,7 @@ debian_guest_app_users:
   - { name: immich, uid: 3000, primary_group: media, home: /var/lib/immich/home, subid_start: 1500000, groups: [video, render] }
   - { name: paperless, uid: 315, gid: 315, home: /opt/paperless, subid_start: 1600000 }
   - { name: tdarr, uid: 3007, gid: 3007, home: /var/lib/tdarr, subid_start: 1700000, groups: [media, video, render] }
-  - { name: rustfin, uid: 3008, gid: 3008, home: /var/lib/rustfin, subid_start: 1800000, groups: [media, video, render] }
+  - { name: rustfin, uid: 3008, gid: 3008, home: /var/lib/rustfin, subid_start: 1800000, groups: [media] }
 
 debian_guest_app_subid_count: 65536
 
@@ -688,27 +688,25 @@ debian_guest_podman_apps:
 
   # Rustfin v0.3.0. Tailnet only (no Caddy edge). Postgres on xcloud-postgres.
   # Image USER is 65532; --user overrides it under keep-id. --init so SIGTERM
-  # reaches the binary (docs/deployment.md in ports/rustfin).
+  # reaches the binary (docs/deployment.md in ports/rustfin). v0.3.0 returns
+  # 501 for transcode; no renderD128 until that lands. keep_id already adds
+  # --group-add=keep-groups so the host media group reaches the container.
   - name: rustfin
     description: Rustfin
     user: rustfin
-    groups: [media, video, render]
+    groups: [media]
     home: /var/lib/rustfin
     image: registry.alexmayers.co.za:443/ports/rustfin@sha256:d6d298762fd3121e676e029533a79fb6610769c4163fbad87a13c6e5769fcdd1  # v0.3.0
     network: host
     volumes:
       - /mnt/nfs/media/movies:/media:ro
       - /var/lib/rustfin/jellyfin-web:/web:ro
-      - /dev/dri/renderD128:/dev/dri/renderD128:rw
     env_file: /etc/rustfin.env
     env:
       TZ: Africa/Johannesburg
     podman_args:
       - --user=3008:3008
       - --init
-      - --device=/dev/dri/renderD128
-    device_allow:
-      - /dev/dri/renderD128 rw
     after:
       - wait-truenas.service
       - wait-postgres.service
@@ -718,8 +716,7 @@ debian_guest_podman_apps:
     requires_mounts:
       - /mnt/nfs/media
     keep_id: true
-    # Shares the iGPU with Jellyfin and Tdarr. Do not encode while those
-    # units are already on the GPU. First fleet pin; raise after live RSS.
+    # First fleet pin; raise after live RSS. No GPU encode in v0.3.0.
     memory_high: 1536M
     memory_max: 2G
     read_only: false

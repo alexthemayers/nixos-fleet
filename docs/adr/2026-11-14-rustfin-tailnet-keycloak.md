@@ -42,8 +42,11 @@ API off the WAN until a later edge decision.
 3. `RUSTFIN_OIDC_*` points at `identity.alexmayers.co.za` realm `master`,
    client `rustfin`, public origin
    `http://proxmox-applications-debian:8097`.
-4. Library is `/mnt/nfs/media/movies`. jellyfin-web is extracted once from
-   the pinned Jellyfin 12.4 image into `/var/lib/rustfin/jellyfin-web`.
+4. Library is `/mnt/nfs/media/movies`. jellyfin-web is extracted from the
+   pinned Jellyfin image into `/var/lib/rustfin/jellyfin-web`, refreshed
+   when the digest stamp changes. No `renderD128` until rustfin
+   transcodes (v0.3.0 returns 501). PgBouncer uses session mode sized to
+   sqlx's default pool of 10.
 
 ### Consequences
 

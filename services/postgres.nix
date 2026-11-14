@@ -121,7 +121,9 @@ in
         "grafana" = "host=127.0.0.1 port=5433 pool_size=5 max_db_connections=5";
         "vaultwarden" = "host=127.0.0.1 port=5433 pool_size=2 max_db_connections=2";
         "paperless" = "host=127.0.0.1 port=5433 pool_size=3 max_db_connections=3";
-        "rustfin" = "host=127.0.0.1 port=5433 pool_size=3 max_db_connections=3";
+        # sqlx 0.8 (named prepared statements + migrator advisory lock).
+        # Default sqlx pool is 10; session mode must match or acquires time out.
+        "rustfin" = "host=127.0.0.1 port=5433 pool_mode=session pool_size=10 max_db_connections=10";
         # auth_query + the postgres exporter. default_pool_size=20 used
         # to leave five idle backends on this database alone.
         "postgres" = "host=127.0.0.1 port=5433 pool_size=2 max_db_connections=2";

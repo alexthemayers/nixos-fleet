@@ -1,8 +1,8 @@
 ---
 # Rustfin (ports/rustfin v0.3.0). Tailnet only on :8097. Keycloak SSO.
 # Image is private; log the rustfin user into the GitLab registry before the
-# shared container pull. jellyfin-web is copied once from the pinned Jellyfin
-# image into /var/lib/rustfin/jellyfin-web.
+# shared container pull. jellyfin-web is copied from the pinned Jellyfin image
+# into /var/lib/rustfin/jellyfin-web when the digest stamp is missing or stale.
 
 - name: Create the Rustfin home and web directories
   ansible.builtin.file:
@@ -23,30 +23,50 @@
     group: rustfin
     mode: "0700"
 
+# Auth lands in /run/user/3008/containers/auth.json (tmpfs); every apply
+# re-logs in before the shared container pull. Token via stdin, not argv.
 - name: Log the rustfin user into the GitLab container registry
-  ansible.builtin.shell: |
-    set -euo pipefail
-    printf '%s' '{{ debian_guest_secrets.registry.ports_rustfin.token }}' \
-      | runuser -u rustfin -- env \
-        HOME=/var/lib/rustfin \
-        XDG_RUNTIME_DIR=/run/user/3008 \
-        TMPDIR=/var/tmp \
-        podman login \
-        --username '{{ debian_guest_secrets.registry.ports_rustfin.username }}' \
-        --password-stdin \
-        registry.alexmayers.co.za:443
-  args:
-    executable: /bin/bash
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - rustfin
+      - --
+      - env
+      - HOME=/var/lib/rustfin
+      - XDG_RUNTIME_DIR=/run/user/3008
+      - TMPDIR=/var/tmp
+      - podman
+      - login
+      - --username
+      - "{{ debian_guest_secrets.registry.ports_rustfin.username }}"
+      - --password-stdin
+      - registry.alexmayers.co.za:443
+    stdin: "{{ debian_guest_secrets.registry.ports_rustfin.token }}"
   no_log: true
-  changed_when: true
+  changed_when: false
 
-- name: Check whether jellyfin-web is already extracted
-  ansible.builtin.stat:
-    path: /var/lib/rustfin/jellyfin-web/index.html
-  register: debian_guest_rustfin_web
+- name: Read the jellyfin-web digest stamp
+  ansible.builtin.slurp:
+    src: /var/lib/rustfin/jellyfin-web/.jellyfin-digest
+  register: debian_guest_rustfin_web_stamp
+  failed_when: false
+
+- name: Decide whether jellyfin-web needs extraction
+  ansible.builtin.set_fact:
+    debian_guest_rustfin_web_digest: sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    debian_guest_rustfin_web_stale: >-
+      {{
+        debian_guest_rustfin_web_stamp.content is not defined
+        or (
+          debian_guest_rustfin_web_stamp.content
+          | b64decode
+          | trim
+        ) != 'sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771'
+      }}
 
 - name: Extract jellyfin-web from the pinned Jellyfin image
-  when: not debian_guest_rustfin_web.stat.exists
+  when: debian_guest_rustfin_web_stale | bool
   block:
     - name: Pull the pinned Jellyfin image as rustfin for the web tree
       ansible.builtin.command:
@@ -78,11 +98,11 @@
           - TMPDIR=/var/tmp
           - podman
           - create
+          - --replace
           - --name
           - rustfin-jellyfin-web
           - docker.io/jellyfin/jellyfin@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
         chdir: /
-      register: debian_guest_rustfin_web_create
 
     - name: Copy jellyfin-web into the Rustfin home
       ansible.builtin.command:
@@ -101,6 +121,14 @@
           - /var/lib/rustfin/jellyfin-web/
         chdir: /
 
+    - name: Record the jellyfin-web digest stamp
+      ansible.builtin.copy:
+        dest: /var/lib/rustfin/jellyfin-web/.jellyfin-digest
+        owner: rustfin
+        group: rustfin
+        mode: "0640"
+        content: "{{ debian_guest_rustfin_web_digest }}\n"
+  always:
     - name: Remove the throwaway jellyfin-web container
       ansible.builtin.command:
         argv:
@@ -114,9 +142,11 @@
           - TMPDIR=/var/tmp
           - podman
           - rm
+          - -f
           - rustfin-jellyfin-web
         chdir: /
-      changed_when: true
+      changed_when: false
+      failed_when: false
 
 - name: Install the Rustfin environment file
   ansible.builtin.copy:
