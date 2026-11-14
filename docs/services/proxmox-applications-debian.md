@@ -16,7 +16,8 @@ Application services run here as rootless Podman system units
 2026-11-04. This guest uses the same Postgres and NFS datasets. The iGPU is
 `hostpci1`. Native packages and trees were removed after soak
 (`roles/apps/tasks/cleanup.yml`); Paperless still bind-mounts
-`/opt/paperless`.
+`/opt/paperless`. Rustfin is tailnet-only on `:8097`
+([rustfin.md](rustfin.md)).
 
 ## Hardware
 

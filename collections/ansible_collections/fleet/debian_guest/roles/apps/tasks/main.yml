@@ -1,7 +1,7 @@
 ---
 # Run one application with --tags <name> after a full run has installed the
 # shared pieces. Tags: wait, podman, cleanup, arr, bazarr, jellyfin, keycloak,
-# vikunja, flaresolverr, games, actual, paperless, immich, vaultwarden.
+# vikunja, flaresolverr, games, actual, paperless, immich, vaultwarden, rustfin.
 
 - name: Install rootless Podman
   ansible.builtin.import_tasks: podman.yml
@@ -108,3 +108,7 @@
 - name: Install Vaultwarden
   ansible.builtin.import_tasks: vaultwarden.yml
   tags: vaultwarden
+
+- name: Install Rustfin
+  ansible.builtin.import_tasks: rustfin.yml
+  tags: rustfin

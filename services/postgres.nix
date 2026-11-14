@@ -39,6 +39,9 @@ in
     "postgres/paperless_password" = {
       owner = "postgres";
     };
+    "postgres/rustfin_password" = {
+      owner = "postgres";
+    };
     "ssh_backup/privkey" = {
       owner = "postgres";
     };
@@ -118,6 +121,7 @@ in
         "grafana" = "host=127.0.0.1 port=5433 pool_size=5 max_db_connections=5";
         "vaultwarden" = "host=127.0.0.1 port=5433 pool_size=2 max_db_connections=2";
         "paperless" = "host=127.0.0.1 port=5433 pool_size=3 max_db_connections=3";
+        "rustfin" = "host=127.0.0.1 port=5433 pool_size=3 max_db_connections=3";
         # auth_query + the postgres exporter. default_pool_size=20 used
         # to leave five idle backends on this database alone.
         "postgres" = "host=127.0.0.1 port=5433 pool_size=2 max_db_connections=2";
@@ -198,6 +202,7 @@ in
       "keycloak"
       "vikunja"
       "paperless"
+      "rustfin"
     ];
     ensureUsers = [
       {
@@ -222,6 +227,10 @@ in
       }
       {
         name = "paperless";
+        ensureDBOwnership = true;
+      }
+      {
+        name = "rustfin";
         ensureDBOwnership = true;
       }
       {
@@ -342,6 +351,7 @@ in
         set_role_password gitlab            "${config.sops.secrets."postgres/gitlab_password".path}"
         set_role_password vikunja           "${config.sops.secrets."postgres/vikunja_password".path}"
         set_role_password paperless         "${config.sops.secrets."postgres/paperless_password".path}"
+        set_role_password rustfin           "${config.sops.secrets."postgres/rustfin_password".path}"
         set_role_password pgbouncer_exporter "${
           config.sops.secrets."postgres/pgbouncer_exporter/db_password".path
         }"
