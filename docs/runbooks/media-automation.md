@@ -93,7 +93,8 @@ the UI.
 2. Deploy the `tdarr` tag (`--tags tdarr`). The role upserts
    `fleet-av1`, attaches it to Movies, and removes the classic local
    plugin. It does not clear the pause.
-3. Confirm Movies `flowId` is `fleet-av1`, `pluginIDs` is empty, and
+3. Confirm Movies `flowId` is `fleet-av1`, `pluginIDs` is empty,
+   library `cache` is `/temp`, and
    `/mnt/nfs/media/arr-stack/tdarr/backup/` exists. A changed node run
    script, require patch, or workdir bind helper restarts Tdarr and
    zeroes the worker counts; set them again in the UI. Confirm
@@ -108,7 +109,8 @@ the UI.
    mountinfo, not a durable NFS file marker; ExecStop unbinds before
    podman stop so the restart does not burn TimeoutStopSec). Stale overlay
    `tdarr-workDir2-*` under the Podman storage fill the guest root;
-   remove them only after a stop if `df -h /` is full.
+   remove them only after a stop if `df -h /` is full. `AppsGuestRootDiskHigh`
+   warns before the guest hits the fleet-wide 5% floor.
 4. Files already marked Not required by the old dead-end encoder
    check stay that way. On the guest, dry-run then apply once:
 
@@ -119,6 +121,17 @@ the UI.
 
    That queues only a file whose newest transcode report died on
    `Encoder av1_qsv is disabled` and `No next plugin`.
+
+   After the workdir-bind / ENOSPC fix, files stuck on
+   **Transcode error** can be queued the same way (dry-run first):
+
+   ```bash
+   python3 /mnt/nfs/media/arr-stack/tdarr/flow/requeue_transcode_errors.py
+   python3 /mnt/nfs/media/arr-stack/tdarr/flow/requeue_transcode_errors.py --apply
+   ```
+
+   Size-gate rejects and broken remuxes will fail again when they
+   run; that is expected.
 5. Pilot outside the library (temp or backup only): 8-bit SDR, HDR10,
    10-bit SDR, DV profile 5 (must refuse), DV 8.1, stereo-only,
    non-English. Probe AV1, transfer, Opus pair or stereo, language

@@ -62,8 +62,11 @@ makes ExePath resolve under `/temp` and the node looks for configs
 there. The node run script waits until `/proc/self/mountinfo` lists
 `/app/Tdarr_Node` as its own mount (a file marker on NFS would survive
 restarts and let the node start on the overlay before the bind). The
-Movies library cache is `.` (server directory) and does not move the
-job directory.
+Movies library cache is `/temp` (the NFS
+`jellyfin/cache/tdarr-temp` volume). A cache of `.` made Tdarr treat
+the server/node tree as cache and is rejected by
+`attach_fleet_av1_flow.py`. Job directories still live under the
+bound `/app/Tdarr_Node` (not under library cache).
 `NODE_OPTIONS=--require` loads a patch into every Node process in the
 container. It resolves a require id that contains `tdarr-workDir` and
 ends in `/script.js` against the worker cwd, and leaves every other

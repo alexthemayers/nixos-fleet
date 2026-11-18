@@ -74,6 +74,9 @@
     - src: tdarr/requeue_gpu_false_skips.py
       dest: /mnt/nfs/media/arr-stack/tdarr/flow/requeue_gpu_false_skips.py
       mode: "0755"
+    - src: tdarr/requeue_transcode_errors.py
+      dest: /mnt/nfs/media/arr-stack/tdarr/flow/requeue_transcode_errors.py
+      mode: "0755"
 
 - name: Install the Tdarr node workdir bind helper
   ansible.builtin.copy:

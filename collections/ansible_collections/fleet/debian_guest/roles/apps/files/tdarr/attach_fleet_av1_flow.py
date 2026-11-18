@@ -3,8 +3,8 @@
 
 Reads the live Tdarr API key and Radarr/Sonarr ApiKey values from the
 guest. Does not print secrets. Does not change pauseAllNodes or worker
-counts. Idempotent: upserts flow id fleet-av1 and rewrites the Movies
-library decisionMaker to Flows.
+counts. Idempotent: upserts flow id fleet-av1, rewrites the Movies
+library decisionMaker to Flows, and sets library cache to /temp.
 """
 
 from __future__ import annotations
@@ -20,6 +20,10 @@ from pathlib import Path
 
 FLOW_ID = "fleet-av1"
 MOVIES_NAME = "Movies"
+# Library cache must be the NFS /temp volume (jellyfin/cache/tdarr-temp).
+# A value of "." makes Tdarr treat the server/node tree as cache and scan
+# image files as leftovers (2026-11-15).
+MOVIES_CACHE = "/temp"
 CLASSIC_PLUGIN = "Tdarr_Plugin_fleet_hevc"
 FORBIDDEN_PLUGINS = {
     "ffmpegCommandStart",
@@ -263,9 +267,10 @@ def _attach_movies(base: str, api_key: str) -> bool:
         and decision.get("settingsFlows") is True
         and decision.get("settingsPlugin") is False
         and not (movies.get("pluginIDs") or [])
+        and movies.get("cache") == MOVIES_CACHE
     )
     if already:
-        print(f"Movies already on {FLOW_ID}")
+        print(f"Movies already on {FLOW_ID} with cache={MOVIES_CACHE}")
         return False
     decision["settingsFlows"] = True
     decision["settingsPlugin"] = False
@@ -273,6 +278,7 @@ def _attach_movies(base: str, api_key: str) -> bool:
         "flowId": FLOW_ID,
         "decisionMaker": decision,
         "pluginIDs": [],
+        "cache": MOVIES_CACHE,
     }
     _post(
         base,
@@ -286,7 +292,7 @@ def _attach_movies(base: str, api_key: str) -> bool:
     )
     print(
         f"attached {FLOW_ID} to {MOVIES_NAME} ({movies['_id']});"
-        f" cleared classic={bool(classic)}"
+        f" cache={MOVIES_CACHE}; cleared classic={bool(classic)}"
     )
     return True
 

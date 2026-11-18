@@ -1337,3 +1337,27 @@ groups:
         for: "5m"
         labels:
           severity: "critical"
+  - name: "media-automation"
+    rules:
+      # Early headroom on the apps guest root. Fleet-wide AlmostOutOfSpace
+      # only pages under 5% free; the 2026-11-13 Tdarr overlay fill and the
+      # 2026-11-14 climb to ~69% used would have been visible here first.
+      - alert: "AppsGuestRootDiskHigh"
+        annotations:
+          description: "proxmox-applications-debian `/` has only {{ printf \"%.1f\" $value }}% free. Check `df -h /`, Podman overlay under `/var/lib/*/`, and Tdarr `findmnt` for `/app/Tdarr_Node` (workdir bind). Runbook: docs/runbooks/media-automation.md."
+          summary: "Apps guest root disk is above 65% used"
+        expr: "(node_filesystem_avail_bytes{host=\"proxmox-applications-debian\",mountpoint=\"/\",fstype=\"ext4\"} / node_filesystem_size_bytes{host=\"proxmox-applications-debian\",mountpoint=\"/\",fstype=\"ext4\"} * 100) < 35"
+        for: "15m"
+        labels:
+          severity: "warning"
+      # ServiceDown only catches state=failed. A bind helper that exits
+      # non-zero, a stop that never restarts, or a long activating loop
+      # leave the unit non-active without staying failed.
+      - alert: "TdarrServiceNotActive"
+        annotations:
+          description: "tdarr.service on proxmox-applications-debian has not been active for 5 minutes. Check `systemctl status tdarr`, `journalctl -u tdarr`, and the node-home bind helper. UI probe is separate (EndpointDown on :8265)."
+          summary: "Tdarr is not active on the apps guest"
+        expr: "systemd_unit_state{name=\"tdarr.service\",state=\"active\",host=\"proxmox-applications-debian\"} == 0"
+        for: "5m"
+        labels:
+          severity: "critical"
