@@ -26,6 +26,7 @@ FLOW_JSON = TDARR / "flows/fleet-av1.json"
 ATTACH = TDARR / "attach_fleet_av1_flow.py"
 ENCODE = TDARR / "fleet_run_ffmpeg.js"
 REQUEUE = TDARR / "requeue_gpu_false_skips.py"
+REQUEUE_ERRORS = TDARR / "requeue_transcode_errors.py"
 REQUIRE_PATCH = TDARR / "tdarr_require_patch.js"
 NODE_RUN = TDARR / "tdarr_node_run"
 BIND_HELPER = TDARR / "tdarr_bind_node_workdirs.sh"
@@ -626,6 +627,22 @@ if (String(enc).includes('removed = true') || /removed\s*=\s*true/.test(
         self.assertIn("Skip: already a fleet encode", proc.stdout)
         self.assertIn("Refuse:", proc.stdout)
         self.assertIn("av1_qsv is not usable", proc.stdout)
+
+    def test_attach_script_sets_movies_cache_to_temp(self) -> None:
+        src = ATTACH.read_text(encoding="utf-8")
+        self.assertIn('MOVIES_CACHE = "/temp"', src)
+        self.assertIn('"cache": MOVIES_CACHE', src)
+        self.assertIn("movies.get(\"cache\") == MOVIES_CACHE", src)
+
+    def test_requeue_transcode_errors_defaults_to_dry_run(self) -> None:
+        src = REQUEUE_ERRORS.read_text(encoding="utf-8")
+        self.assertIn('DECISION = "Transcode error"', src)
+        self.assertIn('TARGET = "Queued"', src)
+        self.assertIn("--apply", src)
+        self.assertIn("if not args.apply:", src)
+        self.assertIn("FileJSONDB", src)
+        # bash -n the script via python -m py_compile
+        subprocess.run([sys.executable, "-m", "py_compile", str(REQUEUE_ERRORS)], check=True)
 
     def test_requeue_keeps_the_newest_report(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

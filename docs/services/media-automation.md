@@ -126,8 +126,9 @@ then never arrive. A failed `av1_qsv` check throws. An unconnected
 output is Tdarr's not-required verdict
 and retires the file. A deploy copies the flow artefacts, upserts the
 flow over the live API (injecting Radarr/Sonarr `ApiKey` from their
-`config.xml`), attaches it to Movies, and removes
-`Tdarr_Plugin_fleet_hevc`. It does not clear the pause. A changed node run script, require patch, or workdir bind helper
+`config.xml`), attaches it to Movies with library cache `/temp`, and
+removes `Tdarr_Plugin_fleet_hevc`. It does not clear the pause. A
+changed node run script, require patch, or workdir bind helper
 restarts the unit. Backup runs
 only on the encode path under
 `/mnt/nfs/media/arr-stack/tdarr/backup/` with relative paths. Shows
@@ -171,13 +172,18 @@ that default is 4 MiB so DHT/uTP does not overflow and fire
 
 ## Alerting
 
-`ServiceDown` / `ServiceCrashLooping` cover the six units. Blackbox
-job `blackbox_http_internal` probes the six tailnet URLs;
-`EndpointDown` uses `probe_success`. `TailscaleNodeUDPBufferErrors` is
-qBittorrent DHT on this host, not Tailscale itself. Dashboard: Grafana
-folder `fleet`, `fleet-media-automation` (includes UDP receive/send
-buffer drops). Queue depth and failed grabs need an exporter
-(`exportarr`) this flake does not package.
+`ServiceDown` / `ServiceCrashLooping` cover the *arr units. Blackbox
+job `blackbox_http_internal` probes the tailnet UIs (including Tdarr
+`:8265`); `EndpointDown` uses `probe_success`. `TdarrServiceNotActive`
+pages when `tdarr.service` is not active for 5 minutes (failed *or*
+stuck inactive/activating). `AppsGuestRootDiskHigh` warns when the
+apps guest `/` has under 35% free for 15 minutes (earlier than the
+fleet-wide 5% `NodeFilesystemAlmostOutOfSpace`).
+`TailscaleNodeUDPBufferErrors` is qBittorrent DHT on this host, not
+Tailscale itself. Dashboard: Grafana folder `fleet`,
+`fleet-media-automation` (unit state including Tdarr / qBittorrent,
+root disk used %, UDP buffer drops). Queue depth and failed grabs need
+an exporter (`exportarr`) this flake does not package.
 
 ## Out of scope
 

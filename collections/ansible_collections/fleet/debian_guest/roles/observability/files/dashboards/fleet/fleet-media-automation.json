@@ -33,7 +33,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count by (alertname, severity) (ALERTS{alertname=~\"EndpointDown|ServiceDown|ServiceCrashLooping\"})",
+          "expr": "count by (alertname, severity) (ALERTS{alertname=~\"EndpointDown|ServiceDown|ServiceCrashLooping|AppsGuestRootDiskHigh|TdarrServiceNotActive\"})",
           "legendFormat": "{{alertname}}",
           "refId": "A"
         }
@@ -121,8 +121,72 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "systemd_unit_state{name=~\"radarr.service|sonarr.service|prowlarr.service|qbittorrent.service|flaresolverr.service|bazarr.service\",state=\"active\"}",
+          "expr": "systemd_unit_state{name=~\"tdarr.service|radarr.service|sonarr.service|prowlarr.service|qbittorrent-nox.service|flaresolverr.service|bazarr.service\",state=\"active\"}",
           "legendFormat": "{{name}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Apps guest root disk used %",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 65
+              },
+              {
+                "color": "red",
+                "value": 95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 - (node_filesystem_avail_bytes{host=\"proxmox-applications-debian\",mountpoint=\"/\",fstype=\"ext4\"} / node_filesystem_size_bytes{host=\"proxmox-applications-debian\",mountpoint=\"/\",fstype=\"ext4\"} * 100)",
+          "legendFormat": "/ used %",
           "refId": "A"
         }
       ]
@@ -132,8 +196,8 @@
       "title": "UDP buffer errors (proxmox-applications-debian)",
       "gridPos": {
         "h": 8,
-        "w": 24,
-        "x": 0,
+        "w": 12,
+        "x": 12,
         "y": 12
       },
       "datasource": {
@@ -213,5 +277,5 @@
   "timezone": "browser",
   "title": "Media automation (alerts)",
   "uid": "fleet-media-automation",
-  "version": 1
+  "version": 2
 }

@@ -171,6 +171,12 @@ not alerted: five hosts sit above 0.25 for 4-38% of the time in normal
 operation. Tested in `scripts/rule-tests/host-memory-stalled.test.yaml`
 (sustained, bursty, moderate and healthy shapes).
 
+Media automation (`media-automation` group): `AppsGuestRootDiskHigh`
+(apps guest `/` under 35% free for 15 m) and `TdarrServiceNotActive`
+(`tdarr.service` not active for 5 m). Tested in
+`scripts/rule-tests/media-automation.test.yaml`. Dashboard:
+`fleet-media-automation`.
+
 Dashboard and rule PromQL are gated in CI by
 `make check-dashboard-jobs` (static; via `check-obs-config`) and
 `make check-live-promql` (scheduled/manual, `allow_failure`, needs
