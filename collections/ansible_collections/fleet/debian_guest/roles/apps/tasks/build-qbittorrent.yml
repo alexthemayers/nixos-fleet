@@ -33,7 +33,7 @@
       - podman
       - image
       - exists
-      - localhost/fleet-qbittorrent:5.1.0
+      - localhost/fleet-qbittorrent:5.1.0-2
   args:
     chdir: /tmp
   register: debian_guest_qbittorrent_image
@@ -46,8 +46,10 @@
     argv:
       - podman
       - build
+      - --pull=newer
+      - --no-cache
       - --tag
-      - localhost/fleet-qbittorrent:5.1.0
+      - localhost/fleet-qbittorrent:5.1.0-2
       - /var/cache/fleet/qbittorrent
   when: debian_guest_qbittorrent_image.rc != 0
   async: 1800
@@ -67,7 +69,7 @@
       - save
       - --output
       - /var/cache/fleet/qbittorrent/image.tar
-      - localhost/fleet-qbittorrent:5.1.0
+      - localhost/fleet-qbittorrent:5.1.0-2
   when: debian_guest_qbittorrent_image.rc != 0
   changed_when: true
 

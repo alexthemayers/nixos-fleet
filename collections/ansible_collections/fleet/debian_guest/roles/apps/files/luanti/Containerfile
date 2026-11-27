@@ -1,8 +1,12 @@
-# Local image: Debian's luanti-server at 5.10.0, matching the guest package.
+# Local image: Debian's luanti-server 5.10.0+dfsg-5+deb13u1 (trixie security
+# fixes). The image tag in defaults/main.yml carries the Debian revision; bump
+# both together so build-luanti.yml rebuilds (it only builds a missing tag).
+# A newer Debian revision will fail this pin until the pin and the tag move together.
 # linuxserver's s6 needs capabilities we drop; the official registry has no 5.10 tag.
 FROM docker.io/library/debian:trixie-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends luanti-server \
+ && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends luanti-server=5.10.0+dfsg-5+deb13u1 \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /var/lib/luanti
 ENTRYPOINT ["/usr/libexec/luanti/luantiserver"]

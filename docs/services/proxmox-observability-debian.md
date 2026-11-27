@@ -43,7 +43,7 @@ Rootless Podman, host networking, digest-pinned (the tag is a comment beside eac
 `https://prometheus.alexmayers.co.za` behind forward-auth for group
 `grafana admin`), Loki 3.7.9
 (filesystem, 62 days,
-`MemoryMax` 768M), Grafana 13.3.0 (`MemoryMax` 1G), Alertmanager 0.34.2,
+`MemoryMax` 768M), Grafana 13.3.2 (`MemoryMax` 1G), Alertmanager 0.34.2,
 ntfy 2.37.2, blackbox exporter 0.29.1, graphite exporter 0.17.0,
 Tailscale exporter 0.7.1. Each unit's podman and conmon add about 50 MiB of
 anonymous memory to its cgroup, so the small exporters (blackbox, graphite,

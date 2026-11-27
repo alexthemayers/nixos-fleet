@@ -35,6 +35,7 @@
       PAPERLESS_CONSUMPTION_DIR=/mnt/nfs/paperless/consume
       PAPERLESS_MEDIA_ROOT=/mnt/nfs/paperless/media
       PAPERLESS_URL=https://paperless.alexmayers.co.za
+      PAPERLESS_ALLOWED_HOSTS=proxmox-applications-debian
       PAPERLESS_TRUSTED_PROXIES=100.64.0.0/10
       PAPERLESS_BIND_ADDR=0.0.0.0
       PAPERLESS_PORT=28981

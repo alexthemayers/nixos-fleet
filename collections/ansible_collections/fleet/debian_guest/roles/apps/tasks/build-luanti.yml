@@ -33,7 +33,7 @@
       - podman
       - image
       - exists
-      - localhost/fleet-luanti-server:5.10.0
+      - localhost/fleet-luanti-server:5.10.0-deb13u1
   args:
     chdir: /tmp
   register: debian_guest_luanti_image
@@ -46,8 +46,10 @@
     argv:
       - podman
       - build
+      - --pull=newer
+      - --no-cache
       - --tag
-      - localhost/fleet-luanti-server:5.10.0
+      - localhost/fleet-luanti-server:5.10.0-deb13u1
       - /var/cache/fleet/luanti
   when: debian_guest_luanti_image.rc != 0
   async: 1800
@@ -67,7 +69,7 @@
       - save
       - --output
       - /var/cache/fleet/luanti/image.tar
-      - localhost/fleet-luanti-server:5.10.0
+      - localhost/fleet-luanti-server:5.10.0-deb13u1
   when: debian_guest_luanti_image.rc != 0
   changed_when: true
 

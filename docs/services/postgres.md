@@ -195,3 +195,33 @@ alert exists to catch. Before starting, check free space on
 `/var/lib/postgresql` (the largest index is 34 MB, in `immich`) and that
 last night's `postgresqlBackup` landed. 2026-11-08: 1,770 indexes in about
 40 s.
+
+## After 17.12
+
+A dump/restore is not required
+([17.12 release notes](https://www.postgresql.org/docs/release/17.12/)),
+but two kinds of existing index are not repaired by the package update and
+must be rebuilt: btree indexes on `bpchar` (no length; `CHAR(n)` is safe)
+and GiST indexes using `gist_trgm_ops` (`contrib/pg_trgm`; GitLab uses
+these heavily).
+
+Run this after the 17.12 binary is in use (after `make deploy-host
+HOST=xcloud-postgres` and the reboot). In each database, on port 5433,
+the same way as the collation repair. If the first query prints nothing
+in every database, there is nothing to rebuild.
+
+```sql
+-- in each database; \gexec runs each generated statement on its own
+select distinct format('REINDEX INDEX CONCURRENTLY %s', i.indexrelid::regclass)
+from pg_index i
+join pg_class c on c.oid = i.indexrelid
+join pg_am am on am.oid = c.relam
+join pg_opclass oc on oc.oid = any(i.indclass::oid[])
+where i.indrelid >= 16384
+  and ((am.amname = 'btree' and oc.opcintype = 'bpchar'::regtype)
+       or oc.opcname = 'gist_trgm_ops')
+\gexec
+select count(*) from pg_index where not indisvalid;  -- must be 0
+```
+
+Stop on the first error and fix invalid `_ccnew` leftovers before going on.
