@@ -38,7 +38,8 @@ debian_guest_datadog_key_sha256: 954b17e0d81bef0028e0c65ea6e07626b5bdb1dc2f4abf5
 debian_guest_nix_version: "2.35.4"
 debian_guest_nix_installer_sha256: 118c3dfa04bdc946b3f577365b9a295607142c9b920e2c07b184e266d62b1ee1
 
-# Vector, pinned to the version the hypervisor and the NixOS hosts run. Keep
+# Vector, pinned to the version the hypervisor runs (NixOS hosts take nixpkgs'
+# Vector, which can run ahead of the apt repo; docs/services/vector.md). Keep
 # equal to vector_version in ansible/group_vars/all/vars.yml;
 # scripts/check-vector-config.py fails when they differ.
 debian_guest_vector_version: "0.61.0-1"

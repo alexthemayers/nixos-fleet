@@ -1,8 +1,12 @@
-# Local image: Debian's qbittorrent-nox 5.1.0, matching the guest package.
+# Local image: Debian's qbittorrent-nox 5.1.0-2 (trixie). The image tag in
+# defaults/main.yml carries the Debian revision; bump both together so
+# build-qbittorrent.yml rebuilds (it only builds a missing tag).
+# A newer Debian revision will fail this pin until the pin and the tag move together.
 # Keeps --profile layout (qBittorrent/{config,data,cache}); home-operations
 # uses XDG paths that do not match the live NFS profile.
 FROM docker.io/library/debian:trixie-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends qbittorrent-nox \
+ && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends qbittorrent-nox=5.1.0-2 \
  && rm -rf /var/lib/apt/lists/*
 ENTRYPOINT ["/usr/bin/qbittorrent-nox", "--profile=/config", "--webui-port=8081", "--confirm-legal-notice"]

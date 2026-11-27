@@ -11,7 +11,7 @@ set or change `MemoryMax`, `MemoryHigh`, or `GOMEMLIMIT`. Agent constraint:
 | `proxmox` (hypervisor) | 94 GiB physical | Guest commit is the sum below. `ProxmoxMemoryPressureHigh`/`Critical` and `ProxmoxHostSwapping` guard the host. Do not raise a guest without checking `MemAvailable`. |
 | `truenas-scale` (VM 100) | 24 GiB | ZFS ARC for media **and** guest-root NFS ([nfs-vm-roots](adr/2026-09-07-nfs-vm-roots.md)). |
 | `proxmox-applications-debian` (VM 109) | 12 GiB | Apps. [ADR](adr/2026-11-01-debian-applications-guest.md). |
-| `proxmox-gitlab-debian` (VM 110) | 12 GiB | Debian GitLab + registry caches. Omnibus `gitlab-ce` 19.5.3. |
+| `proxmox-gitlab-debian` (VM 110) | 12 GiB | Debian GitLab + registry caches. Omnibus `gitlab-ce` 19.6.2. |
 | `proxmox-observability-debian` (VM 111) | 8 GiB | Prometheus, Loki, Grafana, ntfy. [ADR](adr/2026-11-04-debian-observability-guest.md). |
 | `proxmox-dev-debian` (VM 112) | 16 GiB | GitLab runner and the x86 builder. Answers as `proxmox-dev`. Podman service cap 14 GiB. |
 | `xcloud-postgres` | 1 GiB | [ADR](adr/2026-09-04-xcloud-postgres-1g.md) |

@@ -37,13 +37,14 @@ the check fails with a missing-file or missing-variable error until you do.
 Each consumer sets only `inputs` and `endpoint` on the sink and its own
 `journald` source. NixOS hosts read the whole journal
 (`current_boot_only = false`). Debian trixie is systemd 257, where Vector
-rejects that (seen on 0.57; the fleet runs 0.61.0), so the Debian guests and
+rejects that (seen on 0.57; the apt pin is 0.61.0), so the Debian guests and
 the Proxmox host use `true`.
 
 The Debian guests and the Proxmox host install Vector from the Datadog apt repo
 at a pinned version, `debian_guest_vector_version` and `vector_version`
 (`0.61.0-1`), so a repo update cannot change the pipeline under a deploy. The
-NixOS hosts take theirs from nixpkgs. `make check-vector-config` fails if the
+NixOS hosts take theirs from nixpkgs (0.62.0 at the 2026-11-22 lock; the apt
+repo tops out at 0.61.0-1). `make check-vector-config` fails if the
 two pins differ. To bump: change both, run the check, then deploy the guests
 and the hypervisor.
 

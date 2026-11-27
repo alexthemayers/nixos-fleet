@@ -1,8 +1,9 @@
-# Thin runtime for the host's /opt/paperless tree (v3.1.3). The official
+# Thin runtime for the host's /opt/paperless tree (v3.5.1). The official
 # paperless-ngx image is multi-GB (transformers) and does not fit this guest's
 # root disk; s6 also fails under keep-id. Bind-mount /opt/paperless at runtime.
 FROM docker.io/library/debian:trixie-slim
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
       fonts-liberation \

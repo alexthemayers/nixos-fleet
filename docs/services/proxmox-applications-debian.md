@@ -74,6 +74,16 @@ Debian and Debian-Security updates apply at 03:30 and the guest restarts at
 Third-party repositories and images change in the monthly window:
 [updates.md](../runbooks/updates.md).
 
+Unattended upgrades do not reach the local images (`localhost/fleet-luanti-server`,
+`localhost/fleet-qbittorrent`, `localhost/fleet-paperless`): each is built from
+`debian:trixie-slim` only when its tag is missing. To pick up Debian security fixes, bump
+the package pin in its Containerfile and the tag in `roles/apps/defaults/main.yml` together
+(the tag carries the Debian revision, e.g. `5.10.0-deb13u1`). The next playbook run builds
+with `--pull=newer --no-cache` and `apt-get upgrade` and rewrites the unit, but does not
+restart it: run `systemctl restart <unit>` afterwards, as for a digest bump
+([updates.md](../runbooks/updates.md)). Old tags stay in the root and app stores until
+pruned.
+
 ## What it configures
 
 Hostname, locale `en_US.UTF-8`, timezone `Africa/Johannesburg`, SSH
