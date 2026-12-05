@@ -29,7 +29,7 @@
 # Repository GPG keys
 # ---------------------------------------------------------------------------
 
-# Vendor keys are pinned by sha256 (docs/adr/2026-11-06-pin-ansible-downloads.md).
+# Vendor keys are pinned by sha256 (docs/decisions.md).
 # A rotated key fails this task; refresh the hash after checking the vendor.
 # CURRENT and C0962C7D are the same key today (same hash). When Datadog
 # rotates CURRENT, only the CURRENT pin breaks; that is intended.

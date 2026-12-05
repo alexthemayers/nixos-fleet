@@ -1,7 +1,6 @@
 {
   host = "proxmox-applications-debian";
   port = 8222;
-  docs = "docs/services/vaultwarden.md";
   module = null;
   edge = {
     domain = "vaultwarden.alexmayers.co.za";

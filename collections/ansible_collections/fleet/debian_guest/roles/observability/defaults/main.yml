@@ -26,7 +26,7 @@ debian_guest_obs_images:
 # Each podman unit carries about 50 MiB of anonymous memory (podman run and
 # conmon sit in the unit's cgroup), so an exporter cap below 128M leaves the
 # exporter a few MiB. Blackbox at 64M sat throttled with 3M memory.high events
-# and every probe timed out (2026-11-08). docs/memory.md
+# and every probe timed out (2026-11-08).
 debian_guest_obs_units:
   - name: prometheus
     description: Prometheus

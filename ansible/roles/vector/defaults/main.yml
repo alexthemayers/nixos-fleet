@@ -1,5 +1,5 @@
 ---
-# Shared with the NixOS hosts and the Debian guests (docs/services/vector.md).
+# Shared with the NixOS hosts and the Debian guests (docs/services/observability.md).
 # playbook_dir is ansible/ when run from `make deploy-proxmox-host`.
 vector_config_dir: "{{ playbook_dir }}/../config/vector"
 # host label on every Loki line (journal_remap `host_name`).

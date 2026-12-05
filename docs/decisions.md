@@ -1,0 +1,36 @@
+# Decisions
+
+Decisions that still constrain work, one line each, with the reason. Older
+ADRs live in git history (`git log -- docs/adr`). Add a row when you make a
+decision a future reader would find surprising.
+
+| Decision | Why |
+|---|---|
+| Edge WAF (Coraza) stays DetectionOnly. | Blocking mode false-positives on Grafana, GitLab and Immich. |
+| oauth2-proxy is opt-in per vhost (`forwardAuth` / `hybridForwardAuth`), not fleet-wide. | Most apps have their own Keycloak OIDC. |
+| Grafana `/api/*` with `Authorization: Bearer` skips forward-auth (`edge.apiBearerBypass`). | MCP and API clients send Bearer tokens; the UI keeps both gates. |
+| Prometheus UI is public behind forward-auth for group `grafana admin`; Alertmanager is tailnet-only. | Prometheus has no login of its own. |
+| No internal load balancer: Caddy and clients dial the serving host directly. | Replicas shared power, CPU and NFS, so an LB bought nothing. |
+| `xcloud-caddy`, `xcloud-postgres` and `truenas-scale` are accepted single points of failure. | Home server; no HA. |
+| No Attic or private cache. Hosts substitute from `cache.nixos.org`; deploys build on the builder and `nix copy` with deploy-rs. | Small VMs OOM building locally; the public cache is enough. |
+| CI is lint only; merging deploys nothing. The operator runs `make deploy*`. | Production changes stay an explicit action. |
+| The Proxmox host is Ansible (`ansible/`); its vault password stays off git. | PVE is Debian; vault and sops stay separate. |
+| Proxmox Administrator is `alex.mayers@Keycloak`, declared in `ansible/roles/pve_config`. | That is the userid OpenID creates; UI-only ACLs drift. |
+| Keycloak uses realm `master`; `/admin*` is aborted at the edge unless from `100.64.0.0/10`. | Admin console must not face the internet. |
+| Jellyfin and Grafana access come from Keycloak client roles on the `roles` claim; admin is group `jellyfin admin` / `grafana admin`. | Membership lives in Keycloak, not in each app. |
+| Jellyfin XML config is managed from the repo; CanonicalLinks from the server are merged back on deploy. | UI changes otherwise vanish on restart; links are runtime identity. |
+| Jellyfin transcode throttling stays on (180 s delay, 720 s segment keep). | Stops transcodes racing ahead and filling the cache. |
+| Radarr/Sonarr own acquisition, write NFO files and refresh Jellyfin; Bazarr writes external `.srt`. Anime and Documentaries keep sidecar NFOs. | *arr has the TMDB/TVDB match; Jellyfin sees imports without a scan. |
+| Media is stored as AV1 (≤40 Mbps) with Opus 5.1 + stereo. Spec: `scripts/media_optimize_plan.py`. | Browsers Direct Play AV1. |
+| `xcloud-postgres` is sized for 1 GiB RAM (small `shared_buffers`, PgBouncer pools). | Cheapest cloud VM. |
+| Postgres collation drift after a glibc bump is alerted and fixed with targeted `REINDEX INDEX CONCURRENTLY`. | Only the affected indexes need rebuilding. |
+| Logs ship with Vector (not Alloy); one pipeline in `config/vector/` used by Nix and Ansible. | Smaller, disk-buffered, one source. |
+| Prometheus and Loki keep 62 days on local disk; no object store. | Garage and Mimir were removed as overhead. |
+| Guests patch nightly (unattended-upgrades, staggered reboots); host and TrueNAS update in manual quarterly windows. | Host and TrueNAS reboots take everything down. |
+| The LAN router reboots only on request, via `make reboot-router`, one login attempt. | Three failed logins lock the account. |
+| Every Ansible download is checksum-pinned; collections are version-pinned. | A changed upstream file fails closed. |
+| Desktops (`gaming`, `m3pro`) are excluded from packet-loss and target-down alerts. | They sleep. |
+| ntfy JSON `priority` is an integer; `click` only for absolute URLs. | ntfy rejects anything else. |
+| rustfin is tailnet-only (`:8097`) with Keycloak OIDC. | Not ready for the WAN. |
+| Smokeping exporter has `restartIfChanged = false`. | A `tailscaled` restart during a switch made it fail activation. |
+| Decommissioned, do not recreate: Coder, Garage/Mimir (zvol `ssd/garage-iscsi`), rpi4 and aarch64 NixOS, Attic, NixOS VMs 101–103 and 106. | Replaced or not worth the upkeep. |

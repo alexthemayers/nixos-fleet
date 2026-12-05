@@ -1,39 +1,60 @@
-# Agent notes for nixos-fleet
+# nixos-fleet
 
-Agent do/don't lives in [`.cursor/rules/`](.cursor/rules/), not in this file.
-Do not grow this file. Dedup and layering:
-[`.cursor/rules/agent-source-of-truth.mdc`](.cursor/rules/agent-source-of-truth.mdc).
+Homelab. `proxmox` (Debian/PVE, `ansible/`) runs TrueNAS and four Debian
+guests (`collections/.../fleet/debian_guest`) that are moving into a NixOS
+container on the host. `xcloud-caddy`, `xcloud-postgres` and `gaming` are
+flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
 
-| Rule | When |
-|------|------|
-| [agent-source-of-truth.mdc](.cursor/rules/agent-source-of-truth.mdc) | always — where instruction lives |
-| [git-commits.mdc](.cursor/rules/git-commits.mdc) | always — operator commits |
-| [git-branch-from-main.mdc](.cursor/rules/git-branch-from-main.mdc) | always — pull main, branch before work |
-| [zero-debt.mdc](.cursor/rules/zero-debt.mdc) | always — no known leftover; no CI gap |
-| [fmt-lint.mdc](.cursor/rules/fmt-lint.mdc) | always — done bar |
-| [docs-adrs.mdc](.cursor/rules/docs-adrs.mdc) | always — docs are part of the change |
-| [docs-formatting.mdc](.cursor/rules/docs-formatting.mdc) | `docs/**`, README |
-| [code-practices.mdc](.cursor/rules/code-practices.mdc) | always — secrets, waitForHost, no Attic |
-| [code-nix.mdc](.cursor/rules/code-nix.mdc) | `**/*.nix` |
-| [code-scripts.mdc](.cursor/rules/code-scripts.mdc) | `scripts/**`, Makefile |
-| [deploy.mdc](.cursor/rules/deploy.mdc) | always — where to build and switch |
-| [infrastructure.mdc](.cursor/rules/infrastructure.mdc) | always — landmines and freezes |
-| [inventory-secrets.mdc](.cursor/rules/inventory-secrets.mdc) | always — adding a host, per-host sops |
-| [alerts-on-fix.mdc](.cursor/rules/alerts-on-fix.mdc) | always — alert after a fix |
-| [alert-timeseries.mdc](.cursor/rules/alert-timeseries.mdc) | always — vet PromQL against Prometheus |
-| [prometheus-scrape.mdc](.cursor/rules/prometheus-scrape.mdc) | always — scrape new services |
-| [alert-fidelity.mdc](.cursor/rules/alert-fidelity.mdc) | always — quiet, accurate alerts |
-| [memory-limits.mdc](.cursor/rules/memory-limits.mdc) | always — document MemoryMax |
-| [grafana-dashboards.mdc](.cursor/rules/grafana-dashboards.mdc) | always — dashboard with each alert |
-| [router-reboot.mdc](.cursor/rules/router-reboot.mdc) | always — router reboot on request only |
-| [distill.mdc](.cursor/rules/distill.mdc) | always — distill preferences into rules, skills, ledger |
+## Keep it simple
+- Write code a five-year-old could follow: plain names, few layers, no helper
+  until it is used twice.
+- Delete; don't deprecate. Git history is the archive.
+- Home server: no uptime guarantees. Prefer one simple cutover with downtime
+  over staged migrations.
+- Prove changes against the real system (`--check --diff`, dry-activate, curl,
+  query Prometheus). Don't write tests for scripts or config, or checkers.
+- CI is `make ci`: fmt check, `nix flake check`, ansible-lint, shellcheck.
+  Don't add gates.
 
-Operational facts (make targets, CI vs local, script index, operator rsync):
-[docs/deployments.md](docs/deployments.md). Decisions:
-[docs/adr/README.md](docs/adr/README.md). Service docs: [docs/](docs/).
-Custom options: [docs/custom-options.md](docs/custom-options.md).
-How to tag claims: [docs/how-to-audit.md](docs/how-to-audit.md).
+## Docs
+- Say only what the code can't: where data lives, how to restore, gotchas,
+  external dependencies. One file per service, 30 lines max. Runbooks only
+  for disaster recovery.
+- When something stops running, delete its doc in the same change.
+- A decision that would surprise a reader: one line + why in
+  `docs/decisions.md`.
+- Behaviour change: update the one doc that covers it, in the same change.
+- Keep this file under 60 lines.
 
-Read order when touching a service: `.cursor/rules/` →
-[docs/adr/README.md](docs/adr/README.md) →
-[docs/deployments.md](docs/deployments.md) → the service or host doc.
+## Git
+- Don't commit or push unless asked in that turn. The operator is the only
+  author: no co-author trailers.
+- Before work: fetch, update `main`, branch from it.
+- Done means `make fmt` and `make ci` pass.
+
+## Deploy
+- x86 Nix builds run on `root@proxmox-dev` over `ssh -A`, never from the
+  laptop or `gaming` (`docs/deployments.md`).
+- Deploy only the host you changed. Merging doesn't deploy.
+- After a switch, restart changed units that have `restartIfChanged = false`,
+  then read their journal.
+- Roll back with `system-N-link/bin/switch-to-configuration switch`;
+  `nixos-rebuild --rollback` is broken.
+
+## Secrets
+- Never in the Nix store, docs, commits or command lines. sops per host in
+  `secrets/<host>/`, injected via sops templates / `EnvironmentFile`.
+- Never commit `ansible/.vault_pass.txt`.
+
+## Monitoring
+- New services get scraped. Alerts are quiet and actionable: check the
+  PromQL against live Prometheus (`proxmox-observability-debian:9090`).
+- When a fix exposes a silent failure, add an alert for it.
+
+## Landmines
+- Keycloak: never empty `parent_group` (top level is a single space).
+  `/admin` needs a tailnet source IP.
+- Router: reboot only when asked in that turn, with `make reboot-router`.
+  One login attempt. Never between 01:30 and 05:30.
+- Substituters are `cache.nixos.org` only. No Attic.
+- Nix eval sees only git-tracked files: `git add` new files.

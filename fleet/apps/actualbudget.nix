@@ -1,7 +1,6 @@
 {
   host = "proxmox-applications-debian";
   port = 5006;
-  docs = "docs/services/actualbudget.md";
   module = null;
   unit = "actual";
   edge = {

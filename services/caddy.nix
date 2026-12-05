@@ -449,7 +449,7 @@ in
           assertion = notDetection == [ ] && blocking == [ ];
           message = ''
             Coraza must stay SecRuleEngine DetectionOnly
-            (docs/adr/2026-08-29-waf-detection-only.md). A vhost is missing
+            (docs/decisions.md). A vhost is missing
             DetectionOnly or sets SecRuleEngine On.
           '';
         }
@@ -460,7 +460,7 @@ in
           message = ''
             Git smart HTTP on gitlab.alexmayers.co.za must skip Coraza.
             A pack stalls in ProcessRequestBody even in DetectionOnly
-            (docs/adr/2026-08-29-waf-detection-only.md).
+            (docs/decisions.md).
           '';
         }
       ];

@@ -5,7 +5,7 @@
 # mem_cgroup_handle_over_high, systemd still says "active", and it serves
 # nothing. Blackbox at 64M and Vaultwarden at 128M both sat like that on
 # 2026-11-08 (3M and 41k memory.high events). No exporter publishes
-# memory.events, so UnitMemoryThrottled reads this file. docs/monitoring.md
+# memory.events, so UnitMemoryThrottled reads this file.
 #
 # FLEET_CGROUP_DIR and FLEET_TEXTFILE_DIR are overridable for the test.
 set -euo pipefail

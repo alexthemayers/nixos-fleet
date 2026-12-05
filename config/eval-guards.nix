@@ -53,7 +53,7 @@ in
       assertion = hostFileHits == [ ];
       message = ''
         hosts/ must not enable applications. Put host, port, and vhost in
-        fleet/apps and the service module (docs/adr/2026-09-18-fleet-apps-enable-by-host.md):
+        fleet/apps and the service module (docs/decisions.md):
         ${lib.concatStringsSep "\n" hostFileHits}
       '';
     }
@@ -61,7 +61,7 @@ in
       assertion = atticCache == [ ];
       message = ''
         Deployed hosts must not list Attic in nix.settings.substituters
-        or extra-substituters (docs/adr/2026-11-03-decommission-attic.md).
+        or extra-substituters (docs/decisions.md).
         Found: ${lib.concatStringsSep ", " atticCache}
       '';
     }

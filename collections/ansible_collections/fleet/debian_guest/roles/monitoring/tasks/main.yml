@@ -188,7 +188,7 @@
 
 # --- Vector -> Loki --------------------------------------------------------
 
-# Pinned by sha256 and read from disk (docs/adr/2026-11-06-pin-ansible-downloads.md).
+# Pinned by sha256 and read from disk (docs/decisions.md).
 - name: Install the Datadog signing key for Vector
   ansible.builtin.get_url:
     url: https://keys.datadoghq.com/DATADOG_APT_KEY_CURRENT.public

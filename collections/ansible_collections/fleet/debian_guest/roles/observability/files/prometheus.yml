@@ -292,16 +292,6 @@ scrape_configs:
     static_configs:
       - targets:
           - "proxmox-gitlab-debian:8082"
-  - job_name: "gitlab-runner"
-    relabel_configs:
-      - regex: "([^:]+):.*"
-        replacement: "$1"
-        source_labels:
-          - "__address__"
-        target_label: "host"
-    static_configs:
-      - targets:
-          - "proxmox-dev:9252"
   - job_name: "vikunja"
     metrics_path: "/api/v1/metrics"
     relabel_configs:

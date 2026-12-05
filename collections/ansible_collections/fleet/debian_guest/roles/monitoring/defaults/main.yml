@@ -17,12 +17,12 @@ debian_guest_node_exporter_args:
 # script). playbook_dir → repo root is five levels up, same as vector.
 debian_guest_iperf_coordinator_src: "{{ playbook_dir }}/../../../../../scripts/iperf3-speedtest-coordinator.py"
 debian_guest_iperf_prom_dir: /var/lib/prometheus/node-exporter
-# Fleet default (docs/memory.md). Cap Vector so a backed-up Loki cannot push
+# Fleet default. Cap Vector so a backed-up Loki cannot push
 # the guest into OOM; the disk buffer absorbs the outage instead of the heap.
 debian_guest_vector_memory_high: 192M
 debian_guest_vector_memory_max: 256M
 # Shared Vector pipeline (config/vector/), also used by NixOS and the Proxmox
 # host. playbook_dir is playbooks/ inside the collection; the repo root is
-# five levels up. docs/services/vector.md.
+# five levels up. docs/services/observability.md.
 debian_guest_vector_config_dir: "{{ playbook_dir }}/../../../../../config/vector"
 debian_guest_loki_endpoint: http://proxmox-observability-debian:3100

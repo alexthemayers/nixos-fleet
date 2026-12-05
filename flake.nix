@@ -93,67 +93,29 @@
 
       # Reads fleet/apps/*.nix (not config.fleet.apps) so heavy modules are
       # only imported on the host that runs them.
-      # See docs/adr/2026-09-18-fleet-apps-enable-by-host.md.
+      # See docs/decisions.md.
       fleetAppModules = import ./config/fleet-app-imports.nix nixpkgs.lib;
     in
     {
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
-      packages = forAllSystems (
-        pkgs:
-        {
-          # GitLab jobs use the nixos/nix image (Nix preinstalled) plus this
-          # join: bash, make, openssh, python3, nodejs, rsync, ansible, ansible-lint.
-          ci-tools = pkgs.symlinkJoin {
-            name = "ci-tools";
-            paths = [
-              pkgs.ansible
-              pkgs.ansible-lint
-              # amtool: attr is prometheus-alertmanager (not pkgs.alertmanager).
-              pkgs.prometheus-alertmanager
-              pkgs.bash
-              pkgs.coreutils
-              pkgs.diffutils
-              pkgs.findutils
-              # scripts/updates-*.sh and their tests call awk; the nixos/nix
-              # image has none.
-              pkgs.gawk
-              pkgs.git
-              pkgs.gnugrep
-              pkgs.gnumake
-              pkgs.gnused
-              pkgs.gnutar
-              pkgs.gzip
-              # The Tdarr classify test loads fleet_classify.js and calls it.
-              pkgs.nodejs
-              pkgs.openssh
-              # promtool is the prometheus.cli output, not pkgs.prometheus.
-              pkgs.prometheus.cli
-              # scripts/test_apps_image_pull.py renders the apps role's templates.
-              (pkgs.python3.withPackages (ps: [
-                ps.jinja2
-                ps.pyyaml
-              ]))
-              pkgs.rsync
-              pkgs.shellcheck
-            ]
-            # check-vector-config runs `vector validate`. Darwin builds Vector
-            # from source, so Darwin skips it (ALLOW_NO_VECTOR=1).
-            ++ nixpkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.vector;
-            meta.description = "CLI tools GitLab jobs need on top of nixos/nix";
-          };
-        }
-        // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-          jellyfin-io-bench = pkgs.buildGoModule {
-            pname = "jellyfin-io-bench";
-            version = "1.0.0";
-            src = ./scripts/jellyfin-io-bench;
-            vendorHash = null;
-            env.CGO_ENABLED = "0";
-            meta.mainProgram = "jellyfin-io-bench";
-            meta.description = "Jellyfin 4K transcode and Direct Play I/O bench; run on proxmox-applications-debian";
-          };
-        }
-      );
+      packages = forAllSystems (pkgs: {
+        # Tools the GitLab CI job adds on top of the nixos/nix image.
+        ci-tools = pkgs.symlinkJoin {
+          name = "ci-tools";
+          paths = [
+            pkgs.ansible
+            pkgs.ansible-lint
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.findutils
+            pkgs.git
+            pkgs.gnugrep
+            pkgs.gnumake
+            pkgs.gnused
+            pkgs.shellcheck
+          ];
+        };
+      });
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           buildInputs = [
@@ -161,8 +123,6 @@
             pkgs.git
             pkgs.openssh
             pkgs.gnumake
-            # scripts/check-inventory.sh and scripts/check-secrets.sh
-            pkgs.python3
           ];
         };
       });

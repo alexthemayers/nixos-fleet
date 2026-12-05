@@ -1,7 +1,6 @@
 {
   host = "proxmox-applications-debian";
   port = 7777;
-  docs = "docs/services/keycloak.md";
   module = null;
   edge = {
     domain = "identity.alexmayers.co.za";

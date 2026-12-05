@@ -1,7 +1,6 @@
 {
   host = "proxmox-observability-debian";
   port = 2586;
-  docs = "docs/services/ntfy.md";
   module = null;
   dashboard = "fleet-ntfy.json";
   edge = {

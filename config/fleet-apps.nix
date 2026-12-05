@@ -229,10 +229,6 @@ in
               default = name;
               description = "systemd unit name without .service.";
             };
-            docs = lib.mkOption {
-              type = lib.types.str;
-              description = "Repo-relative service doc path.";
-            };
             module = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;
@@ -352,7 +348,6 @@ in
         ) apps;
         repo = ../.;
         named = lib.mapAttrsToList (n: a: a // { name = n; }) cfg;
-        missingDocs = lib.filter (a: !(builtins.pathExists (repo + "/${a.docs}"))) named;
         missingModules = lib.filter (
           a: a.module != null && !(builtins.pathExists (repo + "/${a.module}"))
         ) named;
@@ -430,13 +425,6 @@ in
           '';
         }
         {
-          assertion = missingDocs == [ ];
-          message = ''
-            fleet.apps docs path does not exist:
-            ${lib.concatMapStringsSep ", " (a: "${a.name} -> ${a.docs}") missingDocs}
-          '';
-        }
-        {
           assertion = missingModules == [ ];
           message = ''
             fleet.apps module path does not exist:
@@ -453,13 +441,13 @@ in
         {
           assertion = wrongListener == [ ];
           message = ''
-            Edge TLS terminates on xcloud-caddy only (docs/adr/2026-09-07-no-internal-lb.md):
+            Edge TLS terminates on xcloud-caddy only (docs/decisions.md):
             ${lib.concatMapStringsSep ", " (a: "${a.name} listenerHost=${a.edge.listenerHost}") wrongListener}
           '';
         }
         {
           assertion = !keycloakAuth;
-          message = "Keycloak is the IdP; fleet.apps.keycloak.edge.auth must stay null (docs/adr/2026-08-29-oauth2-proxy-coverage.md)";
+          message = "Keycloak is the IdP; fleet.apps.keycloak.edge.auth must stay null (docs/decisions.md)";
         }
         {
           assertion = bearerBypassWithoutHybrid == [ ];
@@ -488,14 +476,14 @@ in
           message = ''
             Prometheus has no login of its own. fleet.apps.prometheus.edge.auth
             must be "forward" and edge.allowedGroups must name a Keycloak group
-            (docs/adr/2026-11-12-prometheus-public-ui.md).
+            (docs/decisions.md).
           '';
         }
         {
           assertion = lib.all (p: lib.elem p cfg.gitlab.edge.wafBypassPaths) gitSmartHttp;
           message = ''
             Git smart HTTP must skip Coraza. A pack stalls in ProcessRequestBody
-            even with SecRuleEngine DetectionOnly (docs/adr/2026-08-29-waf-detection-only.md).
+            even with SecRuleEngine DetectionOnly (docs/decisions.md).
             fleet.apps.gitlab.edge.wafBypassPaths needs:
             ${lib.concatStringsSep " " gitSmartHttp}
           '';

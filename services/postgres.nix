@@ -81,7 +81,7 @@ in
 
         # Global pooling settings. Sized for the 1 GiB hub: each Postgres
         # backend is ~8–15 MiB private plus shared_buffers. See
-        # docs/adr/2026-09-04-xcloud-postgres-1g.md.
+        # docs/decisions.md.
         pool_mode = "transaction";
         max_client_conn = 200;
         default_pool_size = 4;
@@ -434,8 +434,7 @@ in
   # A nixpkgs bump that moves glibc changes the collation version the OS
   # provides; every database then needs its text indexes rebuilt. Export the
   # drift so PostgresCollationVersionMismatch fires instead of the next deploy
-  # leaving it silent (docs/services/postgres.md, "Collation after a glibc
-  # bump"). Written to the node_exporter textfile directory that
+  # leaving it silent (docs/services/postgres.md, "Collation drift"). Written to the node_exporter textfile directory that
   # config/network-testing.nix creates (0775 root:node-exporter).
   systemd.services.postgres-collation-metric = {
     description = "Write Postgres collation drift metrics for node_exporter";

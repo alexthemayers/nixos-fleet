@@ -12,7 +12,7 @@
   nix = {
     settings = {
       # Deployed hosts substitute from the public NixOS cache.
-      # docs/adr/2026-11-03-decommission-attic.md
+      # docs/decisions.md
       substituters = lib.mkForce [
         "https://cache.nixos.org"
       ];

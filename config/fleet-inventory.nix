@@ -11,18 +11,7 @@ in
   options.fleet.inventory = {
     hosts = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      description = ''
-        Every machine the fleet may address by name: NixOS hosts plus the
-        non-NixOS machines that are nonetheless scraped or depended on.
-
-        This exists because the same list was previously written out by hand in
-        six places - the Makefile, the CI ssh config, the smokeping argv, the
-        iperf3 mesh, the Prometheus scrape jobs and the docs - and they had
-        already drifted from each other. Four names in operator tooling
-        (proxmox-video, proxmox-gaming, proxmox-gitlab, proxmox-db) referred to
-        machines that no longer existed, so `make reboot-all` skipped seven live
-        hosts and reported success.
-      '';
+      description = "Every machine the fleet addresses by name, NixOS or not.";
     };
 
     nixosHosts = lib.mkOption {
@@ -30,23 +19,10 @@ in
       description = "Hosts built and deployed from this flake.";
     };
 
-    deployPausedHosts = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      description = ''
-        NixOS hosts that stay in the flake and in nixosHosts, but must
-        not be activated.
-      '';
-    };
-
     nodes = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule {
           options = {
-            sriovMac = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-              description = "iavf SR-IOV MAC on Proxmox VMs; null on bare metal and cloud.";
-            };
             tailscalePort = lib.mkOption {
               type = lib.types.port;
               description = "Unique WireGuard port for this host's tailscaled.";
@@ -65,8 +41,6 @@ in
         "xcloud-postgres"
         "gaming"
       ];
-
-      deployPausedHosts = [ ];
 
       hosts = cfg.nixosHosts ++ [
         # Not NixOS, load-bearing anyway.
@@ -96,15 +70,9 @@ in
       lib.mkForce cfg.nodes.${hostname}.tailscalePort
     );
 
-    # Scrape-target and host-relabel guards live in
-    # scripts/check-prometheus-scrapes.py (committed prometheus.yml). The
-    # old assertions here read config.services.prometheus.scrapeConfigs,
-    # which is empty now that proxmox-observability is gone.
     assertions =
       let
         missingNodes = lib.filter (h: !(cfg.nodes ? ${h})) cfg.nixosHosts;
-
-        pausedUnknown = lib.filter (h: !(lib.elem h cfg.nixosHosts)) cfg.deployPausedHosts;
       in
       [
         {
@@ -112,13 +80,6 @@ in
           message = ''
             fleet.inventory.nixosHosts without a fleet.inventory.nodes entry:
             ${lib.concatStringsSep ", " missingNodes}
-          '';
-        }
-        {
-          assertion = pausedUnknown == [ ];
-          message = ''
-            fleet.inventory.deployPausedHosts is not a subset of nixosHosts:
-            ${lib.concatStringsSep ", " pausedUnknown}
           '';
         }
       ];

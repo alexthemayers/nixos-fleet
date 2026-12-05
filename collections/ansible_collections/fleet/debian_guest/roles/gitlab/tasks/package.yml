@@ -11,7 +11,7 @@
     path: /etc/apt/sources.list.d/gitlab-ce.list
     state: absent
 
-# Pinned by sha256 and read from disk (docs/adr/2026-11-06-pin-ansible-downloads.md).
+# Pinned by sha256 and read from disk (docs/decisions.md).
 - name: Install the GitLab signing key
   ansible.builtin.get_url:
     url: https://packages.gitlab.com/gitlab/gitlab-ce/gpgkey
