@@ -1,7 +1,7 @@
 {
-  host = "proxmox-applications-debian";
+  host = "proxmox";
   port = 3456;
-  module = null;
+  module = "services/vikunja.nix";
   edge = {
     domain = "tasks.alexmayers.co.za";
     rateLimitZone = "tasks";

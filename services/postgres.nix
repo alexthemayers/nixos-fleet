@@ -5,9 +5,9 @@
   ...
 }:
 let
-  # Postgres backups land on the builder. Retention is 30 days, applied by
-  # tmpfiles on proxmox-dev-debian.
-  backupTarget = "backup-relay@proxmox-dev:/var/backup-relay/postgres_backups/";
+  # Postgres backups land on backup-relay in the proxmox container (TrueNAS
+  # behind it). Retention is 30 days, applied there (services/backup-relay.nix).
+  backupTarget = "backup-relay@proxmox:/mnt/nfs/backup-relay/postgres_backups/";
 in
 {
 
@@ -411,7 +411,7 @@ in
       # destination or a dropped connection used to lose the only local copy.
       SSH_CMD="${pkgs.openssh}/bin/ssh -i ${
         config.sops.secrets."ssh_backup/privkey".path
-      } -o StrictHostKeyChecking=yes"
+      } -p 2222 -o StrictHostKeyChecking=yes"
 
       ${pkgs.rsync}/bin/rsync -av -e "$SSH_CMD" \
         /var/backup/postgresql/ \

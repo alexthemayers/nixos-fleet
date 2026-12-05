@@ -44,13 +44,10 @@ in
 
       hosts = cfg.nixosHosts ++ [
         # Not NixOS, load-bearing anyway.
-        "proxmox" # the hypervisor, configured from ansible/
+        "proxmox" # the hypervisor (ansible/) and its NixOS container (hosts/proxmox)
         "truenas-scale" # NFS for nearly all file state
         "m3pro" # workstation, scraped on purpose
-        "proxmox-applications-debian" # VM 109; collection fleet.debian_guest
-        "proxmox-gitlab-debian" # VM 110; GitLab
-        "proxmox-observability-debian" # VM 111; metrics, logs, Grafana, ntfy
-        "proxmox-dev" # MagicDNS name of VM 112, the Debian builder
+        "proxmox-gitlab-debian" # VM 110; GitLab until nixpkgs has its version
       ];
 
       nodes = {

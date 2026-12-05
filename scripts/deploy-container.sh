@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Build the NixOS container `proxmox` and switch to it. Runs on the Proxmox
+# host, which has the Nix store the container shares.
+#
+#   ./scripts/deploy-container.sh            build, then switch (or start)
+#   ./scripts/deploy-container.sh rollback   switch back one generation
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# Non-login shells on the Debian host don't have Nix on PATH.
+export PATH=/nix/var/nix/profiles/default/bin:$PATH
+
+profile=/nix/var/nix/profiles/per-container/proxmox/system
+
+if [ "${1:-}" = rollback ]; then
+  nix-env -p "$profile" --rollback
+else
+  system=$(nix build --no-link --print-out-paths .#nixosConfigurations.proxmox.config.system.build.toplevel)
+  nix-env -p "$profile" --set "$system"
+fi
+
+if machinectl status proxmox >/dev/null 2>&1; then
+  systemd-run -M proxmox --wait --pipe --quiet \
+    /nix/var/nix/profiles/system/bin/switch-to-configuration switch
+else
+  systemctl start systemd-nspawn@proxmox
+fi

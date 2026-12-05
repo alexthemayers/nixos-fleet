@@ -1,5 +1,8 @@
 # Roll back a NixOS host
 
+The proxmox container: `scripts/deploy-container.sh rollback` on the host.
+The rest of this page is for deploy-rs hosts.
+
 > - `nixos-rebuild --rollback` is broken here (no `nixos-config` on
 >   `NIX_PATH`). Use the `system-N-link` form.
 > - The next `make deploy-host` pushes git and undoes the rollback. Revert in

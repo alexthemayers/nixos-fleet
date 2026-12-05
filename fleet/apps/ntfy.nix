@@ -1,7 +1,7 @@
 {
-  host = "proxmox-observability-debian";
+  host = "proxmox";
   port = 2586;
-  module = null;
+  module = "services/observability.nix";
   dashboard = "fleet-ntfy.json";
   edge = {
     domain = "ntfy.alexmayers.co.za";

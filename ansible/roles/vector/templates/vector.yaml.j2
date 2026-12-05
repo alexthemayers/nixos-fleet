@@ -12,6 +12,8 @@ sources:
     # on systemd 250-257 (journalctl --boot all is broken there). NixOS hosts
     # are systemd 261 and keep false in config/observability.nix.
     current_boot_only: true
+    # --merge also reads the proxmox container's journal (LinkJournal=try-host).
+    extra_args: ["--merge"]
   internal_metrics:
     type: internal_metrics
 

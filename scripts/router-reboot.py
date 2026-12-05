@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Reboot the LAN router (Huawei WS7100-20 / HiLink) from proxmox-dev.
+"""Reboot the LAN router (Huawei WS7100-20 / HiLink) from the proxmox container.
 
-Runs on proxmox-dev (the router is only reachable from the LAN). Use
+Runs in the proxmox container (the router is only reachable from the LAN). Use
 `make router-status` / `make reboot-router`; see docs/runbooks/router-reboot.md.
 
   status   log in, print router uptime and Tailscale paths, log out

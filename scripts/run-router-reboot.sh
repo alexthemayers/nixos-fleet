@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Run scripts/router-reboot.py on proxmox-dev (the router is LAN-only).
+# Run scripts/router-reboot.py in the proxmox container (the router is LAN-only).
 #
 #   ./scripts/run-router-reboot.sh status
 #   ./scripts/run-router-reboot.sh reboot [--force] [--dry-run]
 #
-# Copies the script and the sops file to proxmox-dev. sops decrypts there with
-# the host SSH key; the plaintext password never touches disk or a command
+# Copies the script and the sops file to the container (SSH on port 2222).
+# sops decrypts there with the container's SSH host key; the plaintext password never touches disk or a command
 # line. `reboot` runs as a transient systemd unit and this wrapper follows its
 # log, because the SSH path drops while the router restarts.
 # See docs/runbooks/router-reboot.md.
@@ -13,7 +13,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-HOST="${ROUTER_RUN_HOST:-root@proxmox-dev}"
+HOST="${ROUTER_RUN_HOST:-root@proxmox}"
+export RSYNC_RSH="ssh -p 2222"
+ssh() { command ssh -p 2222 "$@"; }
 DIR=/root/router-reboot
 LOG="$DIR/last-run.log"
 

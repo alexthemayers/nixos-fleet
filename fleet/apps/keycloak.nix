@@ -1,7 +1,7 @@
 {
-  host = "proxmox-applications-debian";
+  host = "proxmox";
   port = 7777;
-  module = null;
+  module = "services/keycloak.nix";
   edge = {
     domain = "identity.alexmayers.co.za";
     rateLimitZone = "identity";

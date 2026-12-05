@@ -7,9 +7,10 @@ keys:
   - &xcloud_caddy age1s5sgpa5e0mdsk35el9ht3e2c7kaug6nllu66s8yqysqvaetug9tsawghl0
   # proxmox_dev is the age key of the retired NixOS VM 106.
   - &proxmox_dev age1jpxw9tev44h5gm27epalh900km65rkep943asq7e04gzkfxs0vjs5p7kdf
-  # VM 112 is now Debian (new SSH host key). Used for secrets/router/ only;
-  # sops decrypts it with SOPS_AGE_SSH_PRIVATE_KEY_FILE=/etc/ssh/ssh_host_ed25519_key.
-  - &proxmox_dev_debian ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF1iR4qTueKpVGXbhwuQjilCl7GW8tTqX2txu5gI41ZE
+  # The proxmox container's SSH host key. sops-nix reads it as an age key
+  # (ssh-to-age); router-reboot.py hands sops the SSH key itself.
+  - &proxmox_container_age age1xm037htg38nuj54p2rwjfs7kjddr5wvsey2hn79knpy6mc2d792qy8pq3n
+  - &proxmox_container ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKmVRQdzKB5V6qPTdtXJtPZkk3PHHGK9jcx711Bihzlf
   - &gaming age1dt7jpn97jd233ntqkvumeyzjy6whljrrvzuhx39fyfax7a5csp8s3ur9kw
 
 creation_rules:
@@ -54,13 +55,20 @@ creation_rules:
           - *alex
           - *proxmox_dev
 
-  # Router web admin credentials, read by scripts/router-reboot.py on
-  # proxmox-dev. Not a NixOS host: no sops-nix.
+  # The NixOS container on the Proxmox host (hosts/proxmox).
+  - path_regex: secrets/proxmox/.*\.yaml$
+    key_groups:
+      - age:
+          - *alex
+          - *proxmox_container_age
+
+  # Router web admin credentials, read by scripts/router-reboot.py in the
+  # proxmox container.
   - path_regex: secrets/router/.*\.yaml$
     key_groups:
       - age:
           - *alex
-          - *proxmox_dev_debian
+          - *proxmox_container
 
   - path_regex: secrets/gaming/.*\.yaml$
     key_groups:

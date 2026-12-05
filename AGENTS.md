@@ -1,9 +1,9 @@
 # nixos-fleet
 
-Homelab. `proxmox` (Debian/PVE, `ansible/`) runs TrueNAS and four Debian
-guests (`collections/.../fleet/debian_guest`) that are moving into a NixOS
-container on the host. `xcloud-caddy`, `xcloud-postgres` and `gaming` are
-flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
+Homelab. `proxmox` (Debian/PVE, `ansible/`) runs TrueNAS, the GitLab guest
+(`collections/.../fleet/debian_guest`) and the NixOS container `proxmox`
+(`hosts/proxmox`) with every other app. `xcloud-caddy`, `xcloud-postgres` and
+`gaming` are flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
 
 ## Keep it simple
 - Write code a five-year-old could follow: plain names, few layers, no helper
@@ -33,7 +33,7 @@ flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
 - Done means `make fmt` and `make ci` pass.
 
 ## Deploy
-- x86 Nix builds run on `root@proxmox-dev` over `ssh -A`, never from the
+- x86 Nix builds run on `root@proxmox` over `ssh -A`, never from the
   laptop or `gaming` (`docs/deployments.md`).
 - Deploy only the host you changed. Merging doesn't deploy.
 - After a switch, restart changed units that have `restartIfChanged = false`,
@@ -48,7 +48,7 @@ flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
 
 ## Monitoring
 - New services get scraped. Alerts are quiet and actionable: check the
-  PromQL against live Prometheus (`proxmox-observability-debian:9090`).
+  PromQL against live Prometheus (`proxmox:9090`).
 - When a fix exposes a silent failure, add an alert for it.
 
 ## Landmines

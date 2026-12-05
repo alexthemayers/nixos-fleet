@@ -8,11 +8,11 @@ Not drill-tested. Expect about an hour of downtime.
 >   for GitLab, pick one source for its database: this dump or
 >   [restore-gitlab.md](restore-gitlab.md), not both.
 
-Dumps: daily at 02:00, zstd, rsynced to
-`backup-relay@proxmox-dev:/var/backup-relay/postgres_backups/`, then deleted
+Dumps: daily at 02:00, zstd, rsynced to `backup-relay@proxmox:2222`
+(TrueNAS `ssd/backup-relay/postgres_backups/`, 30 days), then deleted
 locally. Target is `backupTarget` in `services/postgres.nix`.
 
-1. Stop the writers: Keycloak, GitLab, Grafana, Immich, Paperless, Vikunja,
+1. Stop the writers: Keycloak, GitLab, Grafana, Immich, Vikunja,
    Vaultwarden, rustfin.
 2. Copy `all_<timestamp>.sql.zstd` onto `xcloud-postgres`.
 3. Stop PgBouncer, then Postgres. Move `/var/lib/postgresql/17` aside.

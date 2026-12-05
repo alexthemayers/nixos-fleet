@@ -1,0 +1,35 @@
+---
+# Applied at the container cutover, not before (docs/services/proxmox-host.md).
+- name: Install nftables
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+
+- name: Make the rules directory
+  ansible.builtin.file:
+    path: /etc/nftables.d
+    state: directory
+    mode: "0755"
+
+- name: Install the host rules
+  ansible.builtin.copy:
+    src: fleet-host.nft
+    dest: /etc/nftables.d/fleet-host.nft
+    mode: "0644"
+    validate: nft -c -f %s
+  notify: Reload the firewall
+
+- name: Install the firewall unit
+  ansible.builtin.copy:
+    src: fleet-host.service
+    dest: /etc/systemd/system/fleet-host-firewall.service
+    mode: "0644"
+
+- name: Start the firewall
+  ansible.builtin.systemd:
+    name: fleet-host-firewall
+    enabled: true
+    state: started
+    daemon_reload: true
+  # A dry run has not written the unit yet.
+  when: not ansible_check_mode

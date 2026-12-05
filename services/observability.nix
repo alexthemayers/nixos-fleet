@@ -1,0 +1,263 @@
+# Metrics, alerts, logs and dashboards. The config files live in
+# observability/ and are used as they are. docs/services/observability.md
+{
+  config,
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
+let
+  secret = name: config.sops.placeholder.${name};
+  # Plain units for the small exporters: one binary, one port, no state.
+  exporter = bin: args: {
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    serviceConfig = {
+      ExecStart = "${bin} ${lib.escapeShellArgs args}";
+      DynamicUser = true;
+      Restart = "always";
+      RestartSec = "10s";
+      MemoryHigh = "128M";
+      MemoryMax = "256M";
+    };
+  };
+  # nixpkgs is behind the 0.17.0 the old guest ran.
+  graphiteExporter = pkgs.prometheus-graphite-exporter.overrideAttrs (_: rec {
+    version = "0.17.0";
+    src = pkgs.fetchFromGitHub {
+      owner = "prometheus";
+      repo = "graphite_exporter";
+      rev = "v${version}";
+      hash = "sha256-JpehjKj2M+BShrd3OUWuxaznmyVTjvOp1oYt/kHCcaw=";
+    };
+    vendorHash = "sha256-Z5RrHSTJ4oy+Sa3pu0ADFnSWZSk6/OH3nDzmIU1p5/U=";
+  });
+in
+{
+  sops.secrets = {
+    "grafana/database_url".owner = "grafana";
+    "grafana/admin_password".owner = "grafana";
+    "grafana/secret_key".owner = "grafana";
+    "grafana/oauth_secret".owner = "grafana";
+    "ntfy/alertmanager_password" = { };
+    "oauth2-proxy/blackbox_token" = { };
+    "tailscale/exporter_env" = { };
+  };
+
+  # ---- Prometheus (:9090), 62 days local ----
+  environment.etc."prometheus/rules.yaml".source = ../observability/rules.yaml;
+  services.prometheus = {
+    enable = true;
+    port = 9090;
+    retentionTime = "62d";
+    configText = builtins.readFile ../observability/prometheus.yml;
+    # The rules file is outside the build sandbox; check the syntax only.
+    checkConfig = "syntax-only";
+    extraFlags = [ "--log.format=json" ];
+  };
+  systemd.services.prometheus = {
+    restartTriggers = [ config.environment.etc."prometheus/rules.yaml".source ];
+    serviceConfig.MemoryHigh = "2G";
+    serviceConfig.MemoryMax = "2560M";
+  };
+
+  # ---- Alertmanager (:9093) → webhook (:8095) → ntfy ----
+  services.prometheus.alertmanager = {
+    enable = true;
+    port = 9093;
+    configText = builtins.readFile ../observability/alertmanager.yml;
+    checkConfig = false;
+    extraFlags = [ "--cluster.listen-address=127.0.0.1:9094" ];
+  };
+  sops.templates."alertmanager-ntfy.env".content = ''
+    NTFY_PASSWORD=${secret "ntfy/alertmanager_password"}
+  '';
+  systemd.services.alertmanager-ntfy = {
+    description = "Alertmanager to ntfy";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "ntfy-sh.service" ];
+    environment = {
+      NTFY_BASE = "http://127.0.0.1:2586";
+      NTFY_GROUP_LISTEN = "127.0.0.1:8095";
+    };
+    serviceConfig = {
+      ExecStart = "${pkgs.python3}/bin/python3 ${../observability/alertmanager-ntfy.py}";
+      EnvironmentFile = config.sops.templates."alertmanager-ntfy.env".path;
+      DynamicUser = true;
+      Restart = "always";
+    };
+  };
+
+  # ---- ntfy (:2586) ----
+  services.ntfy-sh = {
+    enable = true;
+    settings = {
+      base-url = "https://ntfy.alexmayers.co.za";
+      listen-http = ":2586";
+      behind-proxy = true;
+      upstream-base-url = "https://ntfy.sh";
+      auth-default-access = "deny-all";
+      auth-file = "/var/lib/ntfy-sh/user.db";
+      cache-file = "/var/lib/ntfy-sh/cache.db";
+      attachment-cache-dir = "/var/lib/ntfy-sh/attachments";
+      log-level = "info";
+      enable-metrics = true;
+    };
+  };
+
+  # ---- Loki (:3100), 62 days local ----
+  services.loki = {
+    enable = true;
+    configFile = ../observability/loki.yml;
+  };
+  systemd.services.loki.serviceConfig.MemoryHigh = "640M";
+  systemd.services.loki.serviceConfig.MemoryMax = "768M";
+
+  # ---- Grafana (:3000). Its database is on xcloud-postgres. ----
+  services.grafana = {
+    # Never older than the 13.3.2 the guest ran; see flake.nix nixpkgs-master.
+    package = inputs.nixpkgs-master.legacyPackages.${pkgs.stdenv.hostPlatform.system}.grafana;
+    enable = true;
+    settings = {
+      server = {
+        http_addr = "0.0.0.0";
+        http_port = 3000;
+        domain = "grafana.alexmayers.co.za";
+        root_url = "https://grafana.alexmayers.co.za/";
+      };
+      live.allowed_origins = "https://grafana.alexmayers.co.za";
+      "log.console".format = "json";
+      database = {
+        url = "$__file{${config.sops.secrets."grafana/database_url".path}}";
+        max_open_conn = 5;
+        max_idle_conn = 5;
+      };
+      security = {
+        admin_email = "a.mayers102@gmail.com";
+        admin_password = "$__file{${config.sops.secrets."grafana/admin_password".path}}";
+        secret_key = "$__file{${config.sops.secrets."grafana/secret_key".path}}";
+      };
+      auth = {
+        login_maximum_inactive_lifetime_duration = "30m";
+        login_maximum_lifetime_duration = "10h";
+      };
+      "auth.generic_oauth" =
+        let
+          kc = "https://identity.alexmayers.co.za/realms/master/protocol/openid-connect";
+        in
+        {
+          enabled = true;
+          name = "Keycloak-OAuth";
+          allow_sign_up = true;
+          use_pkce = true;
+          client_id = "grafana";
+          client_secret = "$__file{${config.sops.secrets."grafana/oauth_secret".path}}";
+          use_refresh_token = true;
+          auth_token_refresh = true;
+          scopes = "openid email profile offline_access";
+          email_attribute_path = "email";
+          login_attribute_path = "preferred_username";
+          name_attribute_path = "name";
+          auth_url = "${kc}/auth";
+          token_url = "${kc}/token";
+          api_url = "${kc}/userinfo";
+          signout_redirect_url = "${kc}/logout?post_logout_redirect_uri=https://grafana.alexmayers.co.za/login";
+          allow_assign_grafana_admin = true;
+          role_attribute_strict = true;
+          role_attribute_path = "contains(roles[*], 'grafana:admin') && 'GrafanaAdmin' || contains(roles, 'grafana:admin') && 'GrafanaAdmin' || contains(roles[*], 'grafana:read') && 'Viewer' || contains(roles, 'grafana:read') && 'Viewer'";
+        };
+    };
+    provision = {
+      enable = true;
+      datasources.settings = {
+        apiVersion = 1;
+        datasources = [
+          {
+            name = "Prometheus";
+            type = "prometheus";
+            url = "http://127.0.0.1:9090";
+            uid = "PBFA97CFB590B2093";
+            isDefault = true;
+            editable = false;
+            jsonData.httpMethod = "POST";
+          }
+          {
+            name = "Loki";
+            type = "loki";
+            url = "http://127.0.0.1:3100";
+            editable = false;
+            jsonData.maxLines = 1000;
+          }
+          {
+            name = "Alertmanager";
+            type = "alertmanager";
+            url = "http://127.0.0.1:9093";
+            editable = false;
+            jsonData.implementation = "prometheus";
+          }
+        ];
+      };
+      dashboards.settings = {
+        apiVersion = 1;
+        providers = [
+          {
+            name = "Fleet";
+            type = "file";
+            updateIntervalSeconds = 30;
+            options.path = ../observability/dashboards;
+            options.foldersFromFilesStructure = true;
+          }
+        ];
+      };
+    };
+  };
+  fleet.waitFor.postgres.grafana.forServices = [ "grafana.service" ];
+  systemd.services.grafana.serviceConfig.MemoryHigh = "1G";
+  systemd.services.grafana.serviceConfig.MemoryMax = "1G";
+
+  # ---- Exporters ----
+  # blackbox (:9115). The token lets probes past oauth2-proxy.
+  sops.templates."blackbox.yml".content = builtins.toJSON {
+    modules.http_2xx = {
+      prober = "http";
+      timeout = "5s";
+      http = {
+        valid_http_versions = [
+          "HTTP/1.1"
+          "HTTP/2.0"
+        ];
+        method = "GET";
+        headers.X-Blackbox-Token = secret "oauth2-proxy/blackbox_token";
+      };
+    };
+  };
+  systemd.services.blackbox-exporter =
+    lib.recursiveUpdate
+      (exporter "${pkgs.prometheus-blackbox-exporter}/bin/blackbox_exporter" [
+        "--config.file=%d/blackbox.yml"
+        "--web.listen-address=:9115"
+      ])
+      {
+        serviceConfig.LoadCredential = "blackbox.yml:${config.sops.templates."blackbox.yml".path}";
+        serviceConfig.AmbientCapabilities = [ "CAP_NET_RAW" ];
+      };
+
+  # graphite (:9109 in from TrueNAS, :9108 metrics).
+  systemd.services.graphite-exporter = exporter "${graphiteExporter}/bin/graphite_exporter" [
+    "--graphite.mapping-config=${../observability/graphite-mapping.yml}"
+    "--graphite.listen-address=:9109"
+    "--web.listen-address=:9108"
+  ];
+
+  # Tailscale API (:9250).
+  systemd.services.tailscale-exporter =
+    lib.recursiveUpdate
+      (exporter "${pkgs.prometheus-tailscale-exporter}/bin/tailscale-exporter" [
+        "--listen-address=:9250"
+      ])
+      {
+        serviceConfig.EnvironmentFile = config.sops.secrets."tailscale/exporter_env".path;
+      };
+}

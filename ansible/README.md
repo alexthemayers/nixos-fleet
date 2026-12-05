@@ -11,7 +11,9 @@ are a separate collection (`collections/ansible_collections/fleet/debian_guest`)
 | `pve_config` | overwrites `/etc/pve/{datacenter,storage,user,domains}.cfg`, PCI maps |
 | `kernel` | GRUB cmdline, modules, modprobe |
 | `networking` | `vmbr0`, SR-IOV parent, Realtek NIC disabled |
-| `sriov`, `igpu_passthrough` | 16 X710 VFs; iGPU on `vfio-pci` |
+| `sriov` | 16 X710 VFs (one goes to TrueNAS) |
+| `nixos_container` | Nix, state LV, NFS mounts, the NixOS container `proxmox` |
+| `firewall` | default-drop inbound: tailnet, LAN SSH and web UI |
 | `monitoring`, `systemd_exporter`, `smartctl_exporter`, `vector` | metrics and logs |
 | `tailscale`, `dbus`, `pve_nag` | tailnet on port 41639; D-Bus limits; no subscription nag |
 

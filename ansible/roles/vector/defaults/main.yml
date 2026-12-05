@@ -4,4 +4,4 @@
 vector_config_dir: "{{ playbook_dir }}/../config/vector"
 # host label on every Loki line (journal_remap `host_name`).
 vector_host_name: proxmox
-vector_loki_endpoint: http://proxmox-observability-debian:3100
+vector_loki_endpoint: http://127.0.0.1:3100  # Loki in the proxmox container

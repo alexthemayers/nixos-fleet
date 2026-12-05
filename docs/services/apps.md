@@ -1,23 +1,22 @@
 # Other apps
 
-All on `proxmox-applications-debian` as Podman units (see the
-[guest doc](proxmox-applications-debian.md)). Databases are on
+In the [proxmox container](proxmox-container.md). Databases are on
 `xcloud-postgres` via PgBouncer; logins are Keycloak OIDC.
 
 | App | Port | Public name | Data |
 |---|---|---|---|
-| Immich (+ ML) | 2283 / 3003 | `immich` | NFS `/mnt/hdd/photos`, `/mnt/ssd/immich/model-cache`; DB `immich` (needs `vector`/`vchord`); local Redis |
-| Vaultwarden | 8222 | `vaultwarden` | DB `vaultwarden`; attachments in `/var/lib/vaultwarden` (root disk) |
-| Vikunja | 3456 | `tasks` | DB `vikunja`; Redis `:6380`; files in `/etc/vikunja/files` (root disk) |
-| Actual | 5006 | `budget` (forward-auth) | NFS `/mnt/ssd/actualbudget` |
-| Paperless | 28981 | `paperless` (forward-auth) | NFS `/mnt/ssd/paperless`; DB `paperless`; Redis `:6381`. Being decommissioned |
-| rustfin | 8097 | none (tailnet) | DB `rustfin`; movies read-only; image from `registry.alexmayers.co.za/ports/rustfin` |
-| OpenArena | UDP 27960 | via Caddy L4 | NFS `/mnt/ssd/openarena`. Being dropped |
-| Luanti | UDP 30000 | via Caddy L4 | NFS `/mnt/ssd/luanti`. Being dropped |
+| Immich (+ ML) | 2283 / 3003 | `immich` | NFS `/mnt/nfs/immich/photos`, `/mnt/nfs/immich/model-cache`; DB `immich` (needs `vector`/`vchord`); local Redis |
+| Vaultwarden | 8222 | `vaultwarden` | DB `vaultwarden`; attachments and keys in `/var/lib/vaultwarden` |
+| Vikunja | 3456 | `tasks` | DB `vikunja`; Redis `xcloud-postgres:6380`; files in `/var/lib/vikunja/files` |
+| Actual | 5006 | `budget` (forward-auth) | `/var/lib/actual` |
+| rustfin | 8097 | none (tailnet, `http://proxmox:8097`) | DB `rustfin`; movies read-only; built from source in `services/rustfin.nix` |
 
 Gotchas:
-- Immich ML runs on the CPU: OpenVINO on this Xe GPU failed to compile and
-  500'd OCR and face jobs.
+- Immich machine learning runs on the CPU (nixpkgs ships no OpenVINO
+  build). We want OpenVINO on the iGPU back later; the old guest ran the
+  `-openvino` image.
 - Immich's edge has no health check (see [caddy.md](caddy.md)).
 - Vaultwarden `/admin` is tailnet-only at the edge; there is no failover.
-- Actual stays on OpenID even after a failed start.
+- rustfin's Keycloak client must allow the redirect `http://proxmox:8097/*`.
+- Paperless's database and Redis (`:6381`) still exist on `xcloud-postgres`
+  until it is decommissioned.

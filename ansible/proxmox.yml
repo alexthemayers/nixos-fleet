@@ -11,11 +11,10 @@
 #   2. apt_repos          — Debian trixie, Proxmox, Vector, and Tailscale APT repos/keyrings
 #   3. packages           — Base admin, diagnostic, GPU, DKMS build deps, and monitoring packages
 #   4. pve_config         — PVE cluster config: datacenter.cfg, storage.cfg, mapping/pci.cfg, user.cfg
-#   5. kernel             — grub cmdline, kernel modules, modprobe config, i915-sriov-dkms
+#   5. kernel             — grub cmdline, kernel modules, modprobe config
 #                           assertion, old kernel cleanup
 #   6. networking         — /etc/network/interfaces bridge configuration
 #   7. sriov              — Intel X710 SR-IOV VF provisioning (enp2s0f1np1) & nic-sriov service
-#   8. igpu_passthrough   — Verify iGPU is bound to vfio-pci (Arrow Lake 8086:7d67)
 #   9. dbus               — Raise D-Bus max_replies_per_connection limit
 #  10. monitoring         — lm-sensors, rasdaemon, CPU temp cron check
 #  11. systemd_exporter   — Prometheus systemd_exporter binary + unit filter
@@ -23,6 +22,8 @@
 #  13. vector             — Vector log forwarder (journald -> Loki)
 #  14. tailscale          — Tailscale client package, custom port, and service
 #  15. pve_nag            — Remove Proxmox VE subscription nag dialog
+#  16. nixos_container    — Nix, state LV, NFS mounts, the NixOS container `proxmox`
+#  17. firewall           — default-drop inbound (tailnet, LAN SSH and web UI)
 #
 # Usage:
 #   Dry run:   ansible-playbook -i inventory/proxmox.ini proxmox.yml --check
@@ -60,8 +61,6 @@
     - role: sriov
       tags: sriov
 
-    - role: igpu_passthrough
-      tags: igpu_passthrough
 
     - role: dbus
       tags: dbus
@@ -83,3 +82,9 @@
 
     - role: pve_nag
       tags: pve_nag
+
+    - role: nixos_container
+      tags: nixos_container
+
+    - role: firewall
+      tags: firewall

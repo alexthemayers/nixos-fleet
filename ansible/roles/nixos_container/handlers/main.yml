@@ -1,0 +1,9 @@
+---
+- name: Restart nix-daemon
+  ansible.builtin.systemd:
+    name: nix-daemon
+    state: restarted
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true

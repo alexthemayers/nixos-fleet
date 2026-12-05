@@ -1,7 +1,7 @@
 {
-  host = "proxmox-observability-debian";
+  host = "proxmox";
   port = 9090;
-  module = null;
+  module = "services/observability.nix";
   edge = {
     domain = "prometheus.alexmayers.co.za";
     auth = "forward";

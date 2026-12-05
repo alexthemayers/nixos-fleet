@@ -2,6 +2,9 @@
   description = "Unified flake for nixos-fleet";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # Only for Grafana 13.3.2 (services/observability.nix). Drop it once
+    # nixpkgs-unstable has 13.3.2.
+    nixpkgs-master.url = "github:NixOS/nixpkgs/master";
     deploy-rs.url = "github:serokell/deploy-rs";
     disko = {
       url = "github:nix-community/disko";
@@ -159,6 +162,22 @@
           ++ fleetAppModules "xcloud-caddy"
         );
 
+        # The NixOS container on the Proxmox host. Not a deploy-rs node:
+        # scripts/deploy-container.sh builds and switches it on the host.
+        proxmox = mkSystem (
+          [
+            sops-nix.nixosModules.sops
+            ./config/secrets.nix
+            ./config/basics.nix
+            ./config/users.nix
+            ./config/network-testing.nix
+            ./hosts/proxmox/default.nix
+            ./services/backup-relay.nix
+            ./services/state-backup.nix
+            ./services/unit-memory-throttle.nix
+          ]
+          ++ fleetAppModules "proxmox"
+        );
         gaming = mkSystem (
           commonModules
           ++ [

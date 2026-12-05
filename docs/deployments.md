@@ -1,19 +1,20 @@
 # Deployments
 
-CI (`make ci`) only lints. The operator deploys by hand.
-
-## NixOS hosts (`xcloud-caddy`, `xcloud-postgres`, `gaming`)
-
-Build on `proxmox-dev`, never on the laptop or `gaming`. deploy-rs copies the
-closure and switches; hosts substitute only from `cache.nixos.org`.
+CI (`make ci`) only lints. The operator deploys by hand. Every x86 build runs
+on the Proxmox host, never on the laptop or `gaming`; hosts substitute only
+from `cache.nixos.org`.
 
 ```bash
 rsync -az --delete --exclude='.git/' --exclude='result' --exclude='.direnv/' \
-  /Users/alex/code/nixos-fleet/ root@proxmox-dev:/root/nixos-fleet-deploy/
-ssh -A root@proxmox-dev 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>'
+  /Users/alex/code/nixos-fleet/ root@proxmox:/root/nixos-fleet-deploy/
+ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-container'
+ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>'
 ```
 
-- `ssh -A` is required: proxmox-dev has no deploy key of its own.
+- `deploy-container`: the NixOS container on the host
+  ([proxmox-container.md](services/proxmox-container.md)).
+- `deploy-host`: `xcloud-caddy`, `xcloud-postgres`, `gaming` via deploy-rs.
+  `ssh -A` is required: the host has no deploy key of its own.
 - The rsync copy has no `.git`, so it sees untracked files; a checkout eval
   does not (`git add` first).
 - Rollback: [runbooks/rollback.md](runbooks/rollback.md).
@@ -23,7 +24,7 @@ ssh -A root@proxmox-dev 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<h
 | Target | Command |
 |---|---|
 | Proxmox host | `make proxmox-host-check`, then `make deploy-proxmox-host` |
-| Debian guests | `make debian-<guest>-check`, then `make deploy-debian-<guest>` (`guest`, `gitlab`, `observability`, `dev`) |
+| GitLab guest (VM 110) | `make debian-gitlab-check`, then `make deploy-debian-gitlab` |
 
-Extra flags: `ANSIBLE_ARGS="--tags jellyfin"`. Update windows:
+Extra flags: `ANSIBLE_ARGS="--tags gitlab"`. Update windows:
 [runbooks/updates.md](runbooks/updates.md).

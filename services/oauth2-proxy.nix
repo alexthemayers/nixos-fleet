@@ -16,7 +16,7 @@ in
     };
     # Issuer is Keycloak on the Debian applications guest.
     fleet.waitForHost.oauth2-proxy-keycloak = {
-      host = "proxmox-applications-debian";
+      host = "proxmox";
       port = 7777;
       forServices = [ "oauth2-proxy.service" ];
     };

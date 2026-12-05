@@ -122,7 +122,7 @@ in
             "journal_remap"
           ]
           ++ lib.optionals postgresLogs [ "postgres_remap" ];
-          endpoint = "http://proxmox-observability-debian:3100";
+          endpoint = "http://proxmox:3100";
         };
         prometheus_exporter = {
           type = "prometheus_exporter";
@@ -156,9 +156,7 @@ in
     hosts = config.fleet.inventory.nixosHosts ++ [
       "1.1.1.1"
       "proxmox"
-      "proxmox-applications-debian"
       "proxmox-gitlab-debian"
-      "proxmox-observability-debian"
     ];
   };
   systemd.services.prometheus-smokeping-exporter = {

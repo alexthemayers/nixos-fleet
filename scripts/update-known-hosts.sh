@@ -14,10 +14,8 @@ OUT="ssh/fleet_known_hosts"
 HOSTS=(
   xcloud-caddy
   xcloud-postgres
-  proxmox-applications-debian
+  "[proxmox]:2222"
   proxmox-gitlab-debian
-  proxmox-observability-debian
-  proxmox-dev
   gaming
 )
 

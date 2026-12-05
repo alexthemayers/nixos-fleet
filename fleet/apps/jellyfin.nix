@@ -1,7 +1,7 @@
 {
-  host = "proxmox-applications-debian";
+  host = "proxmox";
   port = 8096;
-  module = null;
+  module = "services/jellyfin/default.nix";
   edge = {
     domain = "jellyfin.alexmayers.co.za";
     rateLimit = "ultraHeavy";

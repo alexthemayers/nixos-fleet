@@ -6,9 +6,9 @@ Recipients per directory are in `.sops.yaml`.
 | Directory | Recipients | Decrypted by |
 |---|---|---|
 | NixOS hosts (`xcloud-*`, `gaming`) | alex + host age key | sops-nix on the host, into `/run/secrets` |
-| Debian guests (`proxmox-*-debian`) | alex only | the Ansible controller at play time |
-| `proxmox-dev` | alex (+ the retired NixOS VM's age key) | the Ansible controller |
-| `router` | alex + proxmox-dev SSH host key | `scripts/router-reboot.py` on proxmox-dev |
+| `proxmox` (the container) | alex + the container's SSH host key as age (`ssh-to-age`) | sops-nix in the container |
+| `proxmox-gitlab-debian` | alex only | the Ansible controller at play time |
+| `router` | alex + the container's SSH host key (ssh-ed25519) | `scripts/router-reboot.py` in the container |
 
 - Edit: `make edit-secrets HOST=<dir>`. After changing recipients:
   `make updatekeys`.

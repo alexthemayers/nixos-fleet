@@ -17,7 +17,7 @@ Edge: `gitlab.alexmayers.co.za` → `:8080`, `registry.alexmayers.co.za` →
   `/etc/hosts` pins `truenas-scale` to 192.168.3.9. The role never creates a
   missing image.
 - Backups: `gitlab-backup.timer` at 03:00, rsynced to
-  `backup-relay@proxmox-dev`. Restore: [restore-gitlab.md](../runbooks/restore-gitlab.md).
+  `backup-relay@proxmox:2222` (TrueNAS `ssd/backup-relay`). Restore: [restore-gitlab.md](../runbooks/restore-gitlab.md).
 - Pull-through registry caches on `:5000`–`:5003` (docker, ghcr, quay, gcr)
   run as rootless Podman user `docker-registry` (994/980).
 - Secrets: decrypted at apply time into `/etc/gitlab/gitlab-secrets.json`

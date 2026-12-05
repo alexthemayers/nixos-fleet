@@ -351,8 +351,7 @@ in
         missingModules = lib.filter (
           a: a.module != null && !(builtins.pathExists (repo + "/${a.module}"))
         ) named;
-        dashboardRoot =
-          repo + "/collections/ansible_collections/fleet/debian_guest/roles/observability/files/dashboards";
+        dashboardRoot = repo + "/observability/dashboards";
         dashboardExists =
           name:
           builtins.pathExists (dashboardRoot + "/${name}")
@@ -434,7 +433,7 @@ in
         {
           assertion = missingDashboards == [ ];
           message = ''
-            fleet.apps dashboard file is missing under roles/observability/files/dashboards/:
+            fleet.apps dashboard file is missing under observability/dashboards/:
             ${lib.concatMapStringsSep ", " (a: "${a.name} -> ${a.dashboard}") missingDashboards}
           '';
         }

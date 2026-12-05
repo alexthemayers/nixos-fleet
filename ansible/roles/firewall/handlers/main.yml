@@ -1,0 +1,6 @@
+---
+- name: Reload the firewall
+  ansible.builtin.systemd:
+    name: fleet-host-firewall
+    state: restarted
+  when: not ansible_check_mode
