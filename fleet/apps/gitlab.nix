@@ -1,7 +1,6 @@
 {
   host = "proxmox-gitlab-debian";
   port = 8080;
-  docs = "docs/services/gitlab.md";
   module = null;
   dashboard = "fleet-gitlab.json";
   edge = {
@@ -9,7 +8,7 @@
     rateLimit = "heavy";
     # A leading * is a suffix match, so this covers every project. Coraza
     # scans the body even in DetectionOnly, and a few-megabyte pack stalls
-    # there. See docs/adr/2026-08-29-waf-detection-only.md.
+    # there. See docs/decisions.md.
     wafBypassPaths = [
       "*/git-receive-pack"
       "*/git-upload-pack"

@@ -2,14 +2,9 @@
 # Converge the builder on every apply. Move-day extract and Tailscale
 # restore are gone; the live files on the guest are the source.
 
-- name: Install Podman, the runner, and Nix prerequisites
+- name: Install Nix prerequisites
   ansible.builtin.apt:
     name:
-      - podman
-      - uidmap
-      - slirp4netns
-      - fuse-overlayfs
-      - crun
       - curl
       - ca-certificates
       - xz-utils
@@ -17,134 +12,6 @@
     state: present
     update_cache: true
     cache_valid_time: 0
-
-- name: Install the GitLab Runner signing key
-  ansible.builtin.get_url:
-    url: https://packages.gitlab.com/runner/gitlab-runner/gpgkey
-    dest: /usr/share/keyrings/gitlab-runner.asc
-    checksum: "sha256:{{ debian_guest_gitlab_key_sha256 }}"
-    mode: "0644"
-
-- name: Install the GitLab Runner repository
-  ansible.builtin.deb822_repository:
-    name: gitlab-runner
-    types: deb
-    uris: https://packages.gitlab.com/runner/gitlab-runner/debian
-    suites: trixie
-    components: main
-    signed_by: /usr/share/keyrings/gitlab-runner.asc
-
-- name: Install GitLab Runner
-  ansible.builtin.apt:
-    name: gitlab-runner
-    state: present
-    update_cache: true
-    cache_valid_time: 0
-
-- name: Give the runner its rootless id range
-  ansible.builtin.lineinfile:
-    path: "{{ item }}"
-    regexp: "^gitlab-runner:"
-    line: "gitlab-runner:400000:65536"
-    owner: root
-    group: root
-    mode: "0644"
-  loop:
-    - /etc/subuid
-    - /etc/subgid
-
-- name: Require the live runner config
-  ansible.builtin.stat:
-    path: /etc/gitlab-runner/config.toml
-  register: debian_guest_runner_config
-  failed_when: not debian_guest_runner_config.stat.exists
-
-# script ships the file to the guest. command with role_path would look for
-# the controller checkout on the target and fail at apply time.
-- name: Cap each CI container
-  ansible.builtin.script: patch-runner-config.py /etc/gitlab-runner/config.toml
-  args:
-    executable: /usr/bin/python3
-  register: debian_guest_runner_patch
-  changed_when: "'changed' in debian_guest_runner_patch.stdout"
-
-- name: Keep the runner config readable by gitlab-runner
-  ansible.builtin.file:
-    path: /etc/gitlab-runner
-    state: directory
-    owner: root
-    group: gitlab-runner
-    mode: "0750"
-
-- name: Keep the runner config file readable by gitlab-runner
-  ansible.builtin.file:
-    path: /etc/gitlab-runner/config.toml
-    owner: root
-    group: gitlab-runner
-    mode: "0640"
-
-- name: Point Podman at the GitLab registry caches
-  ansible.builtin.copy:
-    src: registries.conf
-    dest: /etc/containers/registries.conf
-    owner: root
-    group: root
-    mode: "0644"
-
-- name: Install the rootless Podman service
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/gitlab-runner-podman.service
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      [Unit]
-      Description=Rootless Podman API for the GitLab runner
-      After=network-online.target
-
-      [Service]
-      User=gitlab-runner
-      Group=gitlab-runner
-      Environment=HOME=/home/gitlab-runner
-      # Pasta's AppArmor profile allows netns and pid files only under
-      # /run/user/<uid>. %U is 0 here because ExecStartPre=+ runs as
-      # root, so the uid is read inside the user process. The
-      # RuntimeDirectory holds the API socket.
-      RuntimeDirectory=gitlab-runner
-      RuntimeDirectoryMode=0700
-      ExecStartPre=+/bin/sh -c 'install -d -o gitlab-runner -g gitlab-runner -m 700 /run/user/$(id -u gitlab-runner)'
-      ExecStart=/bin/sh -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); exec /usr/bin/podman system service --time=0 unix:///run/gitlab-runner/podman.sock'
-      Restart=always
-      RestartSec=5s
-      Delegate=yes
-      MemoryHigh=12G
-      MemoryMax=14G
-
-      [Install]
-      WantedBy=multi-user.target
-
-- name: Ensure the runner drop-in directory exists
-  ansible.builtin.file:
-    path: /etc/systemd/system/gitlab-runner.service.d
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
-- name: Run the runner as gitlab-runner
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/gitlab-runner.service.d/fleet.conf
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      [Unit]
-      After=gitlab-runner-podman.service
-      Requires=gitlab-runner-podman.service
-
-      [Service]
-      # System-mode, as the Debian package expects. Jobs still use the
-      # rootless Podman socket and are not privileged.
 
 - name: Create the backup-relay user
   ansible.builtin.user:
@@ -183,7 +50,7 @@
 
 # Pinned installer, no `curl | bash` and no `|| true`: a failed download, a
 # changed script or a failed install stops the play here
-# (docs/adr/2026-11-06-pin-ansible-downloads.md).
+# (docs/decisions.md).
 - name: Download the pinned Nix installer
   when: not debian_guest_nix_bin.stat.exists
   ansible.builtin.get_url:
@@ -199,13 +66,3 @@
   ansible.builtin.command:
     argv: [/bin/bash, /root/nix-install.sh, --daemon, --yes]
     creates: /nix/var/nix/profiles/default/bin/nix
-
-- name: Start the runner and its Podman service
-  ansible.builtin.systemd:
-    name: "{{ item }}"
-    daemon_reload: true
-    enabled: true
-    state: started
-  loop:
-    - gitlab-runner-podman
-    - gitlab-runner

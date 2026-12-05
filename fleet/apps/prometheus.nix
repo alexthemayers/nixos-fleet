@@ -1,7 +1,6 @@
 {
   host = "proxmox-observability-debian";
   port = 9090;
-  docs = "docs/services/prometheus.md";
   module = null;
   edge = {
     domain = "prometheus.alexmayers.co.za";

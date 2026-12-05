@@ -53,7 +53,7 @@ groups:
           severity: "warning"
       - alert: "UnitMemoryThrottled"
         annotations:
-          description: "{{ $labels.name }} on {{ $labels.host }} went over MemoryHigh {{ $value | printf \"%.0f\" }} times a second for 10 minutes. The kernel throttles it instead of killing it, so systemd still says active while it serves nothing. Compare the unit's anon memory with its cap in docs/memory.md; a pull inside the unit hits the same cap (docs/runbooks/updates.md)."
+          description: "{{ $labels.name }} on {{ $labels.host }} went over MemoryHigh {{ $value | printf \"%.0f\" }} times a second for 10 minutes. The kernel throttles it instead of killing it, so systemd still says active while it serves nothing. Compare the unit's anon memory with its MemoryMax; a pull inside the unit hits the same cap (docs/runbooks/updates.md)."
           summary: "{{ $labels.name }} is throttled at its MemoryHigh on {{ $labels.host }}"
         expr: "rate(fleet_unit_memory_high_events_total[10m]) > 20"
         for: "10m"
@@ -69,7 +69,7 @@ groups:
           severity: "warning"
       - alert: "HostMemoryStalled"
         annotations:
-          description: "Tasks on {{ $labels.host }} waited for memory {{ $value | humanizePercentage }} of the last 30 minutes. A cgroup is probably throttled at MemoryHigh or reclaiming constantly. Find the unit with `UnitMemoryThrottled` and the fleet-unit-memory dashboard, then compare per-unit `memory.pressure` under /sys/fs/cgroup/system.slice (docs/services/prometheus.md)."
+          description: "Tasks on {{ $labels.host }} waited for memory {{ $value | humanizePercentage }} of the last 30 minutes. A cgroup is probably throttled at MemoryHigh or reclaiming constantly. Find the unit with `UnitMemoryThrottled` and the fleet-unit-memory dashboard, then compare per-unit `memory.pressure` under /sys/fs/cgroup/system.slice (docs/services/observability.md)."
           summary: "{{ $labels.host }} has been stalled on memory for 30 minutes"
         expr: "avg_over_time(rate(node_pressure_memory_waiting_seconds_total[5m])[30m:5m]) > 0.5"
         for: "15m"
@@ -756,7 +756,7 @@ groups:
           severity: "warning"
       - alert: "ProxmoxBIOSOutdated"
         annotations:
-          description: "The hypervisor BIOS is {{ $labels.bios_version }} (floor is F10 with Arrow Lake-S microcode 0x121). Flash to F10 and set the Intel Default/Baseline power profile: docs/runbooks/proxmox-bios-f10.md."
+          description: "The hypervisor BIOS is {{ $labels.bios_version }} (floor is F10 with Arrow Lake-S microcode 0x121). Flash to F10 and set the Intel Default/Baseline power profile."
           summary: "Proxmox BIOS is older than the F10 floor"
         expr: "node_dmi_info{host=\"proxmox\",bios_version!=\"F10\"} == 1"
         for: "10m"
@@ -1018,32 +1018,6 @@ groups:
         for: "10m"
         labels:
           severity: "warning"
-  - name: "gitlab-runner"
-    rules:
-      - alert: "GitLabRunnerErrors"
-        annotations:
-          description: "{{ $value | printf \"%.0f\" }} {{ $labels.level }} events in 15m. User job failures are gitlab_runner_failed_jobs_total and are not this alert."
-          summary: "GitLab runner {{ $labels.level }} errors on {{ $labels.instance }}"
-        expr: "increase(gitlab_runner_errors_total{level=~\"error|fatal|panic\"}[15m]) > 0"
-        for: "15m"
-        labels:
-          severity: "warning"
-      - alert: "GitLabRunnerHealthCheckFailing"
-        annotations:
-          description: "The runner cannot talk to GitLab or its executor. CI of record will stall."
-          summary: "GitLab runner health checks failing on {{ $labels.instance }}"
-        expr: "increase(gitlab_runner_worker_health_check_failures_total[15m]) > 0"
-        for: "10m"
-        labels:
-          severity: "critical"
-      - alert: "GitLabRunnerConfigLoadFailed"
-        annotations:
-          description: "configuration_loading_error_total increased on {{ $labels.instance }}. Check gitlab-runner.service and the sops token file."
-          summary: "GitLab runner failed to load its config"
-        expr: "increase(gitlab_runner_configuration_loading_error_total[15m]) > 0"
-        for: "10m"
-        labels:
-          severity: "critical"
   - name: "keycloak"
     rules:
       - alert: "KeycloakServerErrorRate"
@@ -1148,7 +1122,7 @@ groups:
           severity: "warning"
       # Pool health comes from truenas-zpool-metrics on the hypervisor (guest
       # agent -> zpool list -> node-exporter textfile), not from Graphite.
-      # Series are published with host="proxmox". docs/services/truenas-graphite-exporter.md
+      # Series are published with host="proxmox". docs/services/observability.md
       - alert: "TrueNASZpoolUnhealthy"
         annotations:
           description: "zpool list on TrueNAS reports {{ $labels.pool }} as {{ $labels.state }} (\"missing\" means an expected pool is not listed at all). Read the pool's status in the TrueNAS UI (Storage) or with zpool status -v inside VM 100 before touching any disk."
@@ -1185,7 +1159,7 @@ groups:
           severity: "critical"
       - alert: "LokiRingWrongSize"
         annotations:
-          description: "Expected exactly proxmox-observability-debian. 0 means Loki is down; >1 is usually a leftover retired Loki replica. See docs/services/loki.md."
+          description: "Expected exactly proxmox-observability-debian. 0 means Loki is down; >1 is usually a leftover retired Loki replica. See docs/services/observability.md."
           summary: "Loki {{ $labels.name }} ring has {{ $value }} ACTIVE members (want 1)"
         expr: "max by (name) (loki_ring_members{name=~\"ingester|distributor|scheduler|compactor\",state=\"ACTIVE\"}) != 1\n"
         for: "10m"
@@ -1321,7 +1295,7 @@ groups:
           severity: "warning"
       - alert: "LokiMemoryNearLimit"
         annotations:
-          description: "{{ $value | humanizePercentage }} of the MemoryMax in services/loki.nix. The next step is a cgroup kill, a restart, and the loss of anything not yet flushed. Check LokiIngesterFlushBacklog first: a stalled disk is the usual way Loki grows. Caps are listed in docs/memory.md."
+          description: "{{ $value | humanizePercentage }} of the MemoryMax in services/loki.nix. The next step is a cgroup kill, a restart, and the loss of anything not yet flushed. Check LokiIngesterFlushBacklog first: a stalled disk is the usual way Loki grows."
           summary: "Loki RSS is near MemoryMax on {{ $labels.instance }}"
         expr: "process_resident_memory_bytes{job=\"loki\"} / 805306368 > 0.85"
         for: "15m"
@@ -1344,7 +1318,7 @@ groups:
       # 2026-11-14 climb to ~69% used would have been visible here first.
       - alert: "AppsGuestRootDiskHigh"
         annotations:
-          description: "proxmox-applications-debian `/` has only {{ printf \"%.1f\" $value }}% free. Check `df -h /`, Podman overlay under `/var/lib/*/`, and Tdarr `findmnt` for `/app/Tdarr_Node` (workdir bind). Runbook: docs/runbooks/media-automation.md."
+          description: "proxmox-applications-debian `/` has only {{ printf \"%.1f\" $value }}% free. Check `df -h /`, Podman overlay under `/var/lib/*/`, and Tdarr `findmnt` for `/app/Tdarr_Node` (workdir bind)."
           summary: "Apps guest root disk is above 65% used"
         expr: "(node_filesystem_avail_bytes{host=\"proxmox-applications-debian\",mountpoint=\"/\",fstype=\"ext4\"} / node_filesystem_size_bytes{host=\"proxmox-applications-debian\",mountpoint=\"/\",fstype=\"ext4\"} * 100) < 35"
         for: "15m"

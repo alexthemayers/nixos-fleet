@@ -1,7 +1,6 @@
 {
   host = "proxmox-observability-debian";
   port = 3000;
-  docs = "docs/services/grafana.md";
   module = null;
   dashboard = "fleet-grafana.json";
   edge = {

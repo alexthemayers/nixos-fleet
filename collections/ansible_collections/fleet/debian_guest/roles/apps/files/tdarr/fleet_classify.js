@@ -1,7 +1,7 @@
 /* eslint-disable */
 // Fleet AV1 classify + ffmpeg arg plan for the Tdarr Flow.
 // Matches scripts/media_optimize_plan.py. Used by the flow Custom JS
-// step (see attach_fleet_av1_flow.py) and by make test-media-optimize.
+// step (see attach_fleet_av1_flow.py).
 
 const CEILING = 40000000;
 

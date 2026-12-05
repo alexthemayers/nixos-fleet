@@ -17,8 +17,7 @@ in
       10-second boundary forever, and drives a full directed mesh of iperf3
       runs. WAN/cross-site pairs are capped at 120 Mbps. Enabled from
       config/observability.nix on every NixOS fleet host; Debian Proxmox
-      guests install the same script via the monitoring role
-      ([monitoring.md](../docs/monitoring.md)).
+      guests install the same script via the monitoring role.
     '';
   };
 

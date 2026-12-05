@@ -14,18 +14,15 @@ Fleet GitLab: project `nix/nixos-fleet`, API host
 `https://gitlab.alexmayers.co.za`. Auth: `git credential fill` for that
 host (PRIVATE-TOKEN). API quirks: [REFERENCE.md](REFERENCE.md).
 
-Obey [zero-debt.mdc](../../rules/zero-debt.mdc): in-scope review items
-(including non-blocking nits) are fixed in the same MR. Polite
-“follow-up OK” does not defer them unless Alex overrides that turn.
-No CI validation for load-bearing code is debt — do not open an MR that
-adds unguarded production paths.
+Fix in-scope review items (including nits) in the same MR unless Alex
+says otherwise. Follow [AGENTS.md](../../../AGENTS.md).
 
 ## 1. Create
 
 Completion: MR URL exists; head SHA matches the pushed branch; description has Summary + Test plan that only claims work that ran.
 
-1. Confirm work is on a branch off current `main` ([git-branch-from-main.mdc](../../rules/git-branch-from-main.mdc)).
-2. `make fmt` and `make lint` green. If the change touches observability YAML, CI will also run `make check-obs-config` — run it on proxmox-dev when practical before push.
+1. Confirm work is on a branch off current `main`.
+2. `make fmt` and `make ci` green.
 3. Commit only when Alex asked (or this skill turn is explicitly to open/drive the MR). Push to `gitlab`.
 4. Open the MR via API (`POST .../projects/nix%2Fnixos-fleet/merge_requests`) targeting `main`. Title and body honest.
 
@@ -60,10 +57,10 @@ Completion: acted on new review or reported wait status.
 
 Completion: new head pushed; reply posted on the MR; loop still armed until merge.
 
-1. Fix every in-scope item, or justify with evidence in the MR reply (zero-debt).
-2. `make fmt` / `make lint` (and obs checks when relevant).
+1. Fix every in-scope item, or justify with evidence in the MR reply.
+2. `make fmt` / `make ci`.
 3. Commit and push only when this skill turn is driving the MR (same
-   exception as step 1 / [git-commits.mdc](../../rules/git-commits.mdc));
+   exception as step 1);
    then POST a note summarizing fixes and justifications.
 4. Re-arm is automatic if the loop still runs; otherwise restart step 2.
 

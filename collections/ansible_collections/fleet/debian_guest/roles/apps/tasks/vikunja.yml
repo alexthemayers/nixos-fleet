@@ -40,7 +40,7 @@
         # lets the :00 cron jobs queue a 4th client at PgBouncer, which cuts it
         # at query_wait_timeout (120 s) and Vikunja exits (every 3 minutes on
         # 2026-11-08). Keep this at or below that pool_size; extra requests
-        # then wait inside Vikunja. scripts/test_vikunja_pool.py enforces it.
+        # then wait inside Vikunja.
         maxopenconnections: 3
         maxidleconnections: 3
       redis:

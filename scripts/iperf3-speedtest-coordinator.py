@@ -12,7 +12,7 @@ an absolute path), otherwise `iperf3` from PATH.
 Pairs that leave the home site run capped at WAN_CAP. The exported bits per
 second for those pairs is therefore the cap, not the link: a flat 120 Mbps is
 healthy, and manual uncapped runs reach roughly 250-300 Mbps. Local
-proxmox-to-proxmox pairs run uncapped. docs/monitoring.md
+proxmox-to-proxmox pairs run uncapped.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import subprocess
 import tempfile
 import time
 
-# MagicDNS names. Keep in sync with docs/monitoring.md peer list.
+# MagicDNS names.
 NODES = [
     "proxmox-dev",
     "proxmox-applications-debian",
@@ -36,7 +36,7 @@ NODES = [
 
 # Cross-site (WAN/Tailscale) pairs are capped so the 2 s test cannot choke the
 # link that carries real traffic. Do not raise it without reading
-# docs/monitoring.md: the WAN alerts assume this value.
+# The WAN alerts assume this value.
 WAN_CAP = "120M"
 
 

@@ -8,7 +8,7 @@ let
   hostName = config.networking.hostName;
   postgresLogs = config.services.postgresql.enable;
   # Shared with the Debian guests and the Proxmox host through config/vector/
-  # (docs/services/vector.md). @host@ is the only per-host substitution.
+  #.  @host@ is the only per-host substitution.
   journalRemap = lib.replaceStrings [ "@host@" ] [ hostName ] (
     builtins.readFile ./vector/journal-remap.vrl
   );
@@ -78,7 +78,7 @@ in
   ];
 
   # Journal + postgres JSON → Loki. Vector is Rust; a Loki outage is a disk
-  # buffer, not a Go heap. Caps: docs/memory.md.
+  # buffer, not a Go heap.
   services.vector = {
     enable = true;
     journaldAccess = true;
@@ -147,7 +147,7 @@ in
   # deploy-rs rolled xcloud-caddy back (2026-11-08). Restart=always and
   # after=nss-lookup do not cover that. restartIfChanged = false leaves the
   # running exporter alone through the switch; restart it after the switch
-  # (docs/runbooks/updates.md, Nix hosts).
+  # (docs/runbooks/updates.md).
   services.prometheus.exporters.smokeping = {
     enable = true;
     listenAddress = "0.0.0.0";

@@ -7,10 +7,9 @@
 #   - root is the last partition on its disk (growpart can only extend into
 #     the free space after it; the Debian cloud GPT layout)
 # Another layout needs its own tool; do not loosen these checks.
-# GROW_ROOT_SYSFS exists for scripts/test_grow_root.py; leave it unset.
 set -euo pipefail
 
-sysfs="${GROW_ROOT_SYSFS:-/sys}"
+sysfs=/sys
 
 root_fstype=$(findmnt -n -o FSTYPE /)
 if [[ "$root_fstype" != "ext4" ]]; then

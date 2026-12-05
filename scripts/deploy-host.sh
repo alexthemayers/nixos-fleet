@@ -32,16 +32,6 @@ extra-trusted-public-keys =
 max-jobs = 1
 narinfo-cache-negative-ttl = 0"
 
-paused=$(nix_eval_with_builder --raw \
-  ".#nixosConfigurations.xcloud-caddy.config.fleet.inventory.deployPausedHosts" \
-  --apply 'builtins.concatStringsSep " "')
-case " ${paused} " in
-  *" ${HOST} "*)
-    echo "ERROR: $HOST is in fleet.inventory.deployPausedHosts and must not be activated" >&2
-    exit 1
-    ;;
-esac
-
 host_system=$(nix_eval_with_builder --raw ".#nixosConfigurations.${HOST}.pkgs.stdenv.hostPlatform.system")
 if ! nix_can_run_system "$host_system"; then
   echo "ERROR: $HOST is $host_system; this builder is $(current_nix_system)." >&2

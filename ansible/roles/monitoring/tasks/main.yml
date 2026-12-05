@@ -79,7 +79,7 @@
     state: started
 
 # TrueNAS (VM 100) pool health. No SSH and no Graphite feed for zpool state, so
-# the hypervisor asks the guest agent. See docs/services/truenas-graphite-exporter.md.
+# the hypervisor asks the guest agent. See docs/services/observability.md.
 - name: Deploy truenas-zpool-metrics collector to /usr/local/bin
   ansible.builtin.copy:
     src: truenas-zpool-metrics.py

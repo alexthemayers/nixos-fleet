@@ -5,10 +5,7 @@ keys:
   # Target hosts (NixOS sops-nix recipients)
   - &xcloud_postgres age1yj47k38v43yepgl90f3zf69x9pa4d0r62lea2m6pyc4c20uvxa0q0ypetr
   - &xcloud_caddy age1s5sgpa5e0mdsk35el9ht3e2c7kaug6nllu66s8yqysqvaetug9tsawghl0
-  # proxmox-dev was cloned from the same Proxmox template as the retired
-  # db-1/db-2 VMs and shared a host key until 2026-08-28. If this recipient
-  # ever matches another host, a VM was recloned without regenerating its
-  # host key. See docs/runbooks/split-shared-host-keys.md.
+  # proxmox_dev is the age key of the retired NixOS VM 106.
   - &proxmox_dev age1jpxw9tev44h5gm27epalh900km65rkep943asq7e04gzkfxs0vjs5p7kdf
   # VM 112 is now Debian (new SSH host key). Used for secrets/router/ only;
   # sops decrypts it with SOPS_AGE_SSH_PRIVATE_KEY_FILE=/etc/ssh/ssh_host_ed25519_key.
@@ -19,7 +16,7 @@ creation_rules:
   # ── Per-host secret files ─────────────────────────────────────────────────
   # NixOS hosts: alex + that host's age key (sops-nix on the guest).
   # Ansible Debian guests: alex only (controller decrypts; no guest age key).
-  # See docs/adr/2026-11-06-ansible-guest-secrets.md.
+  # See docs/decisions.md.
   # To create a per-host file: sops secrets/<hostname>/secrets.yaml
   - path_regex: secrets/xcloud-postgres/.*\.yaml$
     key_groups:
@@ -58,7 +55,7 @@ creation_rules:
           - *proxmox_dev
 
   # Router web admin credentials, read by scripts/router-reboot.py on
-  # proxmox-dev. Not a NixOS host: no sops-nix, no check-secrets coverage.
+  # proxmox-dev. Not a NixOS host: no sops-nix.
   - path_regex: secrets/router/.*\.yaml$
     key_groups:
       - age:
