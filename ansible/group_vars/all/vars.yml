@@ -69,7 +69,9 @@ base_packages:
 # bert_disable is a boolean kernel flag: presence disables ACPI BERT parsing
 # even as bert_disable=0. Leave it off so firmware fatal-error records are
 # visible after a hardware crash (docs/runbooks/proxmox-hardware-crash.md).
-grub_cmdline: "quiet mce=1 intel_iommu=on iommu=pt i915.enable_guc=3 i915.max_vfs=3 i915.force_probe=7d67 module_blacklist=xe"
+# The iGPU belongs to the host (Jellyfin and Immich in the container), on the
+# xe driver as it was in the old apps guest.
+grub_cmdline: "quiet mce=1 intel_iommu=on iommu=pt module_blacklist=i915 xe.force_probe=7d67"
 
 # Kernel modules to load at boot
 kernel_modules:
@@ -85,12 +87,6 @@ kernel_modules:
 network_bridge_address: "192.168.3.100/24"
 network_bridge_gateway: "192.168.3.1"
 network_mtu: 9000
-
-# ---------------------------------------------------------------------------
-# iGPU passthrough
-# ---------------------------------------------------------------------------
-igpu_pci_id: "0000:00:02.0"
-igpu_device_id: "8086:7d67"
 
 # ---------------------------------------------------------------------------
 # SR-IOV (Intel X710 on enp2s0f1np1)
@@ -144,3 +140,18 @@ smartctl_exporter_download_url: "https://github.com/prometheus-community/smartct
 # ---------------------------------------------------------------------------
 # Number of most recent kernel meta-packages to keep when purging old kernels.
 kernel_cleanup_keep: 2
+
+# ---------------------------------------------------------------------------
+# NixOS container `proxmox` (roles/nixos_container)
+# ---------------------------------------------------------------------------
+nix_version: "2.35.4"
+nix_installer_sha256: 118c3dfa04bdc946b3f577365b9a295607142c9b920e2c07b184e266d62b1ee1
+container_state_size: 120g
+truenas_lan_address: 192.168.3.9
+container_nfs_opts: rw,hard,noatime,nconnect=4,rsize=1048576,wsize=1048576,_netdev,nofail,x-systemd.requires=wait-truenas.service
+container_nfs_mounts:
+  - { path: /mnt/nfs/media, export: /mnt/hdd/media }
+  - { path: /mnt/nfs/immich/photos, export: /mnt/hdd/photos }
+  - { path: /mnt/nfs/immich/model-cache, export: /mnt/ssd/immich/model-cache }
+  - { path: /mnt/nfs/backup-relay, export: /mnt/ssd/backup-relay }
+  - { path: /mnt/nfs/proxmox-state, export: /mnt/ssd/proxmox-state }

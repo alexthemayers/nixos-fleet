@@ -5,9 +5,9 @@
 #   ./scripts/updates-snapshots.sh prune
 #
 # `prune` deletes only snapshots named pre-update-* that end in a date and are
-# more than 7 days old. VM 100 still uses qm snapshots. VMs 109 to 112 are
-# raw files, so their pre-update points are ZFS snapshots of
-# ssd/proxmox/storage-pool, listed once. Any other snapshot is left alone.
+# more than 7 days old. VM 100 still uses qm snapshots. VM 110 is a raw
+# file, so its pre-update points are ZFS snapshots of
+# ssd/proxmox/storage-pool. Any other snapshot is left alone.
 # UPDATES_TODAY=YYYY-MM-DD overrides today (tests).
 # docs/runbooks/updates.md.
 set -euo pipefail

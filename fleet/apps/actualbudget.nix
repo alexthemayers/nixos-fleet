@@ -1,7 +1,7 @@
 {
-  host = "proxmox-applications-debian";
+  host = "proxmox";
   port = 5006;
-  module = null;
+  module = "services/actualbudget.nix";
   unit = "actual";
   edge = {
     domain = "budget.alexmayers.co.za";

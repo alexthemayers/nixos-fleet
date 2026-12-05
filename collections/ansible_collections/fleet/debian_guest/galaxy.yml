@@ -6,9 +6,7 @@ readme: README.md
 authors:
   - Alex Mayers <a.mayers102@gmail.com>
 description: >
-  Install and maintain the Debian guests: proxmox-applications-debian,
-  proxmox-gitlab-debian, proxmox-observability-debian and the proxmox-dev
-  builder.
+  Install and maintain the GitLab guest, proxmox-gitlab-debian.
 license:
   - UNLICENSED
 tags:

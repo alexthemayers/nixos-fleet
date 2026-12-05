@@ -1,0 +1,14 @@
+# Managed by Ansible (roles/nixos_container). TrueNAS is VM 100 on this host:
+# the NFS mounts wait for it after Proxmox starts the guests.
+[Unit]
+Description=Wait for TrueNAS NFS
+After=network-online.target pve-guests.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/wait-truenas
+
+[Install]
+WantedBy=multi-user.target

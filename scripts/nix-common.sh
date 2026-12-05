@@ -5,6 +5,10 @@
 # cache.nixos.org. The CLI override still matters for the first switch,
 # so a stale builder nix.conf cannot redirect substituters.
 
+# The Debian host's non-login shells don't have Nix on PATH; deploy-rs calls
+# `nix` by name.
+export PATH=/nix/var/nix/profiles/default/bin:$PATH
+
 CACHE_NIXOS_ORG_KEY="cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
 
 # Prefer the real Nix binary. Some builder hosts put a wrapper first on PATH.

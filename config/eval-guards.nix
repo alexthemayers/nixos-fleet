@@ -43,9 +43,7 @@ let
 
   substituterUrls =
     (config.nix.settings.substituters or [ ]) ++ (config.nix.settings.extra-substituters or [ ]);
-  atticCache = lib.filter (
-    u: lib.hasInfix "attic" u || lib.hasInfix "proxmox-dev:8080" u
-  ) substituterUrls;
+  atticCache = lib.filter (u: lib.hasInfix "attic" u) substituterUrls;
 in
 {
   assertions = [

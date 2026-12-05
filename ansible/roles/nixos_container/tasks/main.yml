@@ -1,0 +1,158 @@
+---
+# The NixOS container `proxmox` (systemd-nspawn, host network). Ansible makes
+# the room; scripts/deploy-container.sh builds and switches what runs in it.
+# docs/services/proxmox-container.md
+
+- name: Install Nix prerequisites
+  ansible.builtin.apt:
+    name: [curl, ca-certificates, xz-utils, rsync, systemd-container]
+    state: present
+
+- name: See whether Nix is installed
+  ansible.builtin.stat:
+    path: /nix/var/nix/profiles/default/bin/nix
+  register: nix_bin
+
+# Pinned installer, no `curl | bash` (docs/decisions.md).
+- name: Download the pinned Nix installer
+  when: not nix_bin.stat.exists
+  ansible.builtin.get_url:
+    url: "https://releases.nixos.org/nix/nix-{{ nix_version }}/install"
+    dest: /root/nix-install.sh
+    checksum: "sha256:{{ nix_installer_sha256 }}"
+    mode: "0700"
+
+- name: Install multi-user Nix
+  when: not nix_bin.stat.exists
+  ansible.builtin.command:
+    argv: [/bin/bash, /root/nix-install.sh, --daemon, --yes]
+    creates: /nix/var/nix/profiles/default/bin/nix
+
+- name: Configure Nix
+  ansible.builtin.copy:
+    src: nix.conf
+    dest: /etc/nix/nix.conf
+    mode: "0644"
+  notify: Restart nix-daemon
+
+# The container can't set sysctls. qBittorrent's DHT socket dropped UDP on
+# the old guest until these went up (TailscaleNodeUDPBufferErrors).
+- name: Raise the default UDP socket buffers
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "4194304"
+    sysctl_file: /etc/sysctl.d/90-container.conf
+  loop: [net.core.rmem_default, net.core.wmem_default]
+
+- name: Create the container state volume
+  community.general.lvol:
+    vg: pve
+    thinpool: data
+    lv: container-proxmox
+    size: "{{ container_state_size }}"
+
+- name: Format the container state volume
+  community.general.filesystem:
+    dev: /dev/pve/container-proxmox
+    fstype: ext4
+
+- name: Mount the container state volume
+  ansible.posix.mount:
+    path: /var/lib/machines/proxmox
+    src: /dev/pve/container-proxmox
+    fstype: ext4
+    opts: defaults,discard
+    state: mounted
+
+# NFS from TrueNAS (VM 100) over the LAN bridge. Paths match the old guests:
+# Jellyfin, the arr apps and Immich store absolute paths. Every export maps
+# all clients to root, so file owners on NFS don't matter.
+- name: Install the TrueNAS wait helper
+  ansible.builtin.copy:
+    src: wait-truenas.sh
+    dest: /usr/local/sbin/wait-truenas
+    mode: "0755"
+
+- name: Install the TrueNAS wait unit
+  ansible.builtin.copy:
+    src: wait-truenas.service
+    dest: /etc/systemd/system/wait-truenas.service
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Enable the TrueNAS wait unit
+  ansible.builtin.systemd:
+    name: wait-truenas
+    enabled: true
+    daemon_reload: true
+
+- name: Mount the NFS shares
+  ansible.posix.mount:
+    path: "{{ item.path }}"
+    src: "{{ truenas_lan_address }}:{{ item.export }}"
+    fstype: nfs4
+    opts: "{{ container_nfs_opts }}"
+    state: mounted
+  loop: "{{ container_nfs_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Make the container root and profile directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /var/lib/machines/proxmox/etc/ssh
+    - /var/lib/machines/proxmox/nix/var/nix/profiles
+    - /var/lib/machines/proxmox/sbin
+    - /var/lib/machines/proxmox/usr
+    - /nix/var/nix/profiles/per-container/proxmox
+    - /etc/systemd/nspawn
+
+# systemd-nspawn wants /usr and an os-release before the first boot; NixOS
+# fills them in.
+- name: Seed the container's os-release
+  ansible.builtin.copy:
+    content: ""
+    dest: /var/lib/machines/proxmox/etc/os-release
+    force: false
+    mode: "0644"
+
+- name: Seed the container's machine-id
+  ansible.builtin.shell:
+    cmd: systemd-id128 new > /var/lib/machines/proxmox/etc/machine-id
+    creates: /var/lib/machines/proxmox/etc/machine-id
+
+# Its public half is the container's sops recipient (ssh-to-age).
+- name: Create the container's SSH host key
+  ansible.builtin.command:
+    argv: [ssh-keygen, -q, -t, ed25519, -N, "", -f, /var/lib/machines/proxmox/etc/ssh/ssh_host_ed25519_key]
+    creates: /var/lib/machines/proxmox/etc/ssh/ssh_host_ed25519_key
+
+- name: Install the container settings
+  ansible.builtin.copy:
+    src: proxmox.nspawn
+    dest: /etc/systemd/nspawn/proxmox.nspawn
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Make the container unit drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/systemd-nspawn@proxmox.service.d
+    state: directory
+    mode: "0755"
+
+- name: Install the container unit drop-in
+  ansible.builtin.copy:
+    src: nspawn-unit.conf
+    dest: /etc/systemd/system/systemd-nspawn@proxmox.service.d/fleet.conf
+    mode: "0644"
+  notify: Reload systemd
+
+# Started at boot. The first start is scripts/deploy-container.sh's.
+- name: Start the container at boot
+  ansible.builtin.systemd:
+    name: systemd-nspawn@proxmox
+    enabled: true
+    daemon_reload: true

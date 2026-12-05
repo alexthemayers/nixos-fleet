@@ -1,0 +1,53 @@
+# The NixOS container `proxmox` on the Proxmox host (systemd-nspawn, host
+# network). The host itself is Debian and Ansible (roles/nixos_container);
+# this is everything that runs inside. docs/services/proxmox-container.md
+{ pkgs, ... }:
+{
+  boot.isContainer = true;
+  networking.hostName = "proxmox";
+  # The host's nftables table guards both (ansible/roles/firewall).
+  networking.firewall.enable = false;
+  # The host's Nix builds and switches this system (scripts/deploy-container.sh).
+  nix.enable = false;
+  # Port 22 is the host's sshd. Used by backup-relay and the operator.
+  services.openssh.ports = [ 2222 ];
+  time.timeZone = "Africa/Johannesburg";
+  i18n.defaultLocale = "en_US.UTF-8";
+  system.stateVersion = "26.11";
+
+  # The host's node exporter, Vector and iperf3 already cover the machine.
+  # This one is for the container's own units (9558 is the host's).
+  services.prometheus.exporters.systemd = {
+    enable = true;
+    port = 9559;
+    extraFlags = [ "--systemd.collector.enable-restart-count" ];
+  };
+
+  # The iperf3 mesh. The server on :5201 is the host's; the textfile directory
+  # is bound in from the host (roles/nixos_container).
+  fleet.networkTesting.enable = true;
+  # network-testing's textfile dir names this group; the host's node exporter
+  # reads the dir (bind-mounted), so the container only needs the group to exist.
+  users.groups.node-exporter = { };
+
+  # Quick Sync and OpenCL for Jellyfin (/dev/dri is bound in from the host).
+  hardware.graphics = {
+    enable = true;
+    extraPackages = [
+      pkgs.intel-media-driver
+      pkgs.vpl-gpu-rt
+      pkgs.intel-compute-runtime
+    ];
+  };
+
+  environment.systemPackages = [
+    pkgs.git
+    pkgs.htop
+    pkgs.jq
+    pkgs.python3 # scripts/router-reboot.py
+    pkgs.sops
+    pkgs.tailscale # CLI only; the daemon is the host's (socket bound in)
+    pkgs.rsync
+    pkgs.sqlite
+  ];
+}

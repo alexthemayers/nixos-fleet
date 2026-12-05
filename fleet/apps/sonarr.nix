@@ -1,6 +1,6 @@
 {
-  host = "proxmox-applications-debian";
+  host = "proxmox";
   port = 8989;
-  module = null;
+  module = "services/media.nix";
   probe.internal = true;
 }

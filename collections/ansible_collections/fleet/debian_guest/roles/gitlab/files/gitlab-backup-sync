@@ -7,11 +7,12 @@ mkdir -p /var/gitlab/state/backup
 ssh_cmd=(
   ssh
   -i /etc/gitlab/ssh_backup_key
+  -p 2222
   -o StrictHostKeyChecking=yes
   -o UserKnownHostsFile=/etc/gitlab/backup_known_hosts
 )
 
-target="backup-relay@proxmox-dev:/var/backup-relay/gitlab_backups/"
+target="backup-relay@proxmox:/mnt/nfs/backup-relay/gitlab_backups/"
 
 rsync -avz -e "${ssh_cmd[*]}" /var/gitlab/state/backup/ "$target"
 

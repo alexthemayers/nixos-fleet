@@ -12,7 +12,7 @@
     mode: "0644"
     content: |
       {% for line in lookup('file', playbook_dir + '/../../../../../ssh/fleet_known_hosts').splitlines() %}
-      {% if line.startswith('proxmox-dev ') %}{{ line }}
+      {% if line.startswith('[proxmox]:2222 ') %}{{ line }}
       {% endif %}
       {% endfor %}
 

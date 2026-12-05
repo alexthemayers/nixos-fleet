@@ -50,8 +50,7 @@
       searchdomain: "{{ debian_guest_searchdomain }}"
       sshkeys: /root/debian-guest-authorized-keys
       hostpci0: mapping=Network-SRIOV,pcie=0,rombar=0,x-vga=0
-    debian_guest_igpu_setting: "{{ {'hostpci1': '0000:00:02.0'} if debian_guest_igpu | bool else {} }}"
-    debian_guest_all_settings: "{{ debian_guest_settings | combine(debian_guest_igpu_setting) }}"
+    debian_guest_all_settings: "{{ debian_guest_settings }}"
     debian_guest_set_args: >-
       {{
         debian_guest_all_settings | list
@@ -59,11 +58,11 @@
         | zip(debian_guest_all_settings.values() | map('string'))
         | map('list') | flatten
       }}
-    # Options this guest must not carry: an iGPU it does not own, and the
-    # serial console the Debian guests do not use.
+    # Options the guest must not carry: the old iGPU passthrough (the host
+    # owns the iGPU now) and the serial console the guest does not use.
     debian_guest_stale_options: >-
       {{
-        ((['hostpci1'] if not (debian_guest_igpu | bool) else []) + ['serial0'])
+        ['hostpci1', 'serial0']
         | select('in', debian_guest_vm_before.stdout_lines | map('regex_replace', ':.*$', '') | list)
         | list
       }}
@@ -87,23 +86,10 @@
   changed_when: false
   check_mode: false
 
-# A device added to a running VM needs a restart. Only the iGPU is worth one
-# automatically (nothing else on the guest depends on it being up first).
-- name: Shut the guest down so the iGPU is visible
-  ansible.builtin.command:
-    argv: [qm, shutdown, "{{ debian_guest_vmid }}", --timeout, "120"]
-  when:
-    - "'running' in debian_guest_vm_status.stdout"
-    - debian_guest_igpu | bool
-    - "'hostpci1:' not in debian_guest_vm_before.stdout"
-  changed_when: true
-
 - name: Start the guest
   ansible.builtin.command:
     argv: [qm, start, "{{ debian_guest_vmid }}"]
-  when: >-
-    'running' not in debian_guest_vm_status.stdout
-    or ((debian_guest_igpu | bool) and 'hostpci1:' not in debian_guest_vm_before.stdout)
+  when: "'running' not in debian_guest_vm_status.stdout"
   changed_when: true
 
 - name: List settings that wait for a restart

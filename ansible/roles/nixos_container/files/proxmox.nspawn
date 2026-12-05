@@ -1,0 +1,23 @@
+# Managed by Ansible (roles/nixos_container). The NixOS container `proxmox`.
+[Exec]
+# NixOS's own init, not --boot: the system comes from the host's store.
+Boot=no
+Parameters=/nix/var/nix/profiles/system/init
+PrivateUsers=no
+LinkJournal=try-host
+Environment=container=systemd-nspawn
+
+[Files]
+BindReadOnly=/nix/store
+Bind=/nix/var/nix/profiles/per-container/proxmox:/nix/var/nix/profiles
+Bind=/mnt/nfs
+Bind=/dev/dri
+# The container's textfile metrics (iperf3 mesh) reach the host's node exporter.
+Bind=/var/lib/prometheus/node-exporter:/var/lib/prometheus-node-exporter
+# The host's tailscaled: `tailscale` in the container talks to it.
+Bind=/run/tailscale
+
+[Network]
+# Host network: services listen on the host's tailnet address.
+Private=no
+VirtualEthernet=no

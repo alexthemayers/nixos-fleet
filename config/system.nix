@@ -31,6 +31,9 @@
     gc = {
       automatic = true;
       dates = "weekly";
+      # Without this, old system generations are never collected and fill
+      # small roots (xcloud-caddy hit 100% on 2026-12-05).
+      options = "--delete-older-than 30d";
     };
   };
 

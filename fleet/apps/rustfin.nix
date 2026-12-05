@@ -1,7 +1,7 @@
 {
-  host = "proxmox-applications-debian";
+  host = "proxmox";
   port = 8097;
-  module = null;
+  module = "services/rustfin.nix";
   probe = {
     internal = true;
   };

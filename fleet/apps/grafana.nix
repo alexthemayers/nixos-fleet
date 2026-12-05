@@ -1,7 +1,7 @@
 {
-  host = "proxmox-observability-debian";
+  host = "proxmox";
   port = 3000;
-  module = null;
+  module = "services/observability.nix";
   dashboard = "fleet-grafana.json";
   edge = {
     domain = "grafana.alexmayers.co.za";

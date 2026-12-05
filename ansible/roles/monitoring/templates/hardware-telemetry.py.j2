@@ -27,15 +27,15 @@ if os.path.islink(driver_link):
         driver_name = os.path.basename(os.readlink(driver_link))
     except Exception:
         pass
-is_vfio = 1 if driver_name == "vfio-pci" else 0
+is_bound = 1 if driver_name in ("i915", "xe") else 0
 
-lines.append("# HELP node_hardware_pci_driver_bound Whether the PCI device is bound to the expected passthrough driver (1=vfio-pci, 0=other/none)")
+lines.append("# HELP node_hardware_pci_driver_bound Whether the iGPU is bound to a host GPU driver (1=i915/xe, 0=other/none)")
 lines.append("# TYPE node_hardware_pci_driver_bound gauge")
 # The driver name is deliberately NOT part of the identifying label set. If it
 # were, a hijacked device would emit a *different* series (driver="i915") and
-# the {driver="vfio-pci"} == 0 alert would match no series at all rather than
+# the == 0 alert would match no series at all rather than
 # fire. Keep the gauge label-stable and expose the driver string separately.
-lines.append(f'node_hardware_pci_driver_bound{{device="{IGPU_PCI_ID}",device_name="igpu"}} {is_vfio}')
+lines.append(f'node_hardware_pci_driver_bound{{device="{IGPU_PCI_ID}",device_name="igpu"}} {is_bound}')
 lines.append("# HELP node_hardware_pci_driver_info Currently bound PCI driver for the device (info metric, value is always 1)")
 lines.append("# TYPE node_hardware_pci_driver_info gauge")
 lines.append(f'node_hardware_pci_driver_info{{device="{IGPU_PCI_ID}",device_name="igpu",driver="{driver_name}"}} 1')

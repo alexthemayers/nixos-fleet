@@ -22,10 +22,9 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/updates-lib.sh
 . scripts/updates-lib.sh
 
-APP_VMS="109 110 111 112"
-# Stop order is the reverse of start order. TrueNAS (VM 100) is last to stop
-# and first to start: every other guest root is NFS on it.
-STOP_ORDER=(112 111 110 109)
+# VM 110 (GitLab) and the proxmox container both need TrueNAS NFS, so they
+# stop before TrueNAS (VM 100) and start after it.
+APP_VMS="110"
 VF_COUNT=16
 
 usage() {
@@ -46,7 +45,11 @@ vm_running() {
 	esac
 }
 
-# Refuse to continue while a VM in the list is running.
+container_running() {
+	rsh "$PROXMOX_HOST" "systemctl is-active --quiet systemd-nspawn@proxmox"
+}
+
+# Refuse to continue while a VM in the list, or the container, is running.
 require_stopped() {
 	local vmid rc
 	for vmid in "$@"; do
@@ -58,6 +61,9 @@ require_stopped() {
 		*) die "could not read the state of VM $vmid" ;;
 		esac
 	done
+	if container_running; then
+		die "the proxmox container is still running"
+	fi
 }
 
 hv_snapshot_name() {
@@ -77,7 +83,7 @@ cmd_snapshot() {
 	for vmid in $APP_VMS; do
 		take_snapshot "$vmid" "$(hv_snapshot_name)"
 	done
-	echo "Dataset snapshot ${ROOT_DATASET}@$(hv_snapshot_name) covers VMs 109 to 112. TrueNAS config export and other dataset snapshots are still by hand (docs/runbooks/updates.md)."
+	echo "Dataset snapshot ${ROOT_DATASET}@$(hv_snapshot_name) covers VM 110. The container's state is in the nightly proxmox-state copy. TrueNAS config export is still by hand (docs/runbooks/updates.md)."
 }
 
 cmd_upgrade() {
@@ -172,7 +178,9 @@ EOF
 cmd_shutdown_guests() {
 	local vmid rc
 	need_confirm shutdown-guests
-	for vmid in "${STOP_ORDER[@]}"; do
+	echo "stopping the proxmox container"
+	rsh "$PROXMOX_HOST" "systemctl stop systemd-nspawn@proxmox" || die "the container did not stop. Halted."
+	for vmid in $APP_VMS; do
 		rc=0
 		vm_running "$vmid" || rc=$?
 		case "$rc" in
@@ -184,14 +192,16 @@ cmd_shutdown_guests() {
 		*) die "could not read the state of VM $vmid" ;;
 		esac
 	done
-	require_stopped "${STOP_ORDER[@]}"
-	echo "OK: guests 109 to 112 stopped. TrueNAS (VM 100) is still up."
+	# shellcheck disable=SC2086 # one VMID per word
+	require_stopped $APP_VMS
+	echo "OK: the container and VM 110 stopped. TrueNAS (VM 100) is still up."
 }
 
 cmd_shutdown_truenas() {
 	local rc=0
 	need_confirm shutdown-truenas
-	require_stopped "${STOP_ORDER[@]}"
+	# shellcheck disable=SC2086 # one VMID per word
+	require_stopped $APP_VMS
 	vm_running 100 || rc=$?
 	case "$rc" in
 	0)
@@ -208,14 +218,15 @@ cmd_shutdown_truenas() {
 cmd_reboot() {
 	local before
 	need_confirm reboot
-	require_stopped 100 "${STOP_ORDER[@]}"
+	# shellcheck disable=SC2086 # one VMID per word
+	require_stopped 100 $APP_VMS
 	before=$(boot_id "$PROXMOX_HOST")
 	echo "rebooting $PROXMOX_HOST"
 	# ssh drops while the host goes down; that is expected.
 	rsh "$PROXMOX_HOST" "reboot" || true
 	poll "$(cap 900)" "$PROXMOX_HOST back with a new boot id" boot_changed "$PROXMOX_HOST" "$before" ||
 		die "$PROXMOX_HOST did not come back. There is no console: check the router and the host."
-	echo "OK: host is back. Guests start through onboot; if only TrueNAS is up, run start-guests."
+	echo "OK: host is back. VM 110 and the container start on their own; if they are not up, run start-guests."
 }
 
 truenas_storage_active() {
@@ -224,9 +235,9 @@ truenas_storage_active() {
 	printf '%s\n' "$out" | awk '$1 == "truenas-storage" { print $3 }' | grep -Fx active >/dev/null
 }
 
-# start-guests: onboot races TrueNAS NFS (90 s is not always enough,
-# docs/runbooks/proxmox-hardware-crash.md). Start VM 100 if needed, wait for
-# truenas-storage, then start whatever onboot has not.
+# start-guests: VM 110 and the container wait on TrueNAS NFS and can give up
+# first (docs/runbooks/proxmox-hardware-crash.md). Start VM 100 if needed,
+# wait for truenas-storage, then start whatever is not running.
 cmd_start_guests() {
 	local vmid rc
 	rc=0
@@ -250,11 +261,18 @@ cmd_start_guests() {
 		*) die "could not read the state of VM $vmid" ;;
 		esac
 	done
+	if container_running; then
+		echo "the proxmox container is already running"
+	else
+		# Starting it mounts the NFS shares it requires.
+		rsh "$PROXMOX_HOST" "systemctl start systemd-nspawn@proxmox"
+		echo "started the proxmox container"
+	fi
 }
 
 prom_igpu_bound() {
 	local out
-	out=$(rsh "$OBS_HOST" "curl -s --max-time 10 --data-urlencode 'query=node_hardware_pci_driver_bound{device_name=\"igpu\"}' localhost:9090/api/v1/query") || return 1
+	out=$(rsh "$PROXMOX_HOST" "curl -s --max-time 10 --data-urlencode 'query=node_hardware_pci_driver_bound{device_name=\"igpu\"}' localhost:9090/api/v1/query") || return 1
 	case "$out" in
 	*'"1"]'*) return 0 ;;
 	*) return 1 ;;
@@ -277,22 +295,25 @@ cmd_verify() {
 
 	igpu=$(rsh "$PROXMOX_HOST" "lspci -nnk -s 00:02.0")
 	case "$igpu" in
-	*"Kernel driver in use: vfio-pci"*) ;;
-	*) die "the iGPU is not bound to vfio-pci" ;;
+	*"Kernel driver in use: xe"*) ;;
+	*) die "the iGPU is not on the xe driver" ;;
 	esac
-	echo "ok: iGPU on vfio-pci"
+	echo "ok: iGPU on xe"
 
 	list=$(rsh "$PROXMOX_HOST" "qm list" | awk 'NR > 1 { print $1, $3 }')
 	for vmid in 100 $APP_VMS; do
 		state=$(printf '%s\n' "$list" | awk -v id="$vmid" '$1 == id { print $2 }')
 		[ "$state" = running ] || die "VM $vmid is ${state:-absent}, expected running"
 	done
-	for vmid in 101 102 103 106; do
+	for vmid in 101 102 103 106 109 111 112; do
 		if printf '%s\n' "$list" | awk -v id="$vmid" '$1 == id { found = 1 } END { exit !found }'; then
 			die "VM $vmid exists; it was destroyed and must not come back"
 		fi
 	done
-	echo "ok: qm list has 100 and 109 to 112 running; 101, 102, 103, 106 absent"
+	echo "ok: qm list has 100 and 110 running; retired VMs absent"
+
+	poll "$(cap 600)" "the proxmox container is up with no failed units" container_ok ||
+		die "the proxmox container is down or has failed units. Halted."
 
 	for host in $GUEST_HOSTS; do
 		verify_guest "$host" || die "verify failed on $host. Halted."

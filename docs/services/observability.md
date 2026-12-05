@@ -1,7 +1,7 @@
 # Observability
 
-All on `proxmox-observability-debian` ([guest doc](proxmox-observability-debian.md)).
-Config: `roles/observability/files/` in `fleet.debian_guest`.
+In the [proxmox container](proxmox-container.md), state in `/var/lib`.
+Module: `services/observability.nix`; config files in `observability/`.
 
 | Piece | Port | Notes |
 |---|---|---|
@@ -16,7 +16,8 @@ Config: `roles/observability/files/` in `fleet.debian_guest`.
 | Vector | 9598 | every host ships journald to Loki; shared pipeline in `config/vector/` |
 
 Every host runs node (9100), systemd (9558) and Vector exporters. The Proxmox
-host adds smartctl (9633) and textfiles for hardware and TrueNAS pool health.
+host adds smartctl (9633) and textfiles for hardware, the iGPU and TrueNAS
+pools; the container adds its own systemd exporter on 9559.
 
 Gotchas:
 - A unit over `MemoryHigh` is throttled, not killed: systemd says active and
@@ -26,5 +27,4 @@ Gotchas:
   `expr` for the name. Relabel regexes are anchored, so add a trailing `.*`
   for histogram children.
 - Dashboards: prefer community JSON, rewritten to datasource
-  `PBFA97CFB590B2093`; fleet-authored ones go in `dashboards/fleet/`.
-- Restart Prometheus after a rules change (see the guest doc).
+  `PBFA97CFB590B2093`; fleet-authored ones go in `observability/dashboards/fleet/`.

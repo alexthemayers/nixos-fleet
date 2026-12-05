@@ -113,9 +113,7 @@
 
 # --- iperf3 throughput mesh (shared with NixOS network-testing.nix) --------
 
-# Same script and MagicDNS peer list as config/network-testing.nix. The OS
-# hostname on the builder is proxmox-dev-debian; slot identity is the
-# Tailscale name (debian_guest_tailscale_hostname → proxmox-dev).
+# Same script and MagicDNS peer list as config/network-testing.nix.
 - name: Install iperf3 for the throughput mesh
   ansible.builtin.apt:
     name:
@@ -240,21 +238,6 @@
     dest: /etc/systemd/system/vector.service.d/memory.conf
   notify: Restart Vector
 
-# --- Intel GPU telemetry (guests with the iGPU) ------------------------------
-
-- name: Install the Intel GPU telemetry script and units
-  when: debian_guest_igpu | bool
-  ansible.builtin.copy:
-    src: "{{ item.src }}"
-    dest: "{{ item.dest }}"
-    mode: "{{ item.mode }}"
-  loop:
-    - { src: intel-gpu-telemetry.sh, dest: /usr/local/sbin/intel-gpu-telemetry, mode: "0755" }
-    - { src: intel-gpu-telemetry.service, dest: /etc/systemd/system/intel-gpu-telemetry.service, mode: "0644" }
-    - { src: intel-gpu-telemetry.timer, dest: /etc/systemd/system/intel-gpu-telemetry.timer, mode: "0644" }
-  loop_control:
-    label: "{{ item.dest }}"
-
 # --- Unit memory.high throttle metrics (every guest) -------------------------
 
 - name: Install the unit memory throttle script and units
@@ -263,7 +246,7 @@
     dest: "{{ item.dest }}"
     mode: "{{ item.mode }}"
   loop:
-    - { src: unit-memory-throttle.sh, dest: /usr/local/sbin/unit-memory-throttle, mode: "0755" }
+    - { src: "{{ playbook_dir }}/../../../../../scripts/unit-memory-throttle.sh", dest: /usr/local/sbin/unit-memory-throttle, mode: "0755" }
     - { src: unit-memory-throttle.service, dest: /etc/systemd/system/unit-memory-throttle.service, mode: "0644" }
     - { src: unit-memory-throttle.timer, dest: /etc/systemd/system/unit-memory-throttle.timer, mode: "0644" }
   loop_control:
@@ -294,10 +277,3 @@
     enabled: true
     state: started
   ignore_errors: "{{ ansible_check_mode }}"
-
-- name: Enable Intel GPU telemetry
-  when: debian_guest_igpu | bool
-  ansible.builtin.systemd:
-    name: intel-gpu-telemetry.timer
-    enabled: true
-    state: started

@@ -1,7 +1,7 @@
 {
-  host = "proxmox-applications-debian";
+  host = "proxmox";
   port = 2283;
-  module = null;
+  module = "services/immich.nix";
   edge = {
     domain = "immich.alexmayers.co.za";
     rateLimit = "ultraHeavy";

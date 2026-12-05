@@ -34,7 +34,7 @@
       # Each line contains the name of a module that should be loaded at boot.
       # Lines beginning with '#' are ignored.
 
-      # VFIO modules for PCI passthrough (iGPU + SR-IOV)
+      # VFIO modules for PCI passthrough (the TrueNAS SR-IOV VF)
       {% for mod in kernel_modules %}
       {{ mod }}
       {% endfor %}
@@ -143,31 +143,10 @@
       blacklist nouveau
   notify: update-initramfs
 
-- name: Bind iGPU to vfio-pci and blacklist host GPU drivers
-  ansible.builtin.copy:
-    dest: /etc/modprobe.d/vfio-gpu.conf
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # Managed by Ansible — iGPU passthrough configuration
-      # Do not edit manually. See ansible/roles/kernel/ and roles/igpu_passthrough/
-
-      # Blacklist host GPU drivers so the iGPU is claimed by vfio-pci instead.
-      # i915  = Intel Gen12+ integrated graphics driver
-      # xe    = New Intel GPU driver (replaces i915 for newer hardware) — also
-      #         blacklisted via module_blacklist= in GRUB cmdline as belt-and-suspenders.
-      blacklist i915
-      blacklist xe
-
-      # Bind Intel Arrow Lake-S iGPU ({{ igpu_device_id }}) to vfio-pci at boot.
-      # This makes the device available for VM passthrough instead of host rendering.
-      options vfio-pci ids={{ igpu_device_id }}
-
-      # Allow unsafe interrupts for VFIO IOMMU.
-      # Required for passthrough when the iGPU shares an IOMMU group with other
-      # devices (common on consumer motherboards without ACS support).
-      options vfio_iommu_type1 allow_unsafe_interrupts=1
+- name: Remove the old iGPU vfio binding
+  ansible.builtin.file:
+    path: /etc/modprobe.d/vfio-gpu.conf
+    state: absent
   notify: update-initramfs
 
 - name: Enable unsafe interrupts for vfio_iommu_type1 (belt-and-suspenders)
@@ -178,8 +157,7 @@
     mode: "0644"
     content: |
       # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
-      # Belt-and-suspenders: also set allow_unsafe_interrupts via the dedicated
-      # vfio_iommu module options file (in addition to vfio-gpu.conf).
+      # The TrueNAS VF shares an IOMMU group (no ACS on this board).
       options vfio_iommu_type1 allow_unsafe_interrupts=1
   notify: update-initramfs
 
@@ -196,27 +174,6 @@
       # insufficient memory for VMs and host processes.
       options zfs zfs_arc_max={{ zfs_arc_max_bytes }}
   notify: update-initramfs
-
-# ---------------------------------------------------------------------------
-# DKMS module assertions
-# ---------------------------------------------------------------------------
-
-- name: Check i915-sriov-dkms is installed (required for iGPU SR-IOV)
-  ansible.builtin.shell: dpkg-query -W -f='${Status}' i915-sriov-dkms 2>/dev/null
-  register: i915_sriov_check
-  changed_when: false
-  failed_when: false
-  check_mode: false
-
-- name: Assert i915-sriov-dkms is installed
-  ansible.builtin.assert:
-    that:
-      - "ansible_check_mode or 'install ok installed' in i915_sriov_check.stdout"
-    fail_msg: >-
-      CRITICAL: i915-sriov-dkms is NOT installed!
-      iGPU SR-IOV will not function without this DKMS module.
-      Install manually: dpkg -i i915-sriov-dkms_*.deb
-    success_msg: "i915-sriov-dkms is installed (required for iGPU VF passthrough)"
 
 # ---------------------------------------------------------------------------
 # Old kernel cleanup

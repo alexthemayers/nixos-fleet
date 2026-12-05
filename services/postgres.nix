@@ -5,9 +5,9 @@
   ...
 }:
 let
-  # Postgres backups land on the builder. Retention is 30 days, applied by
-  # tmpfiles on proxmox-dev-debian.
-  backupTarget = "backup-relay@proxmox-dev:/var/backup-relay/postgres_backups/";
+  # Postgres backups land on backup-relay in the proxmox container (TrueNAS
+  # behind it). Retention is 30 days, applied there (services/backup-relay.nix).
+  backupTarget = "backup-relay@proxmox:/mnt/nfs/backup-relay/postgres_backups/";
 in
 {
 
@@ -34,9 +34,6 @@ in
       owner = "postgres";
     };
     "postgres/vikunja_password" = {
-      owner = "postgres";
-    };
-    "postgres/paperless_password" = {
       owner = "postgres";
     };
     "postgres/rustfin_password" = {
@@ -120,7 +117,6 @@ in
         # mode. Two obs nodes with max_open_conn=5 already sit at this cap.
         "grafana" = "host=127.0.0.1 port=5433 pool_size=5 max_db_connections=5";
         "vaultwarden" = "host=127.0.0.1 port=5433 pool_size=2 max_db_connections=2";
-        "paperless" = "host=127.0.0.1 port=5433 pool_size=3 max_db_connections=3";
         # sqlx 0.8 (named prepared statements + migrator advisory lock).
         # Default sqlx pool is 10; session mode must match or acquires time out.
         "rustfin" = "host=127.0.0.1 port=5433 pool_mode=session pool_size=10 max_db_connections=10";
@@ -203,7 +199,6 @@ in
       "grafana"
       "keycloak"
       "vikunja"
-      "paperless"
       "rustfin"
     ];
     ensureUsers = [
@@ -225,10 +220,6 @@ in
       }
       {
         name = "vikunja";
-        ensureDBOwnership = true;
-      }
-      {
-        name = "paperless";
         ensureDBOwnership = true;
       }
       {
@@ -334,7 +325,7 @@ in
         echo "Database 'immich' is ready. Applying custom setup..."
 
         echo "Waiting for NixOS ensureUsers roles before set_role_password..."
-        for role in vaultwarden immich grafana keycloak gitlab vikunja paperless rustfin pgbouncer_exporter; do
+        for role in vaultwarden immich grafana keycloak gitlab vikunja rustfin pgbouncer_exporter; do
           retries=30
           until $PSQL -c "SELECT 1 FROM pg_roles WHERE rolname = '$role'" | grep -q 1; do
             if [ $retries -le 0 ]; then
@@ -374,7 +365,6 @@ in
         set_role_password keycloak          "${config.sops.secrets."postgres/keycloak_password".path}"
         set_role_password gitlab            "${config.sops.secrets."postgres/gitlab_password".path}"
         set_role_password vikunja           "${config.sops.secrets."postgres/vikunja_password".path}"
-        set_role_password paperless         "${config.sops.secrets."postgres/paperless_password".path}"
         set_role_password rustfin           "${config.sops.secrets."postgres/rustfin_password".path}"
         set_role_password pgbouncer_exporter "${
           config.sops.secrets."postgres/pgbouncer_exporter/db_password".path
@@ -411,7 +401,7 @@ in
       # destination or a dropped connection used to lose the only local copy.
       SSH_CMD="${pkgs.openssh}/bin/ssh -i ${
         config.sops.secrets."ssh_backup/privkey".path
-      } -o StrictHostKeyChecking=yes"
+      } -p 2222 -o StrictHostKeyChecking=yes"
 
       ${pkgs.rsync}/bin/rsync -av -e "$SSH_CMD" \
         /var/backup/postgresql/ \

@@ -13,12 +13,12 @@ reservations.
 
 1. `make router-status`: login only, prints `direct`/`RELAY` per peer.
 2. `make reboot-router` (dry run: `ROUTER_ARGS=--dry-run`). It runs on
-   `proxmox-dev`, waits for the router, then `tailscale ping`s every peer.
+   the `proxmox` container, waits for the router, then `tailscale ping`s every peer.
    Exit 1 means some peers are still relayed: restart `tailscaled` there.
-3. Log: `/root/router-reboot/last-run.log` on `proxmox-dev`.
+3. Log: `/root/router-reboot/last-run.log` in the `proxmox` container.
 
 | Error | Fix |
 |---|---|
 | cert does not match pinned fingerprint | Check by hand, update `CERT_SHA256` in `scripts/router-reboot.py` |
-| `sops could not read` | proxmox-dev's host key changed: update `.sops.yaml`, `sops updatekeys` |
+| `sops could not read` | the container's SSH host key changed: update `.sops.yaml`, `sops updatekeys` |
 | did not return within 420s | Power-cycle the router |

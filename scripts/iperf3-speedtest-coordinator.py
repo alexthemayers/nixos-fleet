@@ -25,10 +25,8 @@ import time
 
 # MagicDNS names.
 NODES = [
-    "proxmox-dev",
-    "proxmox-applications-debian",
+    "proxmox",
     "proxmox-gitlab-debian",
-    "proxmox-observability-debian",
     "xcloud-caddy",
     "xcloud-postgres",
 ]
@@ -43,7 +41,7 @@ WAN_CAP = "120M"
 def iperf_command(source_node: str, target_node: str, binary: str | None = None) -> list[str]:
     """The iperf3 client command for one directed pair."""
     binary = binary or os.environ.get("FLEET_IPERF3_BIN") or "iperf3"
-    is_local = source_node.startswith("proxmox-") and target_node.startswith("proxmox-")
+    is_local = source_node.startswith("proxmox") and target_node.startswith("proxmox")
     cmd = [binary, "-c", target_node, "-t", "2", "-J"]
     if not is_local:
         cmd += ["-b", WAN_CAP]
