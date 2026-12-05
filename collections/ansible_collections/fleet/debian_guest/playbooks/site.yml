@@ -1,14 +1,11 @@
 ---
-# Provision and configure a Debian guest. Always pass --limit:
+# Provision and configure the GitLab guest (VM 110):
 #
-#   make deploy-debian-guest          # proxmox-applications-debian (VM 109)
-#   make deploy-debian-gitlab         # proxmox-gitlab-debian (VM 110)
-#   make deploy-debian-observability  # proxmox-observability-debian (VM 111)
+#   make deploy-debian-gitlab
 #
-# Check mode (make debian-guest-check) reads the VM and the guest and changes
+# Check mode (make debian-gitlab-check) reads the VM and the guest and changes
 # neither. Tags: provision, or a role name (base, network, tailscale, firewall,
-# monitoring, nfs, apps, gitlab, registry_cache). The apps role also has one
-# tag per application.
+# monitoring, gitlab, registry_cache).
 
 - name: Require --limit
   hosts: localhost
@@ -20,9 +17,7 @@
       ansible.builtin.assert:
         that: ansible_limit is defined
         fail_msg: >-
-          Pass --limit proxmox-applications-debian, proxmox-gitlab-debian,
-          proxmox-observability-debian, or proxmox-dev-debian.
-          Use the make targets.
+          Pass --limit proxmox-gitlab-debian. Use the make targets.
 
 # The VM is created and configured on the hypervisor: the vm role's tasks run
 # there but read this guest's variables. Tasks that create or change the VM are
@@ -82,24 +77,12 @@
     - role: fleet.debian_guest.monitoring
       tags: monitoring
       when: debian_guest_tailscale_ready | default(true) | bool
-    - role: fleet.debian_guest.nfs
-      when: "'apps_guests' in group_names"
-      tags: nfs
-    - role: fleet.debian_guest.apps
-      when: "'apps_guests' in group_names"
-      tags: apps
     - role: fleet.debian_guest.gitlab
       when: "'gitlab_guests' in group_names"
       tags: gitlab
     - role: fleet.debian_guest.registry_cache
       when: "'gitlab_guests' in group_names"
       tags: registry_cache
-    - role: fleet.debian_guest.observability
-      when: "'obs_guests' in group_names"
-      tags: observability
-    - role: fleet.debian_guest.builder
-      when: "'dev_guests' in group_names"
-      tags: builder
 
 # Traffic uses the X710 VF. A second live virtio NIC with the same network
 # would blackhole DHCP and ARP, so net0 goes down once the VF has an address.

@@ -14,5 +14,5 @@ Look: Grafana `fleet-nfs`; on the client `nfsstat -c` and
 | `NfsShareWriteSlow` | Busy share | Check `rsize/wsize=1M`, `nconnect=8` on the mount |
 | `NfsShareCommitSlow` | Something fsyncs on NFS | Move databases off NFS |
 | `NfsClientRetransmits`, `NfsShareMajorTimeouts` | TrueNAS or the path | Check `fleet-truenas` (`TrueNASHighIOWait`, `TrueNASDiskSaturated`) |
-| `NfsVmRootOffLan` | PVE mounts `truenas-storage` via the wrong address | Stop VMs 109–112, set `server 192.168.3.9` in `storage.cfg`, remount `/mnt/pve/truenas-storage` |
+| `NfsVmRootOffLan` | PVE mounts `truenas-storage` via the wrong address | Stop VM 110, set `server 192.168.3.9` in `storage.cfg`, remount `/mnt/pve/truenas-storage` |
 | `NfsVmRootMountMissing` | VM-root export not mounted | `pvesm status`; guests are stuck until it is active |

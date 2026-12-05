@@ -1221,6 +1221,14 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
+      - alert: "VectorNotShippingLogs"
+        annotations:
+          description: "Vector is up on {{ $labels.host }} but has sent nothing to Loki for an hour (unreachable endpoint: no errors or drops are counted). Check the Loki endpoint in its config and `journalctl -u vector`."
+          summary: "{{ $labels.host }} is not shipping logs to Loki"
+        expr: "up{job=\"vector\",host!~\"gaming|m3pro\"} == 1 unless on(host) rate(vector_component_sent_events_total{component_id=\"loki\"}[1h]) > 0"
+        for: "30m"
+        labels:
+          severity: "warning"
       - alert: "LokiPanic"
         annotations:
           description: "loki_panic_total increased. Check journalctl -u loki.service on that host."

@@ -6,13 +6,12 @@
 # (no mapfile, no associative arrays) so it also runs under Darwin /bin/bash.
 
 PROXMOX_HOST="${PROXMOX_HOST:-proxmox}"
-OBS_HOST=proxmox-observability-debian
 UPDATES_SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10)
 
-# Runbook order: 109, 110, 112, 111. 111 goes last so Prometheus and Grafana
-# can watch the others restart.
+# The only Debian guest left. The proxmox container (NixOS, on the host's
+# network) runs Prometheus, so queries go to the host.
 # shellcheck disable=SC2034  # read by the scripts that source this file
-GUEST_HOSTS="proxmox-applications-debian proxmox-gitlab-debian proxmox-dev proxmox-observability-debian"
+GUEST_HOSTS="proxmox-gitlab-debian"
 
 die() {
 	echo "ERROR: $*" >&2
@@ -36,14 +35,10 @@ rsh_stdin() {
 	ssh "${UPDATES_SSH_OPTS[@]}" "root@$host" "$@"
 }
 
-# guest_vmid <guest>: VMID for a Debian guest. proxmox-dev answers for VM 112;
-# its inventory key proxmox-dev-debian is accepted too.
+# guest_vmid <guest>: VMID for a Debian guest.
 guest_vmid() {
 	case "$1" in
-	proxmox-applications-debian) echo 109 ;;
 	proxmox-gitlab-debian) echo 110 ;;
-	proxmox-observability-debian) echo 111 ;;
-	proxmox-dev | proxmox-dev-debian) echo 112 ;;
 	*) return 1 ;;
 	esac
 }
@@ -104,60 +99,14 @@ boot_changed() {
 	[ -n "$now" ] && [ "$now" != "$2" ]
 }
 
-# tailscaled_invocation <host>: changes whenever tailscaled restarts (a
-# tailscale package upgrade does that).
-tailscaled_invocation() {
-	rsh "$1" "systemctl show tailscaled -p InvocationID --value"
-}
-
-# has_tailscaled_mounts <host>: NFS mounts that require tailscaled.service.
-# Only VM 109 has them.
-has_tailscaled_mounts() {
-	rsh "$1" "grep -q 'x-systemd.requires=tailscaled' /etc/fstab"
-}
-
-magicdns_resolves() {
-	rsh "$1" "getent hosts truenas-scale"
-}
-
-# settle_after_tailscaled <host>: recover from a tailscaled restart.
-#
-# Restarting tailscaled stops every NFS mount that requires it, and the units
-# that need those mounts. systemd retries the mounts at once, before MagicDNS
-# is back ("Failed to resolve server truenas-scale"), the mounts fail, and
-# their dependents stay down (VM 109, 2026-11-08: Jellyfin, Immich, Paperless,
-# Actual, the *arr stack for 13 minutes). When every unit of a rootless Podman
-# user stops together, its pause process dies but libpod's `alive` marker stays
-# behind, and every start then fails with "invalid internal status". So:
-# wait for MagicDNS, clear a marker only for a uid with no processes left,
-# clear failed state, start what a boot would start.
-settle_after_tailscaled() {
-	local host=$1
-	poll "$(cap 180)" "$host resolves truenas-scale (MagicDNS)" magicdns_resolves "$host" || return 1
-	rsh_stdin "$host" "bash -s" <<'REMOTE'
-set -eu
-for dir in /run/user/*/libpod/tmp; do
-  [ -f "$dir/alive" ] || continue
-  uid=${dir#/run/user/}
-  uid=${uid%%/*}
-  if ! pgrep -u "$uid" >/dev/null 2>&1; then
-    rm -f "$dir/alive" "$dir/alive.lck"
-    echo "cleared stale podman marker for uid $uid"
-  fi
-done
-systemctl reset-failed
-systemctl start multi-user.target
-REMOTE
-}
-
-# Guest roots 109–112 are raw files on NFS, which Proxmox cannot snapshot.
+# VM 110's root is a raw file on NFS, which Proxmox cannot snapshot.
 # The rollback point is a ZFS snapshot of this dataset. VM 100 stays on
 # local-lvm and still uses `qm snapshot`.
 ROOT_DATASET="ssd/proxmox/storage-pool"
 
 nfs_root_vm() {
 	case "$1" in
-	109 | 110 | 111 | 112) return 0 ;;
+	110) return 0 ;;
 	*) return 1 ;;
 	esac
 }
@@ -229,8 +178,8 @@ has_snapshot() {
 }
 
 # take_snapshot <vmid> <name>: idempotent, so a re-run on the same day does
-# not fail on "snapshot already exists". For 109–112 the name is the ZFS
-# snapshot. One hypervisor-window name covers every guest root.
+# not fail on "snapshot already exists". For VM 110 the name is the ZFS
+# snapshot of its root dataset.
 take_snapshot() {
 	local rc=0
 	has_snapshot "$1" "$2" || rc=$?
@@ -249,10 +198,10 @@ take_snapshot() {
 	esac
 }
 
-# prom_up <host>: up{host="<host>"} is 1 in Prometheus (queried on VM 111).
+# prom_up <host>: up{host="<host>"} is 1 in Prometheus (in the container).
 prom_up() {
 	local out
-	out=$(rsh "$OBS_HOST" "curl -s --max-time 10 --data-urlencode 'query=min(up{host=\"$1\"})' localhost:9090/api/v1/query") || return 1
+	out=$(rsh "$PROXMOX_HOST" "curl -s --max-time 10 --data-urlencode 'query=min(up{host=\"$1\"})' localhost:9090/api/v1/query") || return 1
 	case "$out" in
 	*'"1"]'*) return 0 ;;
 	*) return 1 ;;
@@ -266,32 +215,26 @@ no_failed_units() {
 	[ -z "$failed" ]
 }
 
-# verify_guest <guest>: the runbook's per-guest table. Returns non-zero on the
-# first failed check; callers halt (no rollback, no next host).
+# verify_guest <guest>: the runbook's checks for VM 110. Returns non-zero on
+# the first failure; callers halt (no rollback, no next host).
 verify_guest() {
-	local host=$1 vmid
-	vmid=$(guest_vmid "$host") || die "unknown guest: $host"
-	echo "== verify $host (VM $vmid)"
-	case "$vmid" in
-	109)
-		wait_http "$host" http://localhost:9000/health/ready 200 300 || return 1
-		poll "$(cap 300)" "jellyfin web 200" public_http https://jellyfin.alexmayers.co.za/web/ 200 || return 1
-		;;
-	110)
-		# 502 for about 60 s after boot.
-		wait_http "$host" http://localhost:8080/-/readiness 200 300 || return 1
-		;;
-	111)
-		# Loki is 503 for up to 3 minutes after boot.
-		wait_http "$host" http://localhost:9090/-/ready 200 300 || return 1
-		wait_http "$host" http://localhost:3100/ready 200 300 || return 1
-		wait_http "$host" http://localhost:3000/api/health 200 300 || return 1
-		;;
-	112)
-		rsh "$host" "nix --version" || return 1
-		poll "$(cap 120)" "$host gitlab-runner active" rsh "$host" "systemctl is-active --quiet gitlab-runner" || return 1
-		;;
-	esac
+	local host=$1
+	guest_vmid "$host" >/dev/null || die "unknown guest: $host"
+	echo "== verify $host"
+	# 502 for about 60 s after boot.
+	wait_http "$host" http://localhost:8080/-/readiness 200 300 || return 1
 	poll "$(cap 120)" "$host no failed units" no_failed_units "$host" || return 1
 	poll "$(cap 180)" "up{host=\"$host\"} = 1" prom_up "$host" || return 1
+}
+
+# container_ok: the proxmox container runs and has no failed units.
+container_failed_units() {
+	rsh "$PROXMOX_HOST" "systemd-run -M proxmox --wait --pipe --quiet /run/current-system/sw/bin/systemctl --failed --no-legend"
+}
+
+container_ok() {
+	local failed
+	rsh "$PROXMOX_HOST" "systemctl is-active --quiet systemd-nspawn@proxmox" || return 1
+	failed=$(container_failed_units) || return 1
+	[ -z "$failed" ]
 }

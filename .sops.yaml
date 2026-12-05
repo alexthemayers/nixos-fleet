@@ -5,8 +5,6 @@ keys:
   # Target hosts (NixOS sops-nix recipients)
   - &xcloud_postgres age1yj47k38v43yepgl90f3zf69x9pa4d0r62lea2m6pyc4c20uvxa0q0ypetr
   - &xcloud_caddy age1s5sgpa5e0mdsk35el9ht3e2c7kaug6nllu66s8yqysqvaetug9tsawghl0
-  # proxmox_dev is the age key of the retired NixOS VM 106.
-  - &proxmox_dev age1jpxw9tev44h5gm27epalh900km65rkep943asq7e04gzkfxs0vjs5p7kdf
   # The proxmox container's SSH host key. sops-nix reads it as an age key
   # (ssh-to-age); router-reboot.py hands sops the SSH key itself.
   - &proxmox_container_age age1xm037htg38nuj54p2rwjfs7kjddr5wvsey2hn79knpy6mc2d792qy8pq3n
@@ -31,29 +29,11 @@ creation_rules:
           - *alex
           - *xcloud_caddy
 
-  # Ansible-managed guests (inventory MagicDNS names). Controller-only.
-  - path_regex: secrets/proxmox-applications-debian/.*\.yaml$
-    key_groups:
-      - age:
-          - *alex
-
+  # The GitLab guest (Ansible). Controller-only.
   - path_regex: secrets/proxmox-gitlab-debian/.*\.yaml$
     key_groups:
       - age:
           - *alex
-
-  - path_regex: secrets/proxmox-observability-debian/.*\.yaml$
-    key_groups:
-      - age:
-          - *alex
-
-  # Builder: MagicDNS deploy name stays proxmox-dev; still has a host age key
-  # for historical NixOS material and local tooling on that machine.
-  - path_regex: secrets/proxmox-dev/.*\.yaml$
-    key_groups:
-      - age:
-          - *alex
-          - *proxmox_dev
 
   # The NixOS container on the Proxmox host (hosts/proxmox).
   - path_regex: secrets/proxmox/.*\.yaml$

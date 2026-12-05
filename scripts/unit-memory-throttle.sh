@@ -7,12 +7,12 @@
 # 2026-11-08 (3M and 41k memory.high events). No exporter publishes
 # memory.events, so UnitMemoryThrottled reads this file.
 #
-# Runs in the proxmox container (services/unit-memory-throttle.nix); its
-# textfile directory is the host's, bound in.
+# Runs in the proxmox container (services/unit-memory-throttle.nix) and on
+# the GitLab guest, which passes its textfile directory as $1.
 set -euo pipefail
 
 cg_dir=/sys/fs/cgroup/system.slice
-out_dir=/var/lib/prometheus-node-exporter
+out_dir=${1:-/var/lib/prometheus-node-exporter}
 out="$out_dir/unit-memory.prom"
 tmp="$out.tmp.$$"
 trap 'rm -f "$tmp"' EXIT

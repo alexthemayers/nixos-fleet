@@ -25,4 +25,4 @@ debian_guest_vector_memory_max: 256M
 # host. playbook_dir is playbooks/ inside the collection; the repo root is
 # five levels up. docs/services/observability.md.
 debian_guest_vector_config_dir: "{{ playbook_dir }}/../../../../../config/vector"
-debian_guest_loki_endpoint: http://proxmox-observability-debian:3100
+debian_guest_loki_endpoint: http://proxmox:3100

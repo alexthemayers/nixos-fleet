@@ -18,5 +18,3 @@ Gotchas:
 - Immich's edge has no health check (see [caddy.md](caddy.md)).
 - Vaultwarden `/admin` is tailnet-only at the edge; there is no failover.
 - rustfin's Keycloak client must allow the redirect `http://proxmox:8097/*`.
-- Paperless's database and Redis (`:6381`) still exist on `xcloud-postgres`
-  until it is decommissioned.

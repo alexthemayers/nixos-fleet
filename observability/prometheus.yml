@@ -352,7 +352,3 @@ scrape_configs:
           redis_instance: "vikunja"
         targets:
           - "xcloud-postgres:9122"
-      - labels:
-          redis_instance: "paperless"
-        targets:
-          - "xcloud-postgres:9123"

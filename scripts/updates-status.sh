@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pending updates on the hypervisor and the four Debian guests: the runbook's
-# "Check first" loop. Read-only apart from `apt-get update` (cache refresh).
+# Pending apt updates on the hypervisor and the GitLab guest: the runbook's
+# "Check first" loop. The proxmox container is NixOS (nix flake update). Read-only apart from `apt-get update` (cache refresh).
 #
 #   ./scripts/updates-status.sh
 #

@@ -17,11 +17,6 @@ let
       metricsPort = 9122;
       passwordSecret = "redis/vikunja_password";
     };
-    paperless = {
-      redisPort = 6381;
-      metricsPort = 9123;
-      passwordSecret = "redis/paperless_password";
-    };
   };
   exporterUnit = name: "prometheus-redis-exporter-${name}";
 in
@@ -42,9 +37,6 @@ in
       };
       sops.secrets."redis/vikunja_password" = {
         restartUnits = [ "redis-vikunja.service" ];
-      };
-      sops.secrets."redis/paperless_password" = {
-        restartUnits = [ "redis-paperless.service" ];
       };
 
       services.redis = {
@@ -74,31 +66,18 @@ in
               "maxmemory-policy" = "allkeys-lru";
             };
           };
-          paperless = {
-            bind = "0.0.0.0 ::";
-            enable = true;
-            port = 6381;
-            requirePassFile = config.sops.secrets."redis/paperless_password".path;
-            settings = {
-              "protected-mode" = "yes";
-              maxmemory = "32mb";
-              "maxmemory-policy" = "allkeys-lru";
-            };
-          };
         };
       };
 
       networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
         6379 # redis: oauth2-proxy sessions
         6380 # redis: vikunja
-        6381 # redis: paperless
         9121 # redis exporter: oauth2-proxy
         9122 # redis exporter: vikunja
-        9123 # redis exporter: paperless
       ];
 
       # One exporter per instance. The nixpkgs module only takes a single
-      # REDIS_PASSWORD, which left vikunja and paperless invisible.
+      # REDIS_PASSWORD, which left vikunja invisible.
       users.users.redis-exporter = {
         isSystemUser = true;
         group = "redis-exporter";

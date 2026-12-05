@@ -11,7 +11,7 @@ Moving an app = change its `host`, deploy `xcloud-caddy`.
   1 h for big layers.
 - oauth2-proxy (`:4180`, callback `auth.alexmayers.co.za`) is opt-in per vhost:
   Grafana (hybrid, plus a Bearer `/api/*` bypass), Prometheus (group
-  `grafana admin`), budget, paperless, proxmox, truenas. Sessions live in
+  `grafana admin`), budget, proxmox, truenas. Sessions live in
   Redis on `xcloud-postgres:6379`. Cookie domain `.alexmayers.co.za`.
 - `/admin*` on `identity` and `vaultwarden` is refused unless the source is
   `100.64.0.0/10`.

@@ -12,8 +12,8 @@
 - **Auth:** PgBouncer `auth_query` on `pg_shadow` (scram). Role passwords are
   set from sops by `postgresql-custom-setup`, which also creates Immich's
   `vector`/`vchord` extensions.
-- **Redis:** three instances, one per consumer, password + `allkeys-lru`:
-  `6379` oauth2-proxy sessions, `6380` Vikunja, `6381` Paperless.
+- **Redis:** two instances, one per consumer, password + `allkeys-lru`:
+  `6379` oauth2-proxy sessions, `6380` Vikunja.
 - **Backups:** 02:00 `zstd` dumps, rsynced to `backup-relay@proxmox:2222` (TrueNAS),
   checksum-verified, then deleted locally.
   Restore: [restore-postgres.md](../runbooks/restore-postgres.md).

@@ -4,14 +4,15 @@ Config for a homelab: one Proxmox box at home plus two small cloud VMs.
 
 | Host | What | Managed by |
 |---|---|---|
-| `proxmox` | Debian/PVE host; runs TrueNAS (VM 100) and four Debian guests | `ansible/` |
-| `proxmox-*-debian`, `proxmox-dev` | apps, GitLab, observability, builder | `collections/ansible_collections/fleet/debian_guest` |
+| `proxmox` | Debian/PVE host; runs TrueNAS (VM 100) and the GitLab guest (VM 110) | `ansible/` |
+| `proxmox` container | every other app, observability, backups (NixOS, systemd-nspawn) | this flake (`hosts/proxmox`) |
+| `proxmox-gitlab-debian` | GitLab | `collections/ansible_collections/fleet/debian_guest` |
 | `xcloud-caddy` | public edge (Caddy, WAF, oauth2-proxy) | this flake |
 | `xcloud-postgres` | Postgres, PgBouncer, Redis | this flake |
 | `gaming` | desktop | this flake |
 
-The Debian guests are moving into a NixOS container on the Proxmox host, and
-the host will later become bare-metal NixOS.
+GitLab joins the container once nixpkgs has its version; the host later
+becomes bare-metal NixOS.
 
 - Rules for agents (and humans): [AGENTS.md](AGENTS.md)
 - How to deploy: [docs/deployments.md](docs/deployments.md)
@@ -20,6 +21,6 @@ the host will later become bare-metal NixOS.
 
 ```bash
 make ci                          # fmt check, flake check, ansible-lint, shellcheck
-make deploy-host HOST=<host>     # on proxmox-dev, see docs/deployments.md
+make deploy-host HOST=<host>     # on root@proxmox, see docs/deployments.md
 make edit-secrets HOST=<dir>     # sops
 ```
