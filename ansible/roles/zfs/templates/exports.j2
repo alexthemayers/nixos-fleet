@@ -1,0 +1,4 @@
+# Managed by Ansible (roles/zfs). The GitLab guest's loop images.
+{% for e in gitlab_guest_exports %}
+{{ e }} {{ gitlab_guest_address }}(rw,sync,no_subtree_check,no_root_squash)
+{% endfor %}

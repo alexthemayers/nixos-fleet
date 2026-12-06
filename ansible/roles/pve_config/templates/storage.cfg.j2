@@ -8,10 +8,10 @@ lvmthin: local-lvm
 	vgname pve
 	content rootdir,images
 
-nfs: truenas-storage
-	export /mnt/ssd/proxmox/storage-pool
-	path /mnt/pve/truenas-storage
-	server 192.168.3.9
+# VM 110's disk, on the ssd pool (roles/zfs). is_mountpoint: never write to
+# the root disk when the pool isn't imported.
+dir: ssd-images
+	path /mnt/ssd/proxmox/storage-pool
+	is_mountpoint yes
 	content images
-	format raw
 	prune-backups keep-all=1

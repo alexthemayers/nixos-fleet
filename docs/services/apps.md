@@ -5,7 +5,7 @@ In the [proxmox container](proxmox-container.md). Databases are on
 
 | App | Port | Public name | Data |
 |---|---|---|---|
-| Immich (+ ML) | 2283 / 3003 | `immich` | NFS `/mnt/nfs/immich/photos`, `/mnt/nfs/immich/model-cache`; DB `immich` (needs `vector`/`vchord`); local Redis |
+| Immich (+ ML) | 2283 / 3003 | `immich` | `/mnt/nfs/immich/photos` (`hdd/photos`), `/mnt/nfs/immich/model-cache` (`ssd/immich/model-cache`), owned by `immich`; DB `immich` (needs `vector`/`vchord`); local Redis |
 | Vaultwarden | 8222 | `vaultwarden` | DB `vaultwarden`; attachments and keys in `/var/lib/vaultwarden` |
 | Vikunja | 3456 | `tasks` | DB `vikunja`; Redis `xcloud-postgres:6380`; files in `/var/lib/vikunja/files` |
 | Actual | 5006 | `budget` (forward-auth) | `/var/lib/actual` |

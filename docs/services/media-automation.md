@@ -2,7 +2,8 @@
 
 In the [proxmox container](proxmox-container.md), tailnet only, no VPN.
 Module: `services/media.nix`. Config and SQLite are local in
-`/var/lib/<app>`; the library and downloads are NFS under `/mnt/nfs/media`.
+`/var/lib/<app>`; the library and downloads are the host's `hdd/media`, bound in at
+`/mnt/nfs/media`; the apps write as group `media` (setgid dirs, umask 002).
 
 | App | Port | Does |
 |---|---|---|

@@ -6,7 +6,7 @@ Guest doc: `docs/services/proxmox-gitlab-debian.md`.
 
 | Role | Does |
 |---|---|
-| `vm` | creates the VM on `proxmox` (raw disk on `truenas-storage`, X710 VF) |
+| `vm` | creates the VM on `proxmox` (raw disk on `ssd-images`, X710 VF) |
 | `base`, `network`, `firewall`, `tailscale`, `monitoring` | OS, iavf NIC, nftables, tailnet, exporters + Vector |
 | `gitlab`, `registry_cache` | Omnibus GitLab (held), backups, pull-through caches |
 

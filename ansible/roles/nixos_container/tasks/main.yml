@@ -64,39 +64,6 @@
     opts: defaults,discard
     state: mounted
 
-# NFS from TrueNAS (VM 100) over the LAN bridge. Paths match the old guests:
-# Jellyfin, the arr apps and Immich store absolute paths. Every export maps
-# all clients to root, so file owners on NFS don't matter.
-- name: Install the TrueNAS wait helper
-  ansible.builtin.copy:
-    src: wait-truenas.sh
-    dest: /usr/local/sbin/wait-truenas
-    mode: "0755"
-
-- name: Install the TrueNAS wait unit
-  ansible.builtin.copy:
-    src: wait-truenas.service
-    dest: /etc/systemd/system/wait-truenas.service
-    mode: "0644"
-  notify: Reload systemd
-
-- name: Enable the TrueNAS wait unit
-  ansible.builtin.systemd:
-    name: wait-truenas
-    enabled: true
-    daemon_reload: true
-
-- name: Mount the NFS shares
-  ansible.posix.mount:
-    path: "{{ item.path }}"
-    src: "{{ truenas_lan_address }}:{{ item.export }}"
-    fstype: nfs4
-    opts: "{{ container_nfs_opts }}"
-    state: mounted
-  loop: "{{ container_nfs_mounts }}"
-  loop_control:
-    label: "{{ item.path }}"
-
 - name: Make the container root and profile directories
   ansible.builtin.file:
     path: "{{ item }}"

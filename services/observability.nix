@@ -23,17 +23,6 @@ let
       MemoryMax = "256M";
     };
   };
-  # nixpkgs is behind the 0.17.0 the old guest ran.
-  graphiteExporter = pkgs.prometheus-graphite-exporter.overrideAttrs (_: rec {
-    version = "0.17.0";
-    src = pkgs.fetchFromGitHub {
-      owner = "prometheus";
-      repo = "graphite_exporter";
-      rev = "v${version}";
-      hash = "sha256-JpehjKj2M+BShrd3OUWuxaznmyVTjvOp1oYt/kHCcaw=";
-    };
-    vendorHash = "sha256-Z5RrHSTJ4oy+Sa3pu0ADFnSWZSk6/OH3nDzmIU1p5/U=";
-  });
 in
 {
   sops.secrets = {
@@ -243,13 +232,6 @@ in
         serviceConfig.LoadCredential = "blackbox.yml:${config.sops.templates."blackbox.yml".path}";
         serviceConfig.AmbientCapabilities = [ "CAP_NET_RAW" ];
       };
-
-  # graphite (:9109 in from TrueNAS, :9108 metrics).
-  systemd.services.graphite-exporter = exporter "${graphiteExporter}/bin/graphite_exporter" [
-    "--graphite.mapping-config=${../observability/graphite-mapping.yml}"
-    "--graphite.listen-address=:9109"
-    "--web.listen-address=:9108"
-  ];
 
   # Tailscale API (:9250).
   systemd.services.tailscale-exporter =

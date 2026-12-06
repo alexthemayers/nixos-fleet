@@ -1,4 +1,4 @@
-# Jellyfin. State is local in /var/lib/jellyfin; media is NFS.
+# Jellyfin. State is local in /var/lib/jellyfin; media is the hdd/media dataset.
 # Every start copies the files next to this one over the live config, so
 # dashboard edits to them don't survive a restart. docs/services/jellyfin.md
 {
@@ -46,6 +46,7 @@ in
         "/var/lib/jellyfin:/mnt/nfs/jellyfin/config"
       ];
       SupplementaryGroups = [
+        "media" # services/media.nix
         "render"
         "video"
       ];

@@ -99,102 +99,42 @@ boot_changed() {
 	[ -n "$now" ] && [ "$now" != "$2" ]
 }
 
-# VM 110's root is a raw file on NFS, which Proxmox cannot snapshot.
-# The rollback point is a ZFS snapshot of this dataset. VM 100 stays on
-# local-lvm and still uses `qm snapshot`.
+# VM 110's root is a raw file (storage ssd-images), which Proxmox cannot
+# snapshot. The rollback point is a ZFS snapshot of this dataset on the host.
 ROOT_DATASET="ssd/proxmox/storage-pool"
 
-nfs_root_vm() {
-	case "$1" in
-	110) return 0 ;;
-	*) return 1 ;;
-	esac
-}
-
-# snapshot_names <vmid>: qm snapshot names, one per line, without "current".
-# `qm listsnapshot` prints a tree:
-#   `-> pre-update-2026-11-08   2026-11-08 03:00:00   description
-snapshot_names() {
-	rsh "$PROXMOX_HOST" "qm listsnapshot $1" |
-		sed -E 's/^[[:space:]`|>-]*//' |
-		awk 'NF && $1 != "current" { print $1 }'
-}
-
 # dataset_snapshot_names: short names of snapshots on ROOT_DATASET.
-# Prints nothing when the dataset has no snapshots. Empty guest-agent
-# output is a failure: qm guest exec always prints JSON.
 dataset_snapshot_names() {
 	local raw
-	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- /usr/sbin/zfs list -H -t snapshot -o name -r $ROOT_DATASET") || return 2
-	printf '%s' "$raw" | python3 -c '
-import json, sys
-raw = sys.stdin.read()
-if not raw.strip():
-    sys.exit(2)
-try:
-    data = json.loads(raw)
-except json.JSONDecodeError:
-    sys.exit(2)
-if data.get("exitcode") != 0:
-    sys.exit(data.get("exitcode") or 1)
-prefix = "ssd/proxmox/storage-pool@"
-for line in (data.get("out-data") or "").splitlines():
-    if line.startswith(prefix):
-        print(line[len(prefix):])
-'
+	raw=$(rsh "$PROXMOX_HOST" "zfs list -H -t snapshot -o name -r $ROOT_DATASET") || return 2
+	printf '%s\n' "$raw" | sed -n "s|^$ROOT_DATASET@||p"
 }
 
-# guest_zfs snapshot|destroy <name>: one dataset snapshot, via VM 100.
-# /usr/sbin/zfs is the path the guest agent can run without a login shell.
-# Empty stdout is a failure.
-guest_zfs() {
-	local action=$1 name=$2 raw
-	raw=$(rsh "$PROXMOX_HOST" "qm guest exec 100 -- /usr/sbin/zfs $action $ROOT_DATASET@$name") || return 1
-	if [ -z "$raw" ]; then
-		return 1
-	fi
-	printf '%s' "$raw" | python3 -c '
-import json, sys
-raw = sys.stdin.read()
-if not raw.strip():
-    sys.exit(1)
-try:
-    data = json.loads(raw)
-except json.JSONDecodeError:
-    sys.exit(1)
-sys.exit(0 if data.get("exitcode") == 0 else 1)
-'
+# host_zfs snapshot|destroy <name>: one snapshot of ROOT_DATASET.
+host_zfs() {
+	rsh "$PROXMOX_HOST" "zfs $1 $ROOT_DATASET@$2"
 }
 
+# has_snapshot <name>: 0 yes, 1 no, 2 could not list.
 has_snapshot() {
 	local names
-	if nfs_root_vm "$1"; then
-		names=$(dataset_snapshot_names) || return 2
-	else
-		names=$(snapshot_names "$1") || return 2
-	fi
+	names=$(dataset_snapshot_names) || return 2
 	# No -q: an early grep exit would SIGPIPE the writer and trip pipefail.
-	printf '%s\n' "$names" | grep -Fx -- "$2" >/dev/null
+	printf '%s\n' "$names" | grep -Fx -- "$1" >/dev/null
 }
 
-# take_snapshot <vmid> <name>: idempotent, so a re-run on the same day does
-# not fail on "snapshot already exists". For VM 110 the name is the ZFS
-# snapshot of its root dataset.
+# take_snapshot <name>: idempotent, so a re-run on the same day does not fail
+# on "snapshot already exists".
 take_snapshot() {
 	local rc=0
-	has_snapshot "$1" "$2" || rc=$?
+	has_snapshot "$1" || rc=$?
 	case "$rc" in
-	0) echo "snapshot $2 already exists on VM $1" ;;
+	0) echo "snapshot $ROOT_DATASET@$1 already exists" ;;
 	1)
-		if nfs_root_vm "$1"; then
-			guest_zfs snapshot "$2" || die "could not snapshot $ROOT_DATASET@$2 for VM $1"
-			echo "dataset snapshot $2 taken for VM $1"
-		else
-			rsh "$PROXMOX_HOST" "qm snapshot $1 $2"
-			echo "snapshot $2 taken on VM $1"
-		fi
+		host_zfs snapshot "$1" || die "could not snapshot $ROOT_DATASET@$1"
+		echo "snapshot $ROOT_DATASET@$1 taken"
 		;;
-	*) die "could not list snapshots of VM $1" ;;
+	*) die "could not list snapshots of $ROOT_DATASET" ;;
 	esac
 }
 

@@ -78,8 +78,6 @@
     name: hardware-telemetry.service
     state: started
 
-# TrueNAS (VM 100) pool health. No SSH and no Graphite feed for zpool state, so
-# the hypervisor asks the guest agent. See docs/services/observability.md.
 # The iGPU belongs to the host since the container cutover (Jellyfin, Immich).
 - name: Deploy the Intel GPU telemetry script
   ansible.builtin.copy:
@@ -102,43 +100,3 @@
     daemon_reload: true
   # A dry run has not written the unit yet.
   when: not ansible_check_mode
-
-- name: Deploy truenas-zpool-metrics collector to /usr/local/bin
-  ansible.builtin.copy:
-    src: truenas-zpool-metrics.py
-    dest: /usr/local/bin/truenas-zpool-metrics.py
-    owner: root
-    group: root
-    mode: "0755"
-
-- name: Deploy truenas-zpool-metrics systemd service
-  ansible.builtin.copy:
-    src: truenas-zpool-metrics.service
-    dest: /etc/systemd/system/truenas-zpool-metrics.service
-    owner: root
-    group: root
-    mode: "0644"
-  notify: reload systemd
-
-- name: Deploy truenas-zpool-metrics systemd timer
-  ansible.builtin.copy:
-    src: truenas-zpool-metrics.timer
-    dest: /etc/systemd/system/truenas-zpool-metrics.timer
-    owner: root
-    group: root
-    mode: "0644"
-  notify: reload systemd
-
-- name: Flush handlers to ensure daemon-reload before starting truenas-zpool-metrics timer
-  ansible.builtin.meta: flush_handlers
-
-- name: Enable and start truenas-zpool-metrics timer
-  ansible.builtin.systemd:
-    name: truenas-zpool-metrics.timer
-    enabled: yes
-    state: started
-
-- name: Run initial truenas-zpool-metrics collection
-  ansible.builtin.systemd:
-    name: truenas-zpool-metrics.service
-    state: started

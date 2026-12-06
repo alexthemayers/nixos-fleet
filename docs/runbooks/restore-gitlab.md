@@ -9,7 +9,7 @@ Not drill-tested. Budget hours.
 
 State: the ext4 image mounted at `/var/gitlab/state` (on NFS). Backups:
 `gitlab-backup.timer` at 03:00, rsynced to
-`backup-relay@proxmox:2222`, i.e. TrueNAS `ssd/backup-relay/gitlab_backups/` (`/mnt/nfs/backup-relay` in the proxmox container).
+`backup-relay@proxmox:2222`, i.e. `/mnt/ssd/backup-relay/gitlab_backups/` on the host (`/mnt/nfs/backup-relay` in the proxmox container).
 
 1. Copy the tarball to `/var/gitlab/state/backup/`.
 2. `gitlab-ctl stop puma && gitlab-ctl stop sidekiq`

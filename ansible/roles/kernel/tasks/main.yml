@@ -34,7 +34,7 @@
       # Each line contains the name of a module that should be loaded at boot.
       # Lines beginning with '#' are ignored.
 
-      # VFIO modules for PCI passthrough (the TrueNAS SR-IOV VF)
+      # VFIO modules for PCI passthrough (the GitLab guest's SR-IOV VF)
       {% for mod in kernel_modules %}
       {{ mod }}
       {% endfor %}
@@ -157,7 +157,7 @@
     mode: "0644"
     content: |
       # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
-      # The TrueNAS VF shares an IOMMU group (no ACS on this board).
+      # The guest VFs share IOMMU groups (no ACS on this board).
       options vfio_iommu_type1 allow_unsafe_interrupts=1
   notify: update-initramfs
 
@@ -169,7 +169,7 @@
     mode: "0644"
     content: |
       # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
-      # Limit ZFS ARC maximum size to {{ zfs_arc_max_bytes }} bytes (~9.4 GB).
+      # Limit ZFS ARC maximum size to {{ zfs_arc_max_bytes }} bytes.
       # Without this cap, ZFS ARC can consume most available RAM, leaving
       # insufficient memory for VMs and host processes.
       options zfs zfs_arc_max={{ zfs_arc_max_bytes }}

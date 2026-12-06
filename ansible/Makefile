@@ -41,6 +41,6 @@ ssh:
 upgrade reboot:
 	@echo "ERROR: 'make $@' is disabled. Use the gated steps from the repo root:" >&2
 	@echo "  make updates-proxmox CMD=snapshot | upgrade | dkms-gate" >&2
-	@echo "  make updates-proxmox CMD=shutdown-guests | shutdown-truenas | reboot CONFIRM=yes" >&2
+	@echo "  make updates-proxmox CMD=shutdown-guests | reboot CONFIRM=yes" >&2
 	@echo "See docs/runbooks/updates.md (Quarterly hypervisor window)." >&2
 	@exit 1

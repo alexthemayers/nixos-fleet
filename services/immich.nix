@@ -1,5 +1,6 @@
-# Immich. Photos and the model cache stay on NFS at the old guest's paths
-# (the database stores them). Database on xcloud-postgres; Redis is local.
+# Immich. Photos (hdd/photos) and the model cache (ssd/immich/model-cache) are
+# bound in at the old guest's /mnt/nfs paths (the database stores them).
+# Database on xcloud-postgres; Redis is local.
 # Machine learning runs on the iGPU: nixpkgs' onnxruntime has OpenVINO.
 # docs/services/apps.md
 { config, lib, ... }:

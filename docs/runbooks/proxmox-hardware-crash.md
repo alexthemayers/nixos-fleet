@@ -17,8 +17,8 @@ after a thermal soak (90 °C+), recorded by firmware in ACPI BERT.
    bug.
 2. Context: Grafana `fleet-hardware` (package temp, throttling, memory
    pressure, EDAC/MCE/AER).
-3. Recover: `qm list`. Guests often fail to start because TrueNAS NFS is not
-   up yet. Wait for `pvesm status` to show `truenas-storage` active, then
-   `qm start` the rest.
+3. Recover: `zpool status` (both pools ONLINE), then `qm list` and
+   `systemctl status systemd-nspawn@proxmox`; start what is down
+   (`make updates-proxmox CMD=start-guests`).
 4. Mitigate: BIOS F10 or later (`ProxmoxBIOSOutdated`), Intel Default/Baseline
    power profile, then DDR5 at 5200 MT/s or better case airflow if it recurs.

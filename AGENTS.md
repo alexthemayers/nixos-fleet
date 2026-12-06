@@ -1,6 +1,6 @@
 # nixos-fleet
 
-Homelab. `proxmox` (Debian/PVE, `ansible/`) runs TrueNAS, the GitLab guest
+Homelab. `proxmox` (Debian/PVE, `ansible/`) holds the ZFS pools and runs the GitLab guest
 (`collections/.../fleet/debian_guest`) and the NixOS container `proxmox`
 (`hosts/proxmox`) with every other app. `xcloud-caddy`, `xcloud-postgres` and
 `gaming` are flake hosts. See `docs/decisions.md` and `docs/deployments.md`.

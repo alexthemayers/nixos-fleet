@@ -45,7 +45,6 @@ in
       hosts = cfg.nixosHosts ++ [
         # Not NixOS, load-bearing anyway.
         "proxmox" # the hypervisor (ansible/) and its NixOS container (hosts/proxmox)
-        "truenas-scale" # NFS for nearly all file state
         "m3pro" # workstation, scraped on purpose
         "proxmox-gitlab-debian" # VM 110; GitLab until nixpkgs has its version
       ];

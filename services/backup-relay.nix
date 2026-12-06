@@ -1,5 +1,5 @@
 # backup-relay: xcloud-postgres and GitLab push their nightly backups here
-# over SSH (port 2222). Files land on TrueNAS, which snapshots them.
+# over SSH (port 2222). Files land on the ssd/backup-relay dataset.
 # docs/runbooks/restore-postgres.md
 { pkgs, ... }:
 {

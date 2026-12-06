@@ -11,13 +11,12 @@ Module: `services/observability.nix`; config files in `observability/`.
 | Loki | 3100 | 62 d filesystem store, tailnet only, no auth (pushes must not set `X-Scope-OrgID`) |
 | Grafana | 3000 | `grafana.alexmayers.co.za`; DB on `xcloud-postgres`; Keycloak OIDC (`grafana:read` → Viewer, group `grafana admin` → GrafanaAdmin) behind hybrid forward-auth; Bearer `/api/*` bypass for MCP |
 | blackbox | 9115 | public probes carry `X-Blackbox-Token` (`oauth2-proxy/blackbox_token`) |
-| graphite exporter | 9109 in / 9108 out | TrueNAS pushes Graphite; mapping in `graphite-mapping.yml`; series `job="truenas"` |
 | Tailscale exporter | 9250 | needs a valid OAuth client in `tailscale/exporter_env` |
 | Vector | 9598 | every host ships journald to Loki; shared pipeline in `config/vector/` |
 
 Every host runs node (9100), systemd (9558) and Vector exporters. The Proxmox
-host adds smartctl (9633) and textfiles for hardware, the iGPU and TrueNAS
-pools; the container adds its own systemd exporter on 9559.
+host adds smartctl (9633), ZFS pool state and textfiles for hardware and the
+iGPU; the container adds its own systemd exporter on 9559.
 
 Gotchas:
 - A unit over `MemoryHigh` is throttled, not killed: systemd says active and

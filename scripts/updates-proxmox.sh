@@ -6,7 +6,6 @@
 #   ./scripts/updates-proxmox.sh upgrade
 #   ./scripts/updates-proxmox.sh dkms-gate
 #   CONFIRM=yes ./scripts/updates-proxmox.sh shutdown-guests
-#   CONFIRM=yes ./scripts/updates-proxmox.sh shutdown-truenas
 #   CONFIRM=yes ./scripts/updates-proxmox.sh reboot
 #   ./scripts/updates-proxmox.sh start-guests
 #   ./scripts/updates-proxmox.sh verify
@@ -22,13 +21,12 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/updates-lib.sh
 . scripts/updates-lib.sh
 
-# VM 110 (GitLab) and the proxmox container both need TrueNAS NFS, so they
-# stop before TrueNAS (VM 100) and start after it.
+# VM 110 (GitLab) and the proxmox container need the host's ZFS pools.
 APP_VMS="110"
 VF_COUNT=16
 
 usage() {
-	echo "usage: $0 check | snapshot | upgrade | dkms-gate | shutdown-guests | shutdown-truenas | reboot | start-guests | verify" >&2
+	echo "usage: $0 check | snapshot | upgrade | dkms-gate | shutdown-guests | reboot | start-guests | verify" >&2
 	exit 64
 }
 
@@ -79,20 +77,14 @@ cmd_check() {
 }
 
 cmd_snapshot() {
-	local vmid
-	for vmid in $APP_VMS; do
-		take_snapshot "$vmid" "$(hv_snapshot_name)"
-	done
-	echo "Dataset snapshot ${ROOT_DATASET}@$(hv_snapshot_name) covers VM 110. The container's state is in the nightly proxmox-state copy. TrueNAS config export is still by hand (docs/runbooks/updates.md)."
+	take_snapshot "$(hv_snapshot_name)"
+	echo "Dataset snapshot ${ROOT_DATASET}@$(hv_snapshot_name) covers VM 110. The container's state is in the nightly proxmox-state copy."
 }
 
 cmd_upgrade() {
-	local vmid rc
-	for vmid in $APP_VMS; do
-		rc=0
-		has_snapshot "$vmid" "$(hv_snapshot_name)" || rc=$?
-		[ "$rc" -eq 0 ] || die "VM $vmid has no $(hv_snapshot_name); run: make updates-proxmox CMD=snapshot"
-	done
+	local rc=0
+	has_snapshot "$(hv_snapshot_name)" || rc=$?
+	[ "$rc" -eq 0 ] || die "VM 110 has no $(hv_snapshot_name); run: make updates-proxmox CMD=snapshot"
 	(cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml --tags apt_upgrade)
 	echo "Upgrade done. Do not reboot yet: run make updates-proxmox CMD=dkms-gate."
 }
@@ -194,32 +186,14 @@ cmd_shutdown_guests() {
 	done
 	# shellcheck disable=SC2086 # one VMID per word
 	require_stopped $APP_VMS
-	echo "OK: the container and VM 110 stopped. TrueNAS (VM 100) is still up."
-}
-
-cmd_shutdown_truenas() {
-	local rc=0
-	need_confirm shutdown-truenas
-	# shellcheck disable=SC2086 # one VMID per word
-	require_stopped $APP_VMS
-	vm_running 100 || rc=$?
-	case "$rc" in
-	0)
-		echo "shutting down VM 100 (TrueNAS)"
-		rsh "$PROXMOX_HOST" "qm shutdown 100 --timeout 120" || die "VM 100 did not shut down. Halted."
-		;;
-	1) echo "VM 100 already stopped" ;;
-	*) die "could not read the state of VM 100" ;;
-	esac
-	require_stopped 100
-	echo "OK: TrueNAS stopped."
+	echo "OK: the container and VM 110 stopped."
 }
 
 cmd_reboot() {
 	local before
 	need_confirm reboot
 	# shellcheck disable=SC2086 # one VMID per word
-	require_stopped 100 $APP_VMS
+	require_stopped $APP_VMS
 	before=$(boot_id "$PROXMOX_HOST")
 	echo "rebooting $PROXMOX_HOST"
 	# ssh drops while the host goes down; that is expected.
@@ -229,26 +203,17 @@ cmd_reboot() {
 	echo "OK: host is back. VM 110 and the container start on their own; if they are not up, run start-guests."
 }
 
-truenas_storage_active() {
+pools_online() {
 	local out
-	out=$(rsh "$PROXMOX_HOST" "pvesm status") || return 1
-	printf '%s\n' "$out" | awk '$1 == "truenas-storage" { print $3 }' | grep -Fx active >/dev/null
+	out=$(rsh "$PROXMOX_HOST" "zpool list -H -o name,health") || return 1
+	printf '%s\n' "$out" | grep -Fx "$(printf 'hdd\tONLINE')" >/dev/null &&
+		printf '%s\n' "$out" | grep -Fx "$(printf 'ssd\tONLINE')" >/dev/null
 }
 
-# start-guests: VM 110 and the container wait on TrueNAS NFS and can give up
-# first (docs/runbooks/proxmox-hardware-crash.md). Start VM 100 if needed,
-# wait for truenas-storage, then start whatever is not running.
+# start-guests: start whatever is not running, once the pools are online.
 cmd_start_guests() {
 	local vmid rc
-	rc=0
-	vm_running 100 || rc=$?
-	if [ "$rc" -eq 1 ]; then
-		rsh "$PROXMOX_HOST" "qm start 100"
-	elif [ "$rc" -ne 0 ]; then
-		die "could not read the state of VM 100"
-	fi
-	poll "$(cap 900)" "truenas-storage active" truenas_storage_active ||
-		die "truenas-storage did not come online. Guests not started."
+	pools_online || die "the hdd and ssd pools are not both ONLINE. Guests not started."
 	for vmid in $APP_VMS; do
 		rc=0
 		vm_running "$vmid" || rc=$?
@@ -264,7 +229,6 @@ cmd_start_guests() {
 	if container_running; then
 		echo "the proxmox container is already running"
 	else
-		# Starting it mounts the NFS shares it requires.
 		rsh "$PROXMOX_HOST" "systemctl start systemd-nspawn@proxmox"
 		echo "started the proxmox container"
 	fi
@@ -301,16 +265,17 @@ cmd_verify() {
 	echo "ok: iGPU on xe"
 
 	list=$(rsh "$PROXMOX_HOST" "qm list" | awk 'NR > 1 { print $1, $3 }')
-	for vmid in 100 $APP_VMS; do
+	for vmid in $APP_VMS; do
 		state=$(printf '%s\n' "$list" | awk -v id="$vmid" '$1 == id { print $2 }')
 		[ "$state" = running ] || die "VM $vmid is ${state:-absent}, expected running"
 	done
-	for vmid in 101 102 103 106 109 111 112; do
+	for vmid in 101 102 103 106 107 109 111 112; do
 		if printf '%s\n' "$list" | awk -v id="$vmid" '$1 == id { found = 1 } END { exit !found }'; then
 			die "VM $vmid exists; it was destroyed and must not come back"
 		fi
 	done
-	echo "ok: qm list has 100 and 110 running; retired VMs absent"
+	pools_online || die "the hdd and ssd pools are not both ONLINE"
+	echo "ok: VM 110 running, retired VMs absent, pools online"
 
 	poll "$(cap 600)" "the proxmox container is up with no failed units" container_ok ||
 		die "the proxmox container is down or has failed units. Halted."
@@ -330,7 +295,6 @@ snapshot) cmd_snapshot ;;
 upgrade) cmd_upgrade ;;
 dkms-gate) cmd_dkms_gate ;;
 shutdown-guests) cmd_shutdown_guests ;;
-shutdown-truenas) cmd_shutdown_truenas ;;
 reboot) cmd_reboot ;;
 start-guests) cmd_start_guests ;;
 verify) cmd_verify ;;

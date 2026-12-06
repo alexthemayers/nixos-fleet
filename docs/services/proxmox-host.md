@@ -4,28 +4,27 @@ Debian/PVE, managed by `ansible/proxmox.yml` (`make proxmox-host-check`, then
 `make deploy-proxmox-host`). Needs `ansible/.vault_pass.txt` (Keycloak
 OpenID client key in `group_vars/all/vault.yml`).
 
-- **Hardware:** Gigabyte B860I (BIOS F10), Core Ultra 5 225 (6P+4E), 94 GiB,
-  one 238 GiB NVMe (`pve` VG: root 69G, `local-lvm` thin pool 141G with only
-  VM 100's 32G disk). X710: `vmbr0` (MTU 9000) on port 1, 16 SR-IOV VFs on
-  port 2. The iGPU (`00:02.0`, `xe`) is the host's, used by the container.
-- **Guests:** 100 `truenas-scale` (all four data disks passed through; root on
-  `local-lvm`; starts first). 110 is the GitLab guest, root on NFS
-  (`truenas-storage`). Everything else runs in the NixOS
-  [proxmox container](proxmox-container.md), which waits for TrueNAS NFS
-  (`wait-truenas.service`).
-- **Firewall:** `fleet_host` nftables table: inbound only on `tailscale0`, LAN
-  SSH and 8006, and Tailscale's UDP 41639.
-- **Admin login:** Keycloak user `alex.mayers@Keycloak` (`pve_config`, which
+- **Hardware:** Gigabyte B860I (BIOS F10), Core Ultra 5 225, 94 GiB, one
+  238 GiB NVMe (`pve` VG: root 69G, `local-lvm` 141G). X710: `vmbr0` (MTU
+  9000) on port 1, 16 SR-IOV VFs on port 2. The iGPU (`xe`) is the container's.
+- **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
+  mirror: media, photos, documents), `ssd` (2× 1 TB mirror: VM 110's disk,
+  GitLab, backups, container state). Sanoid snapshots `ssd/proxmox-state`
+  daily (14 kept); Debian's cron scrubs monthly. Alerts: `ZfsPool*`.
+- **Guests:** VM 110 (GitLab): root on `ssd-images`, its GitLab and registry
+  images over NFS from this host. Everything else is the
+  [proxmox container](proxmox-container.md).
+- **Firewall:** `fleet_host` nftables: inbound only on `tailscale0`, LAN SSH
+  and 8006, NFS from VM 110, and Tailscale's UDP 41639.
+- **Admin login:** Keycloak user `alex.mayers@Keycloak` (`pve_config`
   overwrites `/etc/pve/*.cfg`: never change users or storage in the UI only).
-- **Monitoring:** node, systemd and smartctl exporters, Vector to Loki,
-  `hardware-telemetry.timer` (iGPU driver, SR-IOV, MCE/AER, ACPI BERT), `intel-gpu-telemetry.timer` and
-  `truenas-zpool-metrics.timer` (pool health via `qm guest exec 100`). Alerts:
-  Grafana `fleet-hardware`.
+- **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers.
 
 Gotchas:
 - Network changes are written, not applied: review, then `ifreload -a`.
   Kernel and modprobe changes need a reboot.
 - `node_reboot_required` never fires: PVE kernels don't write the flag file.
-- DKMS (`r8125`) must build before a reboot
-  ([updates.md](../runbooks/updates.md)).
-- Hard resets: [proxmox-hardware-crash.md](../runbooks/proxmox-hardware-crash.md).
+- DKMS (`r8125`) must build before a reboot ([updates.md](../runbooks/updates.md));
+  hard resets: [proxmox-hardware-crash.md](../runbooks/proxmox-hardware-crash.md).
+- VM 100 (old TrueNAS, stopped, no data disks) is kept for rollback. Never give
+  it the disks while the host has the pools imported.

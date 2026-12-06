@@ -207,9 +207,6 @@
       proc /proc proc defaults 0 0
       # The proxmox container (roles/nixos_container mounts these).
       /dev/pve/container-proxmox /var/lib/machines/proxmox ext4 defaults,discard 0 0
-      {% for m in container_nfs_mounts %}
-      {{ truenas_lan_address }}:{{ m.export }} {{ m.path }} nfs4 {{ container_nfs_opts }} 0 0
-      {% endfor %}
 
 # ---------------------------------------------------------------------------
 # smartmontools configuration
