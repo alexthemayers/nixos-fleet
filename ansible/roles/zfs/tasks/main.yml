@@ -1,0 +1,127 @@
+---
+# The hdd and ssd pools (TrueNAS's until 2026-12). This role never imports a
+# pool: that is `zpool import -f -N hdd ssd`, once, by hand.
+
+- name: Read the imported pools
+  ansible.builtin.command:
+    argv: [zpool, list, -H, -o, name]
+  register: zfs_pools
+  changed_when: false
+  check_mode: false
+
+- name: Require the hdd and ssd pools
+  ansible.builtin.assert:
+    that:
+      - "'hdd' in zfs_pools.stdout_lines"
+      - "'ssd' in zfs_pools.stdout_lines"
+    fail_msg: Import the pools first (zpool import -f -N hdd ssd).
+
+# Encrypted pools (TrueNAS made them). The keys are root-only files written at
+# cutover from TrueNAS's key store; a copy must exist off this box.
+- name: Require the pool keys
+  ansible.builtin.stat:
+    path: "/etc/zfs/keys/{{ item }}.key"
+  register: zfs_keys
+  loop: [hdd, ssd]
+
+- name: Check the pool keys
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.mode == "0400"
+    fail_msg: "/etc/zfs/keys/{{ item.item }}.key is missing or not 0400."
+  loop: "{{ zfs_keys.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the pools' key locations
+  ansible.builtin.command:
+    argv: [zfs, get, -H, -o, value, keylocation, "{{ item }}"]
+  register: zfs_keylocation
+  changed_when: false
+  check_mode: false
+  loop: [hdd, ssd]
+
+- name: Point the pools at their key files
+  ansible.builtin.command:
+    argv: [zfs, set, "keylocation=file:///etc/zfs/keys/{{ item.item }}.key", "{{ item.item }}"]
+  when: item.stdout != "file:///etc/zfs/keys/" ~ item.item ~ ".key"
+  changed_when: true
+  loop: "{{ zfs_keylocation.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Install the key loading unit
+  ansible.builtin.copy:
+    src: zfs-load-keys.service
+    dest: /etc/systemd/system/zfs-load-keys.service
+    mode: "0644"
+
+- name: Load the keys at boot
+  ansible.builtin.systemd:
+    name: zfs-load-keys
+    enabled: true
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: Read the pools' mountpoints
+  ansible.builtin.command:
+    argv: [zfs, get, -H, -o, value, -s, local, mountpoint, "{{ item }}"]
+  register: zfs_mountpoint
+  changed_when: false
+  check_mode: false
+  loop: [hdd, ssd]
+
+# Same paths TrueNAS used, so VM 110's exports and the binds keep their names.
+- name: Mount the pools under /mnt
+  ansible.builtin.command:
+    argv: [zfs, set, "mountpoint=/mnt/{{ item.item }}", "{{ item.item }}"]
+  when: item.stdout != "/mnt/" ~ item.item
+  changed_when: true
+  loop: "{{ zfs_mountpoint.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the pools' cachefile
+  ansible.builtin.command:
+    argv: [zpool, get, -H, -o, value, cachefile, "{{ item }}"]
+  register: zfs_cachefile
+  changed_when: false
+  check_mode: false
+  loop: [hdd, ssd]
+
+# zfs-import-cache imports them at boot.
+- name: Import the pools at boot
+  ansible.builtin.command:
+    argv: [zpool, set, cachefile=/etc/zfs/zpool.cache, "{{ item.item }}"]
+  when: item.stdout != "/etc/zfs/zpool.cache"
+  changed_when: true
+  loop: "{{ zfs_cachefile.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Install the NFS server and sanoid
+  ansible.builtin.apt:
+    name: [nfs-kernel-server, sanoid]
+    state: present
+
+# Daily snapshots of the container's nightly state copy, 14 kept.
+- name: Configure sanoid
+  ansible.builtin.copy:
+    src: sanoid.conf
+    dest: /etc/sanoid/sanoid.conf
+    mode: "0644"
+
+- name: Install the NFS exports
+  ansible.builtin.template:
+    src: exports.j2
+    dest: /etc/exports
+    mode: "0644"
+  notify: Reload the NFS exports
+
+- name: Start the NFS server
+  ansible.builtin.systemd:
+    name: nfs-server
+    enabled: true
+    state: started
+  when: not ansible_check_mode

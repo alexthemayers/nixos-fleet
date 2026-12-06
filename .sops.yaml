@@ -35,6 +35,13 @@ creation_rules:
       - age:
           - *alex
 
+  # The Proxmox host itself: the backup copy of the ZFS pool keys (the live
+  # copy is /etc/zfs/keys on the host, ansible/roles/zfs). Operator-only.
+  - path_regex: secrets/proxmox-host/.*\.yaml$
+    key_groups:
+      - age:
+          - *alex
+
   # The NixOS container on the Proxmox host (hosts/proxmox).
   - path_regex: secrets/proxmox/.*\.yaml$
     key_groups:

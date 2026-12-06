@@ -8,7 +8,7 @@ Runs in the [proxmox container](proxmox-container.md) on `:8096` with the iGPU
 |---|---|
 | Config, `library.db`, users, plugins, metadata | `/var/lib/jellyfin` (local) |
 | Transcode cache | `/var/cache/jellyfin` (local, disposable) |
-| Media | NFS `/mnt/nfs/media`: `anime`, `movies`, `documentaries`, `music`, `series` |
+| Media | `/mnt/nfs/media` (`hdd/media`, read via group `media`): `anime`, `movies`, `documentaries`, `music`, `series` |
 
 - **Managed files:** every start copies `services/jellyfin/` over
   `/var/lib/jellyfin`, so UI edits to those files don't survive a restart.

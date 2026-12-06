@@ -36,7 +36,7 @@ holds=$(rsh "$host" "apt-mark showhold")
 printf '%s\n' "$holds" | grep -Fx gitlab-ce >/dev/null ||
 	die "gitlab-ce is not held on $host; refusing to run apt (docs/runbooks/updates.md, GitLab)"
 
-take_snapshot "$vmid" "$snap"
+take_snapshot "$snap"
 
 rsh "$host" "export DEBIAN_FRONTEND=noninteractive; apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confold upgrade"
 

@@ -4,7 +4,7 @@ Config for a homelab: one Proxmox box at home plus two small cloud VMs.
 
 | Host | What | Managed by |
 |---|---|---|
-| `proxmox` | Debian/PVE host; runs TrueNAS (VM 100) and the GitLab guest (VM 110) | `ansible/` |
+| `proxmox` | Debian/PVE host; the ZFS pools and the GitLab guest (VM 110) | `ansible/` |
 | `proxmox` container | every other app, observability, backups (NixOS, systemd-nspawn) | this flake (`hosts/proxmox`) |
 | `proxmox-gitlab-debian` | GitLab | `collections/ansible_collections/fleet/debian_guest` |
 | `xcloud-caddy` | public edge (Caddy, WAF, oauth2-proxy) | this flake |

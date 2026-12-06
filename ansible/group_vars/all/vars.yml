@@ -102,7 +102,8 @@ tailscaled_port: "41639"
 # ---------------------------------------------------------------------------
 # ZFS
 # ---------------------------------------------------------------------------
-zfs_arc_max_bytes: 10068426752  # ~9.4 GB
+# The pools moved from TrueNAS (32 GiB VM) to the host: the ARC is their only cache.
+zfs_arc_max_bytes: 25769803776  # 24 GiB
 
 # ---------------------------------------------------------------------------
 # D-Bus
@@ -147,11 +148,15 @@ kernel_cleanup_keep: 2
 nix_version: "2.35.4"
 nix_installer_sha256: 118c3dfa04bdc946b3f577365b9a295607142c9b920e2c07b184e266d62b1ee1
 container_state_size: 120g
-truenas_lan_address: 192.168.3.9
-container_nfs_opts: rw,hard,noatime,nconnect=4,rsize=1048576,wsize=1048576,_netdev,nofail,x-systemd.requires=wait-truenas.service
-container_nfs_mounts:
-  - { path: /mnt/nfs/media, export: /mnt/hdd/media }
-  - { path: /mnt/nfs/immich/photos, export: /mnt/hdd/photos }
-  - { path: /mnt/nfs/immich/model-cache, export: /mnt/ssd/immich/model-cache }
-  - { path: /mnt/nfs/backup-relay, export: /mnt/ssd/backup-relay }
-  - { path: /mnt/nfs/proxmox-state, export: /mnt/ssd/proxmox-state }
+# ZFS datasets bound into the proxmox container. The container paths keep the
+# old /mnt/nfs names: Jellyfin, the arr apps and Immich store absolute paths.
+container_binds:
+  - { src: /mnt/hdd/media, path: /mnt/nfs/media }
+  - { src: /mnt/hdd/photos, path: /mnt/nfs/immich/photos }
+  - { src: /mnt/ssd/immich/model-cache, path: /mnt/nfs/immich/model-cache }
+  - { src: /mnt/ssd/backup-relay, path: /mnt/nfs/backup-relay }
+  - { src: /mnt/ssd/proxmox-state, path: /mnt/nfs/proxmox-state }
+# The GitLab guest (VM 110, SR-IOV VF) mounts these over NFS until GitLab
+# moves into the container.
+gitlab_guest_address: 192.168.3.26
+gitlab_guest_exports: [/mnt/ssd/gitlab, /mnt/ssd/container-registry]

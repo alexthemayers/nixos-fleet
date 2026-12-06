@@ -12,8 +12,8 @@
     mode: "0755"
 
 - name: Install the host rules
-  ansible.builtin.copy:
-    src: fleet-host.nft
+  ansible.builtin.template:
+    src: fleet-host.nft.j2
     dest: /etc/nftables.d/fleet-host.nft
     mode: "0644"
     validate: nft -c -f %s

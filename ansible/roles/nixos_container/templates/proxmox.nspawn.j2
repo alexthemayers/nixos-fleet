@@ -12,7 +12,9 @@ Environment=container=systemd-nspawn
 [Files]
 BindReadOnly=/nix/store
 Bind=/nix/var/nix/profiles/per-container/proxmox:/nix/var/nix/profiles
-Bind=/mnt/nfs
+{% for b in container_binds %}
+Bind={{ b.src }}:{{ b.path }}
+{% endfor %}
 Bind=/dev/dri
 # The container's persistent journal, where the host's Vector (--merge) reads it.
 Bind=/var/log/journal/{{ container_machine_id }}

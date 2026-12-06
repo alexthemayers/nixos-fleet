@@ -5,8 +5,8 @@
   ...
 }:
 let
-  # Postgres backups land on backup-relay in the proxmox container (TrueNAS
-  # behind it). Retention is 30 days, applied there (services/backup-relay.nix).
+  # Postgres backups land on backup-relay in the proxmox container (the
+  # ssd/backup-relay dataset). Retention is 30 days, applied there (services/backup-relay.nix).
   backupTarget = "backup-relay@proxmox:/mnt/nfs/backup-relay/postgres_backups/";
 in
 {

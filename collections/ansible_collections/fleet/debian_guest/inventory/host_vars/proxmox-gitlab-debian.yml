@@ -9,9 +9,9 @@ debian_guest_tailscale_port: "41654"
 debian_guest_secrets_file: "{{ playbook_dir }}/../../../../../secrets/proxmox-gitlab-debian/secrets.yaml"
 
 
-# The guest resolver does not know truenas-scale until Tailscale is up.
-debian_guest_extra_hosts:
-  - 192.168.3.9 truenas-scale
+# The Proxmox host's LAN address: it serves the GitLab and registry datasets
+# over NFS (ansible/roles/zfs). An address, not a name: Tailscale may not be up.
+debian_guest_nfs_server: 192.168.3.100
 
 debian_guest_gitlab_version: 19.6.2-ce.0
 debian_guest_gitlab_uid: 165

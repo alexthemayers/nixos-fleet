@@ -235,7 +235,7 @@ in
               description = ''
                 Repo-relative NixOS module path. flake.nix imports it on
                 `host` and `extraHosts` only (config/fleet-app-imports.nix).
-                Null means no NixOS module (Proxmox, TrueNAS).
+                Null means no NixOS module (Proxmox).
               '';
             };
             extraHosts = lib.mkOption {

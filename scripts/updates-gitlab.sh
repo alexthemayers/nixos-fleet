@@ -90,7 +90,7 @@ printf '%s\n' "$holds" | grep -Fx gitlab-ce >/dev/null ||
 cat <<'EOF'
 Before each stop, all three must exist (docs/runbooks/updates.md, GitLab):
   1. gitlab-backup create on VM 110, then gitlab-backup-sync finished
-  2. ZFS snapshot on TrueNAS of the GitLab and registry datasets
+  2. ZFS snapshot (on the proxmox host) of the GitLab and registry datasets
      (the root-dataset snapshot does not cover the loop images on NFS)
   3. a fresh dump of the gitlab database from xcloud-postgres
      (a schema migration cannot be undone by the old package)

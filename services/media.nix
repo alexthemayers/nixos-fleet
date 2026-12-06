@@ -1,6 +1,7 @@
 # The arr stack. Config and SQLite are local (/var/lib/<app>); the library
-# and downloads are NFS. TrueNAS maps every NFS client to root, so users and
-# groups don't matter there. docs/services/media-automation.md
+# and downloads are the hdd/media dataset, bound in at /mnt/nfs/media. Every
+# app that writes there is in group `media`, with a group-writable umask; the
+# library's directories are setgid media. docs/services/media-automation.md
 { lib, ... }:
 let
   # Same caps as the old guest; the apps sat comfortably inside them.
@@ -9,8 +10,15 @@ let
     serviceConfig.MemoryHigh = high;
     serviceConfig.MemoryMax = max;
   };
+  # The apps that write to the library: group media, group-writable files.
+  writesMedia = {
+    serviceConfig.SupplementaryGroups = [ "media" ];
+    serviceConfig.UMask = lib.mkForce "0002";
+  };
 in
 {
+  users.groups.media = { };
+
   services.sonarr.enable = true; # :8989
   services.radarr.enable = true; # :7878
   services.prowlarr.enable = true; # :9696
@@ -23,11 +31,11 @@ in
   };
 
   systemd.services = {
-    sonarr = limits "768M" "1G";
-    radarr = limits "768M" "1G";
+    sonarr = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
+    radarr = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
     prowlarr = limits "512M" "768M";
-    bazarr = limits "384M" "512M";
-    qbittorrent = limits "640M" "1G";
+    bazarr = lib.recursiveUpdate (limits "384M" "512M") writesMedia;
+    qbittorrent = lib.recursiveUpdate (limits "640M" "1G") writesMedia;
     flaresolverr = lib.recursiveUpdate (limits "1G" "2G") { unitConfig.RequiresMountsFor = [ ]; };
   };
 }

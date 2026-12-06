@@ -18,6 +18,8 @@ ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>
 - The rsync copy has no `.git`, so it sees untracked files; a checkout eval
   does not (`git add` first).
 - Rollback: [runbooks/rollback.md](runbooks/rollback.md).
+- TrueNAS → host pools cutover and its rollback (one-off):
+  [runbooks/retire-truenas.md](runbooks/retire-truenas.md).
 
 ## Ansible
 

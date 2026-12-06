@@ -22,8 +22,9 @@
 #  13. vector             — Vector log forwarder (journald -> Loki)
 #  14. tailscale          — Tailscale client package, custom port, and service
 #  15. pve_nag            — Remove Proxmox VE subscription nag dialog
-#  16. nixos_container    — Nix, state LV, NFS mounts, the NixOS container `proxmox`
-#  17. firewall           — default-drop inbound (tailnet, LAN SSH and web UI)
+#  16. zfs                — the hdd/ssd pools, sanoid, NFS exports for VM 110
+#  17. nixos_container    — Nix, state LV, dataset binds, the NixOS container `proxmox`
+#  18. firewall           — default-drop inbound (tailnet, LAN SSH and web UI)
 #
 # Usage:
 #   Dry run:   ansible-playbook -i inventory/proxmox.ini proxmox.yml --check
@@ -82,6 +83,9 @@
 
     - role: pve_nag
       tags: pve_nag
+
+    - role: zfs
+      tags: zfs
 
     - role: nixos_container
       tags: nixos_container

@@ -11,7 +11,7 @@ decision a future reader would find surprising.
 | Grafana `/api/*` with `Authorization: Bearer` skips forward-auth (`edge.apiBearerBypass`). | MCP and API clients send Bearer tokens; the UI keeps both gates. |
 | Prometheus UI is public behind forward-auth for group `grafana admin`; Alertmanager is tailnet-only. | Prometheus has no login of its own. |
 | No internal load balancer: Caddy and clients dial the serving host directly. | Replicas shared power, CPU and NFS, so an LB bought nothing. |
-| `xcloud-caddy`, `xcloud-postgres` and `truenas-scale` are accepted single points of failure. | Home server; no HA. |
+| `xcloud-caddy`, `xcloud-postgres` and the Proxmox host are accepted single points of failure. | Home server; no HA. |
 | No Attic or private cache. Hosts substitute from `cache.nixos.org`; deploys build on the builder and `nix copy` with deploy-rs. | Small VMs OOM building locally; the public cache is enough. |
 | CI is lint only; merging deploys nothing. The operator runs `make deploy*`. | Production changes stay an explicit action. |
 | The Proxmox host is Ansible (`ansible/`); its vault password stays off git. | PVE is Debian; vault and sops stay separate. |
@@ -26,15 +26,16 @@ decision a future reader would find surprising.
 | Postgres collation drift after a glibc bump is alerted and fixed with targeted `REINDEX INDEX CONCURRENTLY`. | Only the affected indexes need rebuilding. |
 | Logs ship with Vector (not Alloy); one pipeline in `config/vector/` used by Nix and Ansible. | Smaller, disk-buffered, one source. |
 | Prometheus and Loki keep 62 days on local disk; no object store. | Garage and Mimir were removed as overhead. |
-| The GitLab guest patches nightly; host, container (`nix flake update`) and TrueNAS update by hand. | Host and TrueNAS reboots take everything down. |
+| The GitLab guest patches nightly; host and container (`nix flake update`) update by hand. | A host reboot takes everything down. |
 | The LAN router reboots only on request, via `make reboot-router`, one login attempt. | Three failed logins lock the account. |
 | Every Ansible download is checksum-pinned; collections are version-pinned. | A changed upstream file fails closed. |
 | Desktops (`gaming`, `m3pro`) are excluded from packet-loss and target-down alerts. | They sleep. |
 | ntfy JSON `priority` is an integer; `click` only for absolute URLs. | ntfy rejects anything else. |
 | rustfin is tailnet-only (`:8097`) with Keycloak OIDC. | Not ready for the WAN. |
 | Smokeping exporter has `restartIfChanged = false`. | A `tailscaled` restart during a switch made it fail activation. |
-| Apps run in one NixOS systemd-nspawn container on the PVE host, not VMs; the host stays Debian/PVE until TrueNAS is retired. | One Nix config, no VM overhead, the iGPU without passthrough. |
+| Apps run in one NixOS systemd-nspawn container on the PVE host, not VMs; the host stays Debian/PVE until GitLab moves into the container. | One Nix config, no VM overhead, the iGPU without passthrough. |
+| The host imports the ZFS pools itself; TrueNAS (VM 100) is retired. Container paths stay `/mnt/nfs/*` (now binds). | NFS to a VM on the same box was overhead; apps store absolute paths. |
+| No Time Machine share and no offsite backup (B2 syncs were already off). | Operator's call, 2026-12-06; revisit offsite later. |
 | The container is deployed by `scripts/deploy-container.sh` on the host, not deploy-rs; it shares the host's Nix store. | No SSH or Nix daemon needed inside. |
 | GitLab stays on VM 110 until nixpkgs packages ≥19.6.2. | Never downgrade GitLab. |
-| Immich ML runs on CPU; OpenVINO on the iGPU is wanted later. | nixpkgs has no OpenVINO build of it. |
 | Decommissioned, do not recreate: Tdarr, Paperless, OpenArena, Luanti, the Nix builder VM, Coder, Garage/Mimir (zvol `ssd/garage-iscsi`), rpi4 and aarch64 NixOS, Attic, NixOS VMs 101–103 and 106. | Replaced or not worth the upkeep. |

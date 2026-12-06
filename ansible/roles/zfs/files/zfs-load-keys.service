@@ -1,0 +1,15 @@
+# Managed by Ansible (roles/zfs). Both pools are encrypted (TrueNAS made
+# them); Debian ships zfs-load-key.service masked, so this unlocks them.
+[Unit]
+Description=Load the ZFS keys of the hdd and ssd pools
+DefaultDependencies=no
+After=zfs-import.target
+Before=zfs-mount.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/zfs load-key -a
+
+[Install]
+WantedBy=zfs-mount.service

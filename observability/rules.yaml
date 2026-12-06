@@ -79,7 +79,7 @@ groups:
     rules:
       - alert: "BackupJobFailed"
         annotations:
-          description: "{{ $labels.name }} is in the failed state. Backups are not reaching TrueNAS (backup-relay in the proxmox container) until this is fixed."
+          description: "{{ $labels.name }} is in the failed state. Backups are not reaching backup-relay in the proxmox container until this is fixed."
           summary: "Backup job {{ $labels.name }} failed on {{ $labels.instance }}"
         expr: "systemd_unit_state{name=~\"postgresqlBackup.service|gitlab-backup.service|gitlab-backup-sync.service|state-backup.service\",state=\"failed\"} == 1"
         for: "5m"
@@ -334,25 +334,9 @@ groups:
           severity: "warning"
   - name: "nfs"
     rules:
-      - alert: "NfsVmRootOffLan"
-        annotations:
-          description: "proxmox is serving guest roots from {{ $labels.mountaddr }}, not 192.168.3.9. Root I/O is off the LAN path. storage.cfg must set server 192.168.3.9 (docs/services/proxmox-host.md)."
-          summary: "VM root NFS is not on the LAN address"
-        expr: "node_mountstats_nfs_age_seconds_total{host=\"proxmox\",export=~\".*storage-pool\",mountaddr!=\"192.168.3.9\"} > 0\n"
-        for: "10m"
-        labels:
-          severity: "warning"
-      - alert: "NfsVmRootMountMissing"
-        annotations:
-          description: "proxmox has no mountstats series for the storage-pool export. Guest roots are not mounted. Check truenas-storage (docs/runbooks/nfs-congestion.md)."
-          summary: "VM root NFS mount is missing on proxmox"
-        expr: "absent(node_mountstats_nfs_age_seconds_total{host=\"proxmox\",export=~\".*storage-pool\"})\n"
-        for: "10m"
-        labels:
-          severity: "critical"
       - alert: "NfsClientRetransmits"
         annotations:
-          description: "{{ printf \"%.0f\" $value }} NFS RPC retransmits in 15m on {{ $labels.instance }}. The NAS is dropping or delaying replies. Check TrueNAS nfsd, the share, and docs/runbooks/nfs-congestion.md."
+          description: "{{ printf \"%.0f\" $value }} NFS RPC retransmits in 15m on {{ $labels.instance }}. The server is dropping or delaying replies. Check nfs-server on the Proxmox host and docs/runbooks/nfs-congestion.md."
           summary: "NFS client retransmits on {{ $labels.host }}"
         expr: "increase(node_nfs_rpc_retransmissions_total[15m]) > 5\n"
         for: "10m"
@@ -392,7 +376,7 @@ groups:
           severity: "warning"
       - alert: "NfsShareMajorTimeouts"
         annotations:
-          description: "{{ $labels.export }} on {{ $labels.host }} is hitting NFS major timeouts. The server is not answering. Check TrueNAS and the tailnet path to it. docs/runbooks/nfs-congestion.md."
+          description: "{{ $labels.export }} on {{ $labels.host }} is hitting NFS major timeouts. The server is not answering. Check nfs-server on the Proxmox host. docs/runbooks/nfs-congestion.md."
           summary: "NFS major timeouts on {{ $labels.export }}"
         expr: "sum by (host, export) (\n  increase(node_mountstats_nfs_operations_major_timeouts_total[15m])\n) > 0\n"
         for: "10m"
@@ -1055,107 +1039,26 @@ groups:
         for: "10m"
         labels:
           severity: "warning"
-  - name: "truenas"
+  - name: "zfs"
     rules:
-      - alert: "TrueNASMetricsStale"
+      # The hdd and ssd pools on the Proxmox host (ansible/roles/zfs). The host's
+      # node exporter reads /proc/spl/kstat/zfs/<pool>/state.
+      - alert: "ZfsPoolUnhealthy"
         annotations:
-          description: "No Graphite sample on proxmox:9109 for {{ $value | humanizeDuration }}. Pool and VM alerts below are stale. Check reporting on truenas-scale and graphite_exporter."
-          summary: "TrueNAS has stopped pushing Graphite metrics"
-        expr: "time() - graphite_last_processed_timestamp_seconds > 300"
-        for: "5m"
-        labels:
-          severity: "critical"
-      - alert: "TrueNASExporterDown"
-        annotations:
-          description: "Prometheus cannot scrape proxmox:9108. The mapped TrueNAS series (disk, memory, NIC, clock) are invisible until this returns. Pool health is separate (TrueNASZpool*)."
-          summary: "TrueNAS Graphite exporter scrape is down"
-        expr: "up{job=\"truenas_scale\"} == 0"
-        for: "5m"
-        labels:
-          severity: "critical"
-      # zfs_pool and cpu_total{kind="iowait"} left the Netdata Graphite feed
-      # (truenas_disk_stats / truenas_cpu_usage / truenas_meminfo replace the
-      # old charts). Do not leave vacuous pool/iowait alerts.
-      - alert: "TrueNASMappedSeriesMissing"
-        annotations:
-          description: "Graphite is flowing (TrueNASMetricsStale is quiet) but a mapped series expected from truenas-scale is absent ({{ $labels.series }}). Netdata chart paths may have drifted again; capture :9109 and update graphite-mapping.yml."
-          summary: "TrueNAS mapped series {{ $labels.series }} is missing"
-        # absent() drops __name__; label_replace stamps a stable series name.
-        expr: |
-          label_replace(absent(disk_busy{job="truenas"}), "series", "disk_busy", "", "")
-          or
-          label_replace(absent(physical_memory{job="truenas",kind="available"}), "series", "physical_memory_available", "", "")
-          or
-          label_replace(absent(physical_memory{job="truenas",kind="total"}), "series", "physical_memory_total", "", "")
-          or
-          label_replace(absent(truenas_arcstats{job="truenas",type="size"}), "series", "truenas_arcstats_size", "", "")
-          or
-          label_replace(absent(interface_operationstate{job="truenas",interface="enp6s16",state="up"}), "series", "interface_operationstate_enp6s16", "", "")
-          or
-          label_replace(absent(clock_synced{job="truenas"}), "series", "clock_synced", "", "")
-        for: "30m"
-        labels:
-          severity: "warning"
-      - alert: "TrueNASMemoryLow"
-        annotations:
-          description: "Non-reclaimable use (total - available - ARC size) is {{ $value | printf \"%.0f\" }}% on {{ $labels.instance }}. ARC is reclaimable cache and is not counted as pressure."
-          summary: "TrueNAS non-ARC memory pressure above 90%"
-        # available excludes ZFS ARC; ARC fills free RAM on purpose. Count ARC as reclaimable.
-        expr: "(1 - (physical_memory{job=\"truenas\",kind=\"available\"} + ignoring(kind,type,subtype) truenas_arcstats{job=\"truenas\",type=\"size\"}) / ignoring(kind) physical_memory{job=\"truenas\",kind=\"total\"}) * 100 > 90\n"
-        for: "15m"
-        labels:
-          severity: "warning"
-      - alert: "TrueNASDiskSaturated"
-        annotations:
-          description: "{{ $labels.disk }} busy time is {{ $value | printf \"%.0f\" }} ms (of ~1000 ms/s) averaged over 15m on {{ $labels.instance }}."
-          summary: "TrueNAS disk {{ $labels.disk }} is saturated"
-        expr: "avg_over_time(disk_busy{job=\"truenas\"}[15m]) > 900"
-        for: "15m"
-        labels:
-          severity: "warning"
-      - alert: "TrueNASPrimaryNicDown"
-        annotations:
-          description: "enp6s16 operstate is not up. NFS and the TrueNAS UI go through this interface."
-          summary: "TrueNAS primary NIC enp6s16 is down"
-        expr: "interface_operationstate{job=\"truenas\",interface=\"enp6s16\",state=\"up\"} == 0"
+          description: "{{ $labels.zpool }} on proxmox is {{ $labels.state }}. Read zpool status -v on the host before touching any disk."
+          summary: "ZFS pool {{ $labels.zpool }} is {{ $labels.state }}"
+        expr: "node_zfs_zpool_state{host=\"proxmox\",state!=\"online\"} == 1"
         for: "2m"
         labels:
           severity: "critical"
-      - alert: "TrueNASClockUnsynced"
+      - alert: "ZfsPoolMissing"
         annotations:
-          description: "clock_synced=0 on {{ $labels.instance }}. ZFS and metric timestamps will drift."
-          summary: "TrueNAS clock is not synced"
-        expr: "clock_synced{job=\"truenas\"} == 0"
-        for: "15m"
-        labels:
-          severity: "warning"
-      # Pool health comes from truenas-zpool-metrics on the hypervisor (guest
-      # agent -> zpool list -> node-exporter textfile), not from Graphite.
-      # Series are published with host="proxmox". docs/services/observability.md
-      - alert: "TrueNASZpoolUnhealthy"
-        annotations:
-          description: "zpool list on TrueNAS reports {{ $labels.pool }} as {{ $labels.state }} (\"missing\" means an expected pool is not listed at all). Read the pool's status in the TrueNAS UI (Storage) or with zpool status -v inside VM 100 before touching any disk."
-          summary: "ZFS pool {{ $labels.pool }} is {{ $labels.state }} on TrueNAS"
-        expr: "truenas_zpool_state{host=\"proxmox\",state!=\"online\"} == 1"
-        for: "2m"
+          description: "The hdd or ssd pool is not imported and online on proxmox. The container's media, photos and backups and VM 110's disk live there. Check zpool list and zfs-import-cache.service."
+          summary: "A ZFS pool is missing on proxmox"
+        expr: "absent(node_zfs_zpool_state{host=\"proxmox\",zpool=\"hdd\",state=\"online\"} == 1) or absent(node_zfs_zpool_state{host=\"proxmox\",zpool=\"ssd\",state=\"online\"} == 1)"
+        for: "5m"
         labels:
           severity: "critical"
-      - alert: "TrueNASZpoolCheckFailing"
-        annotations:
-          description: "The hypervisor could not read zpool list from VM 100 for 10 minutes (VM stopped, qemu-guest-agent not answering, or zpool errored). Pool health is unknown, not good. Check qm status 100 and journalctl -u truenas-zpool-metrics on proxmox."
-          summary: "TrueNAS pool health cannot be read"
-        expr: "truenas_zpool_query_success{host=\"proxmox\"} == 0"
-        for: "10m"
-        labels:
-          severity: "warning"
-      - alert: "TrueNASZpoolMetricStale"
-        annotations:
-          description: "truenas-zpool-metrics on proxmox has not written a result for over 10 minutes, or the series is gone. Check systemctl status truenas-zpool-metrics.timer on proxmox."
-          summary: "TrueNAS pool health collector has stopped"
-        expr: "(time() - truenas_zpool_query_timestamp_seconds{host=\"proxmox\"} > 600) or absent(truenas_zpool_query_timestamp_seconds{host=\"proxmox\"})"
-        for: "10m"
-        labels:
-          severity: "warning"
   - name: "loki"
     rules:
       - alert: "LokiTargetDown"

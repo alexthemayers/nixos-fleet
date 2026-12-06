@@ -8,6 +8,7 @@ Recipients per directory are in `.sops.yaml`.
 | NixOS hosts (`xcloud-*`, `gaming`) | alex + host age key | sops-nix on the host, into `/run/secrets` |
 | `proxmox` (the container) | alex + the container's SSH host key as age (`ssh-to-age`) | sops-nix in the container |
 | `proxmox-gitlab-debian` | alex only | the Ansible controller at play time |
+| `proxmox-host` | alex only | nobody automatically: the backup copy of the `hdd`/`ssd` pool keys. Restore: write each to `/etc/zfs/keys/<pool>.key` (0400) |
 | `router` | alex + the container's SSH host key (ssh-ed25519) | `scripts/router-reboot.py` in the container |
 
 - Edit: `make edit-secrets HOST=<dir>`. After changing recipients:

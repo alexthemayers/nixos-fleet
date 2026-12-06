@@ -10,14 +10,14 @@ Edge: `gitlab.alexmayers.co.za` → `:8080`, `registry.alexmayers.co.za` →
   at a time with `make updates-gitlab` ([updates.md](../runbooks/updates.md)).
 - Database: `gitlab` on `xcloud-postgres` via PgBouncer in transaction mode.
   No local Postgres.
-- User `gitlab` is uid/gid 165 to match the data on NFS.
-- Storage: ext4 images on NFS, loop-mounted. `/mnt/ssd/gitlab/gitlab-state.img`
+- User `gitlab` is uid/gid 165 to match the data in the images.
+- Storage: ext4 images on NFS from the Proxmox host, loop-mounted. `/mnt/ssd/gitlab/gitlab-state.img`
   → `/var/gitlab/state` (repos, uploads, artifacts);
   `/mnt/ssd/container-registry/container-registry.img` → registry blobs.
-  `/etc/hosts` pins `truenas-scale` to 192.168.3.9. The role never creates a
-  missing image.
+  The NFS server is the host's LAN address (`debian_guest_nfs_server`). The
+  role never creates a missing image.
 - Backups: `gitlab-backup.timer` at 03:00, rsynced to
-  `backup-relay@proxmox:2222` (TrueNAS `ssd/backup-relay`). Restore: [restore-gitlab.md](../runbooks/restore-gitlab.md).
+  `backup-relay@proxmox:2222` (`ssd/backup-relay`). Restore: [restore-gitlab.md](../runbooks/restore-gitlab.md).
 - Pull-through registry caches on `:5000`–`:5003` (docker, ghcr, quay, gcr)
   run as rootless Podman user `docker-registry` (994/980).
 - Secrets: decrypted at apply time into `/etc/gitlab/gitlab-secrets.json`

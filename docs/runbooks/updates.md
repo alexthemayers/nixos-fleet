@@ -15,7 +15,7 @@ manual, after the 02:00/03:00 backups. Check first: `make updates-status`,
 | GitLab guest (VM 110) | monthly | `make updates-guest HOST=proxmox-gitlab-debian`: ZFS snapshot, upgrade, reboot, verify |
 | GitLab, one required stop | when due | set the version in `proxmox-gitlab-debian.yml`, then `BACKUPS_CONFIRMED=yes make updates-gitlab VERSION=<v>` (after `gitlab-backup create` and a ZFS snapshot of `ssd/gitlab`, `ssd/container-registry`) |
 | NixOS hosts and the proxmox container | monthly | `nix flake update` on a branch; `make deploy-container`, then deploy `xcloud-postgres` and `xcloud-caddy` one at a time, then restart `prometheus-smokeping-exporter` |
-| Proxmox host + TrueNAS | quarterly, ~12 min outage | `make updates-proxmox CMD=` `check`, `snapshot`, `upgrade`, `dkms-gate`, `shutdown-guests` (the container and VM 110), (TrueNAS UI update), `shutdown-truenas`, `reboot`, `start-guests`, `verify`. Outage steps need `CONFIRM=yes` |
+| Proxmox host | quarterly, ~12 min outage | `make updates-proxmox CMD=` `check`, `snapshot`, `upgrade`, `dkms-gate`, `shutdown-guests` (the container and VM 110), `reboot`, `start-guests`, `verify`. Outage steps need `CONFIRM=yes` |
 | Snapshots | weekly | `make updates-snapshots CMD=prune` |
 
 Gotchas:

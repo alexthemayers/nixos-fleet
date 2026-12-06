@@ -4,12 +4,12 @@ Not drill-tested. Expect about an hour of downtime.
 
 > - Restore through Postgres on **5433**. Port 5432 is PgBouncer and cannot
 >   run a restore.
-> - This does not restore app files on NFS (Immich photos etc.) or GitLab;
+> - This does not restore app files (Immich photos etc.) or GitLab;
 >   for GitLab, pick one source for its database: this dump or
 >   [restore-gitlab.md](restore-gitlab.md), not both.
 
 Dumps: daily at 02:00, zstd, rsynced to `backup-relay@proxmox:2222`
-(TrueNAS `ssd/backup-relay/postgres_backups/`, 30 days), then deleted
+(`/mnt/ssd/backup-relay/postgres_backups/` on the host, 30 days), then deleted
 locally. Target is `backupTarget` in `services/postgres.nix`.
 
 1. Stop the writers: Keycloak, GitLab, Grafana, Immich, Vikunja,

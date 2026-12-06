@@ -4,7 +4,7 @@ debian_guest_memory_mb: 12288
 debian_guest_cores: 6
 debian_guest_disk_gb: 35
 debian_guest_bridge: vmbr0
-debian_guest_storage: truenas-storage
+debian_guest_storage: ssd-images
 debian_guest_lan_prefix: "192.168.3."
 
 # Debian 13 "generic" has the full kernel, so it ships iavf (genericcloud

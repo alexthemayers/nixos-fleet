@@ -11,17 +11,6 @@ alerting:
         - targets:
             - "127.0.0.1:9093"
 scrape_configs:
-  - honor_labels: true
-    job_name: "truenas_scale"
-    relabel_configs:
-      - regex: "([^:]+):.*"
-        replacement: "$1"
-        source_labels:
-          - "__address__"
-        target_label: "host"
-    static_configs:
-      - targets:
-          - "proxmox:9108"
   - job_name: "blackbox_http"
     metrics_path: "/probe"
     params:
@@ -49,7 +38,6 @@ scrape_configs:
           - "https://auth.alexmayers.co.za/ping"
           - "https://prometheus.alexmayers.co.za/-/healthy"
           - "https://proxmox.alexmayers.co.za"
-          - "https://truenas.alexmayers.co.za/ui/"
           - "https://vaultwarden.alexmayers.co.za"
           - "https://tasks.alexmayers.co.za"
   - job_name: "blackbox_http_internal"
