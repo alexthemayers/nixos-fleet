@@ -12,9 +12,9 @@ In the [proxmox container](proxmox-container.md). Databases are on
 | rustfin | 8097 | none (tailnet, `http://proxmox:8097`) | DB `rustfin`; movies read-only; built from source in `services/rustfin.nix` |
 
 Gotchas:
-- Immich machine learning runs on the CPU (nixpkgs ships no OpenVINO
-  build). We want OpenVINO on the iGPU back later; the old guest ran the
-  `-openvino` image.
+- Immich machine learning runs on the iGPU through OpenVINO (nixpkgs'
+  onnxruntime has it on Linux). It needs `/dev/dri`'s gids
+  ([proxmox-container.md](proxmox-container.md)).
 - Immich's edge has no health check (see [caddy.md](caddy.md)).
 - Vaultwarden `/admin` is tailnet-only at the edge; there is no failover.
 - rustfin's Keycloak client must allow the redirect `http://proxmox:8097/*`.

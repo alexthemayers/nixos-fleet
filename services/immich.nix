@@ -1,6 +1,6 @@
 # Immich. Photos and the model cache stay on NFS at the old guest's paths
 # (the database stores them). Database on xcloud-postgres; Redis is local.
-# Machine learning runs on the CPU; OpenVINO on the iGPU is wanted later.
+# Machine learning runs on the iGPU: nixpkgs' onnxruntime has OpenVINO.
 # docs/services/apps.md
 { config, lib, ... }:
 {

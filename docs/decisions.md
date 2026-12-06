@@ -36,5 +36,4 @@ decision a future reader would find surprising.
 | Apps run in one NixOS systemd-nspawn container on the PVE host, not VMs; the host stays Debian/PVE until TrueNAS is retired. | One Nix config, no VM overhead, the iGPU without passthrough. |
 | The container is deployed by `scripts/deploy-container.sh` on the host, not deploy-rs; it shares the host's Nix store. | No SSH or Nix daemon needed inside. |
 | GitLab stays on VM 110 until nixpkgs packages ≥19.6.2. | Never downgrade GitLab. |
-| Immich ML runs on CPU; OpenVINO on the iGPU is wanted later. | nixpkgs has no OpenVINO build of it. |
 | Decommissioned, do not recreate: Tdarr, Paperless, OpenArena, Luanti, the Nix builder VM, Coder, Garage/Mimir (zvol `ssd/garage-iscsi`), rpi4 and aarch64 NixOS, Attic, NixOS VMs 101–103 and 106. | Replaced or not worth the upkeep. |
