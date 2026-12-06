@@ -12,10 +12,14 @@ Module: `services/media.nix`. Config and SQLite are local in
 | Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin |
 | qBittorrent | 8081, UDP 41666 | Downloads to `/mnt/nfs/media/downloads` |
 | Bazarr | 6767 | External `.srt` subtitles; ignores PGS tracks |
+| Tdarr | 8265, 8266 | Fleet AV1 flow: re-encodes Movies in place on the iGPU |
 
 Gotchas:
 - qBittorrent's DHT socket needs the host's raised UDP buffers
   (`roles/nixos_container`); without them `TailscaleNodeUDPBufferErrors`
   fires.
-- Old Tdarr state (2.8T) is still under `/mnt/nfs/media/arr-stack/tdarr`;
-  nothing uses it.
+- Tdarr's state is `/var/lib/tdarr`; its transcode cache is
+  `/mnt/nfs/media/.tdarr-cache`. The flow copies each original to
+  `/mnt/nfs/media/arr-stack/tdarr/backup` before replacing it, and nothing
+  prunes that folder.
+- Tdarr's node is paused at every start (`startPaused` in `services/media.nix`).
