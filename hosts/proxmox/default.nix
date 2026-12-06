@@ -1,7 +1,7 @@
 # The NixOS container `proxmox` on the Proxmox host (systemd-nspawn, host
 # network). The host itself is Debian and Ansible (roles/nixos_container);
 # this is everything that runs inside. docs/services/proxmox-container.md
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   boot.isContainer = true;
   networking.hostName = "proxmox";
@@ -30,7 +30,11 @@
   # reads the dir (bind-mounted), so the container only needs the group to exist.
   users.groups.node-exporter = { };
 
-  # Quick Sync and OpenCL for Jellyfin (/dev/dri is bound in from the host).
+  # Quick Sync and OpenCL for Jellyfin and Immich (/dev/dri is bound in from
+  # the host). The device nodes keep the Debian host's group ids, so the
+  # groups here must match them or the apps can't open renderD128.
+  users.groups.render.gid = lib.mkForce 104;
+  users.groups.video.gid = lib.mkForce 44;
   hardware.graphics = {
     enable = true;
     extraPackages = [

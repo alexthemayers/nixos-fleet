@@ -130,9 +130,26 @@
     argv: [ssh-keygen, -q, -t, ed25519, -N, "", -f, /var/lib/machines/proxmox/etc/ssh/ssh_host_ed25519_key]
     creates: /var/lib/machines/proxmox/etc/ssh/ssh_host_ed25519_key
 
+- name: Read the container's machine-id
+  ansible.builtin.slurp:
+    src: /var/lib/machines/proxmox/etc/machine-id
+  register: container_machine_id_file
+
+- name: Set the container's machine-id
+  ansible.builtin.set_fact:
+    container_machine_id: "{{ container_machine_id_file.content | b64decode | trim }}"
+
+# The container's journald writes here; the host's Vector reads it through
+# journald's adm ACL (roles/vector).
+- name: Make the container's journal directory on the host
+  ansible.builtin.file:
+    path: "/var/log/journal/{{ container_machine_id }}"
+    state: directory
+    mode: "2755"
+
 - name: Install the container settings
-  ansible.builtin.copy:
-    src: proxmox.nspawn
+  ansible.builtin.template:
+    src: proxmox.nspawn.j2
     dest: /etc/systemd/nspawn/proxmox.nspawn
     mode: "0644"
   notify: Reload systemd
