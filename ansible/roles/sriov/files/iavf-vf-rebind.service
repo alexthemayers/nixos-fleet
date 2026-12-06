@@ -7,7 +7,7 @@ Before=pve-guests.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStartPre=/bin/sleep 5
-ExecStart=/bin/sh -c 'for dev in /sys/bus/pci/drivers/iavf/*/; do [ -e "$dev" ] && echo "$(basename $dev)" > /sys/bus/pci/drivers/iavf/unbind && echo "$(basename $dev)" > /sys/bus/pci/drivers/iavf/bind && echo "Rebound $(basename $dev)"; done; exit 0'
+ExecStart=/bin/sh -c 'for dev in /sys/bus/pci/drivers/iavf/0000:*; do [ -e "$dev" ] && echo "$(basename $dev)" > /sys/bus/pci/drivers/iavf/unbind && echo "$(basename $dev)" > /sys/bus/pci/drivers/iavf/bind && echo "Rebound $(basename $dev)"; done; exit 0'
 
 [Install]
 WantedBy=multi-user.target

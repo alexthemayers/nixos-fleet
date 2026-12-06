@@ -1059,6 +1059,14 @@ groups:
         for: "5m"
         labels:
           severity: "critical"
+      - alert: "ZfsPoolAlmostFull"
+        annotations:
+          description: "The {{ $labels.zpool }} pool on proxmox is {{ $value | humanize }}% full. ZFS slows down and fragments past 90%. Delete data; snapshots hold deleted space for 7 days (zfs destroy them to free it now)."
+          summary: "ZFS pool {{ $labels.zpool }} is over 90% full"
+        expr: "100 * node_zfs_pool_allocated_bytes{host=\"proxmox\"} / node_zfs_pool_size_bytes{host=\"proxmox\"} > 90"
+        for: "1h"
+        labels:
+          severity: "warning"
   - name: "loki"
     rules:
       - alert: "LokiTargetDown"

@@ -202,6 +202,19 @@ if microcode:
     lines.append("# TYPE node_cpu_microcode_info gauge")
     lines.append(f'node_cpu_microcode_info{{version="{microcode}"}} 1')
 
+# 7. ZFS pool size and allocation. node-exporter has no pool capacity, and a
+# dataset's statfs counts only its own files, not its children's.
+res = subprocess.run(["zpool", "list", "-Hp", "-o", "name,size,alloc"], capture_output=True, text=True, check=False)
+if res.returncode == 0:
+    lines.append("# HELP node_zfs_pool_size_bytes ZFS pool size")
+    lines.append("# TYPE node_zfs_pool_size_bytes gauge")
+    lines.append("# HELP node_zfs_pool_allocated_bytes ZFS pool space in use, snapshots included")
+    lines.append("# TYPE node_zfs_pool_allocated_bytes gauge")
+    for row in res.stdout.splitlines():
+        name, size, alloc = row.split("\t")
+        lines.append(f'node_zfs_pool_size_bytes{{zpool="{name}"}} {size}')
+        lines.append(f'node_zfs_pool_allocated_bytes{{zpool="{name}"}} {alloc}')
+
 # Write output atomically
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR, mode=0o755, exist_ok=True)
