@@ -47,6 +47,23 @@
     group: root
     mode: "0755"
 
+- name: Create the Vector drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/vector.service.d
+    state: directory
+    mode: "0755"
+
+- name: Cap Vector's shutdown wait
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/vector.service.d/shutdown.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible. Loki runs in the proxmox container, which stops
+      # before this host does: don't wait the default 60s to flush to it.
+      [Service]
+      Environment=VECTOR_GRACEFUL_SHUTDOWN_LIMIT_SECS=10
+  notify: restart vector
+
 - name: Ensure /var/lib/vector directory exists
   ansible.builtin.file:
     path: /var/lib/vector

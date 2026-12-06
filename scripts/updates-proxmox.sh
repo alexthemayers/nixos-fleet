@@ -200,7 +200,18 @@ cmd_reboot() {
 	rsh "$PROXMOX_HOST" "reboot" || true
 	poll "$(cap 900)" "$PROXMOX_HOST back with a new boot id" boot_changed "$PROXMOX_HOST" "$before" ||
 		die "$PROXMOX_HOST did not come back. There is no console: check the router and the host."
+	# SSH answers before boot is done (tailscaled, the container): wait for it.
+	poll "$(cap 600)" "$PROXMOX_HOST finished booting" host_booted ||
+		die "$PROXMOX_HOST did not finish booting: systemctl list-jobs on the host."
 	echo "OK: host is back. VM 110 and the container start on their own; if they are not up, run start-guests."
+}
+
+# host_booted: boot finished, whether or not some unit failed.
+host_booted() {
+	case "$(rsh "$PROXMOX_HOST" "systemctl is-system-running --wait" 2>/dev/null)" in
+	running | degraded) return 0 ;;
+	*) return 1 ;;
+	esac
 }
 
 pools_online() {
@@ -251,9 +262,9 @@ cmd_verify() {
 	echo "ok: running kernel $running"
 	rsh "$PROXMOX_HOST" "pveversion"
 
-	# The PF's own count. Counting enp2s0f1v* netdevs is wrong while the VMs
+	# The PF's own count. Counting enp2s0f0v* netdevs is wrong while the VMs
 	# run: VFs passed through to a VM are bound to vfio-pci and have no netdev.
-	vfs=$(rsh "$PROXMOX_HOST" "cat /sys/class/net/enp2s0f1np1/device/sriov_numvfs" || true)
+	vfs=$(rsh "$PROXMOX_HOST" "cat /sys/class/net/enp2s0f0np0/device/sriov_numvfs" || true)
 	[ "$vfs" = "$VF_COUNT" ] || die "expected $VF_COUNT SR-IOV VFs, found ${vfs:-none}"
 	echo "ok: $vfs SR-IOV VFs"
 
