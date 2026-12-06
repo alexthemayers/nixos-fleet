@@ -8,7 +8,7 @@ Nix store and tailnet name. Config: `hosts/proxmox/` plus every
 | What | Where |
 |---|---|
 | Root and all app state | LV `pve/container-proxmox` (120G) at `/var/lib/machines/proxmox` |
-| Nightly copy of `/var/lib` | `ssd/proxmox-state` (03:00 rsync; 14 daily snapshots by the host's sanoid) |
+| Nightly copy of `/var/lib` | `ssd/proxmox-state` (03:00 rsync; 7 daily snapshots by the host's sanoid) |
 | Bulk data | Host ZFS datasets bound in (`container_binds`): `/mnt/nfs/media`, `/mnt/nfs/immich/*`, `/mnt/nfs/backup-relay` |
 | System generations | `/nix/var/nix/profiles/per-container/proxmox` on the host |
 

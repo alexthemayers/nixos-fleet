@@ -105,12 +105,19 @@
     name: [nfs-kernel-server, sanoid]
     state: present
 
-# Daily snapshots of the container's nightly state copy, 14 kept.
+# Daily snapshots of every dataset, 7 kept.
 - name: Configure sanoid
   ansible.builtin.copy:
     src: sanoid.conf
     dest: /etc/sanoid/sanoid.conf
     mode: "0644"
+
+- name: Run sanoid
+  ansible.builtin.systemd:
+    name: sanoid.timer
+    enabled: true
+    state: started
+  when: not ansible_check_mode
 
 - name: Install the NFS exports
   ansible.builtin.template:
