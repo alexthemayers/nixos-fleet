@@ -6,7 +6,7 @@ OpenID client key in `group_vars/all/vault.yml`).
 
 - **Hardware:** Gigabyte B860I (BIOS F10), Core Ultra 5 225, 94 GiB, one
   238 GiB NVMe (`pve` VG: root 69G, `local-lvm` 141G). X710: `vmbr0` (MTU
-  9000) on port 1, 16 SR-IOV VFs on port 2. The iGPU (`xe`) is the container's.
+  9000) on port 1, with its 16 SR-IOV VFs (VF ↔ host stays in the card); port 2 unused. The iGPU (`xe`) is the container's.
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
   mirror: media, photos, documents), `ssd` (2× 1 TB mirror: VM 110's disk,
   GitLab, backups, container state). Sanoid snapshots every dataset

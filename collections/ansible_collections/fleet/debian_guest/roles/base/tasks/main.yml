@@ -144,8 +144,7 @@
     name: "{{ debian_guest_name }}"
 
 # Cloud-init rewrites /etc/hosts on every boot unless manage_etc_hosts is
-# false (see the cloud-init drop-in below). Extra names live here and
-# nowhere else, so a later task cannot undo them.
+# false (see the cloud-init drop-in below).
 - name: Install /etc/hosts
   ansible.builtin.copy:
     dest: /etc/hosts
@@ -153,9 +152,6 @@
       # Managed by fleet.debian_guest — do not edit.
       127.0.0.1 localhost
       127.0.1.1 {{ debian_guest_name }}.{{ debian_guest_searchdomain }} {{ debian_guest_name }}
-      {% for line in debian_guest_extra_hosts %}
-      {{ line }}
-      {% endfor %}
 
       ::1 localhost ip6-localhost ip6-loopback
       ff02::1 ip6-allnodes
@@ -227,7 +223,7 @@
 
 # Proxmox's generated user-data sets manage_etc_hosts: true. user-data outranks
 # /etc/cloud/cloud.cfg.d, so the drop-in below cannot turn it off, and
-# cloud-init would rewrite /etc/hosts on every boot (losing extra_hosts and the
+# cloud-init would rewrite /etc/hosts on every boot (losing the
 # tailnet name). First boot is done by the time this role runs, so disable it.
 - name: Disable cloud-init after first boot
   ansible.builtin.file:

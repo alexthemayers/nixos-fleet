@@ -3,6 +3,9 @@
 # NixOS's own init, not --boot: the system comes from the host's store.
 Boot=no
 Parameters=/nix/var/nix/profiles/system/init
+# Without Boot=yes nspawn stops its payload with SIGKILL. NixOS's init powers
+# off cleanly on SIGRTMIN+3.
+KillSignal=SIGRTMIN+3
 PrivateUsers=no
 # No LinkJournal: with PrivateUsers=no its idmapped mount is read-only to the
 # container's root, and the journal silently stayed in /run (2026-12-06).

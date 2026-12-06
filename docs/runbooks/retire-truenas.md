@@ -89,7 +89,8 @@ branch is merged first), after the usual rsync to `/root/nixos-fleet-deploy`
    chown -R backup-relay:backup-relay /mnt/nfs/backup-relay
    systemctl restart sonarr radarr bazarr qbittorrent jellyfin immich-server immich-machine-learning
    ```
-6. VM 110: `H$ sed -i 's/^scsi0: truenas-storage:/scsi0: ssd-images:/' /etc/pve/qemu-server/110.conf && qm start 110`,
+6. VM 110: `H$ sed -i 's/^\(scsi0\|ide2\): truenas-storage:/\1: ssd-images:/' /etc/pve/qemu-server/110.conf && qm start 110`
+   (`ide2` is the cloud-init drive),
    then `L$ make deploy-debian-gitlab ANSIBLE_ARGS="--tags gitlab"` (NFS from the host;
    the host's firewall allows only 192.168.3.26, so check VM 110 still has it).
    It booted with the old `truenas-scale` mounts, so on VM 110 afterwards:
@@ -137,7 +138,7 @@ Data written meanwhile stays: both sides use the same pools.
    VM 100. TrueNAS unlocks them from its own key store.
 4. `L$ git revert` the retirement commit; `L$ make deploy-proxmox-host`
    (NFS mounts, `wait-truenas`, `truenas-storage`, `/mnt/nfs` bind, firewall);
-   `H$ systemctl disable --now nfs-server`; set VM 110's `scsi0` back to
+   `H$ systemctl disable --now nfs-server`; set VM 110's `scsi0` and `ide2` back to
    `truenas-storage:`; `L$ make deploy-container`, `deploy-host HOST=xcloud-caddy`,
    `deploy-debian-gitlab ANSIBLE_ARGS="--tags gitlab"`; start VM 110.
 5. Not undone, and harmless under TrueNAS (its NFS maps everyone to root):
