@@ -1,13 +1,12 @@
 ---
 # =============================================================================
 # Role: sriov — tasks
-# Provisions 16 SR-IOV Virtual Functions on the Intel X710 (enp2s0f1np1).
+# Provisions 16 SR-IOV Virtual Functions on the Intel X710 port 1
+# (sriov_pf_interface), the PF that is also vmbr0's port. VFs are passed
+# directly to VMs via the Proxmox VE Network-SRIOV PCI device mapping.
 #
-# The PF (enp2s0f1np1) is NOT bridged — VFs are passed directly to VMs via
-# Proxmox VE Network-SRIOV PCI device mapping.
-#
-# The nic-sriov service instantiates 16 VFs on enp2s0f1np1 at boot and enables
-# trust mode on all VFs.
+# The nic-sriov service instantiates the VFs at boot and enables trust mode
+# on all of them.
 #
 # The iavf-vf-rebind service works around a race condition where VFs are
 # created before the iavf driver finishes initializing, causing VMs to fail

@@ -6,9 +6,10 @@
 #   enp131s0      — Realtek NIC (r8169 blacklisted). Brought down to prevent
 #                   host panics. Not bridged. Not used for any traffic.
 #   enp2s0f0np0   — Intel X710 Port 1. Management NIC, MTU {{ network_mtu }}.
-#                   Enslaved to vmbr0 (management bridge).
-#   enp2s0f1np1   — Intel X710 Port 2. SR-IOV passthrough port, MTU {{ network_mtu }}.
-#                   NOT bridged — VFs are handed directly to VMs via PCI passthrough.
+#                   Enslaved to vmbr0 (management bridge). Also the SR-IOV PF:
+#                   its {{ sriov_num_vfs }} VFs go to VMs via PCI passthrough, and the
+#                   card switches VF <-> host traffic internally.
+#   enp2s0f1np1   — Intel X710 Port 2. Unused.
 #   vmbr0         — Linux bridge: {{ network_bridge_address }}, gateway {{ network_bridge_gateway }}.
 #                   Carries host management traffic + VM traffic via enp2s0f0np0.
 #   tailscale0    — Managed by tailscaled (not this playbook).
@@ -27,23 +28,21 @@ iface enp131s0 inet manual
     post-up ip link set enp131s0 down || true
 
 # ---------------------------------------------------------------------------
-# enp2s0f0np0 — Intel X710 Port 1 (management, enslaved to vmbr0)
-# MTU {{ network_mtu }} for jumbo frames (matches storage network).
+# enp2s0f0np0 — Intel X710 Port 1 (management, enslaved to vmbr0, SR-IOV PF)
+# MTU {{ network_mtu }} for jumbo frames. Its VFs are passed to VMs via
+# Proxmox VE → Hardware → PCI Device (Network-SRIOV mapping).
 # ---------------------------------------------------------------------------
 auto enp2s0f0np0
 iface enp2s0f0np0 inet manual
     mtu {{ network_mtu }}
+    post-up echo {{ sriov_num_vfs }} > /sys/class/net/enp2s0f0np0/device/sriov_numvfs || true
 
 # ---------------------------------------------------------------------------
-# enp2s0f1np1 — Intel X710 Port 2 (SR-IOV passthrough, NOT bridged)
-# This PF is NOT bridged. Its 16 VFs are passed directly to VMs via
-# Proxmox VE → Hardware → PCI Device (Network-SRIOV mapping).
-# MTU {{ network_mtu }} propagates to VFs automatically.
+# enp2s0f1np1 — Intel X710 Port 2 (unused; the VFs moved to port 1)
 # ---------------------------------------------------------------------------
 auto enp2s0f1np1
 iface enp2s0f1np1 inet manual
     mtu {{ network_mtu }}
-    post-up echo {{ sriov_num_vfs }} > /sys/class/net/enp2s0f1np1/device/sriov_numvfs || true
 
 # ---------------------------------------------------------------------------
 # vmbr0 — Management bridge ({{ network_bridge_address }})

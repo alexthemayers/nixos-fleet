@@ -36,6 +36,7 @@ decision a future reader would find surprising.
 | Apps run in one NixOS systemd-nspawn container on the PVE host, not VMs; the host stays Debian/PVE until GitLab moves into the container. | One Nix config, no VM overhead, the iGPU without passthrough. |
 | The host imports the ZFS pools itself; TrueNAS (VM 100) is retired. Container paths stay `/mnt/nfs/*` (now binds). | NFS to a VM on the same box was overhead; apps store absolute paths. |
 | No Time Machine share and no offsite backup (B2 syncs were already off). | Operator's call, 2026-12-06; revisit offsite later. |
+| The X710 VFs live on port 1, the port vmbr0 uses, not a dedicated port. | VF ↔ host traffic (VM 110's NFS) stays in the card's switch; from port 2 it went out through the 1G LAN switch and back. |
 | Sanoid snapshots every dataset daily, 7 kept, media included; TrueNAS's old `auto-*` snapshots get the same 7 days. | Operator's call, 2026-12-06: undo for deletes; deleted media frees its space a week later. |
 | The container is deployed by `scripts/deploy-container.sh` on the host, not deploy-rs; it shares the host's Nix store. | No SSH or Nix daemon needed inside. |
 | GitLab stays on VM 110 until nixpkgs packages ≥19.6.2. | Never downgrade GitLab. |
