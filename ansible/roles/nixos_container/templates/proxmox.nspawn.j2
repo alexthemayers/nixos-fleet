@@ -4,7 +4,9 @@
 Boot=no
 Parameters=/nix/var/nix/profiles/system/init
 PrivateUsers=no
-LinkJournal=try-host
+# No LinkJournal: with PrivateUsers=no its idmapped mount is read-only to the
+# container's root, and the journal silently stayed in /run (2026-12-06).
+LinkJournal=no
 Environment=container=systemd-nspawn
 
 [Files]
@@ -12,6 +14,8 @@ BindReadOnly=/nix/store
 Bind=/nix/var/nix/profiles/per-container/proxmox:/nix/var/nix/profiles
 Bind=/mnt/nfs
 Bind=/dev/dri
+# The container's persistent journal, where the host's Vector (--merge) reads it.
+Bind=/var/log/journal/{{ container_machine_id }}
 # The container's textfile metrics (iperf3 mesh) reach the host's node exporter.
 Bind=/var/lib/prometheus/node-exporter:/var/lib/prometheus-node-exporter
 # The host's tailscaled: `tailscale` in the container talks to it.

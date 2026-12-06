@@ -31,10 +31,12 @@
     state: present
     update_cache: true
 
-- name: Add vector user to systemd-journal
+# adm: the proxmox container's journal files carry the container's
+# systemd-journal gid; journald's ACL lets adm read them.
+- name: Add vector user to systemd-journal and adm
   ansible.builtin.user:
     name: vector
-    groups: systemd-journal
+    groups: [systemd-journal, adm]
     append: true
 
 - name: Ensure /etc/vector directory exists

@@ -12,7 +12,7 @@ sources:
     # on systemd 250-257 (journalctl --boot all is broken there). NixOS hosts
     # are systemd 261 and keep false in config/observability.nix.
     current_boot_only: true
-    # --merge also reads the proxmox container's journal (LinkJournal=try-host).
+    # --merge also reads the proxmox container's journal (bound in by roles/nixos_container).
     extra_args: ["--merge"]
   internal_metrics:
     type: internal_metrics
@@ -24,6 +24,21 @@ transforms:
       - journald
     source: |
 {{ journal_remap | indent(6, true) }}
+  # Jellyfin's failed transcodes (in the container's journal) as a counter for
+  # the JellyfinTranscodeFailing alert. They broke silently once (2026-12-05).
+  jellyfin_ffmpeg_failures:
+    type: filter
+    inputs:
+      - journal_remap
+    condition: '.service == "jellyfin" && contains(string!(.message), "FFmpeg exited with code")'
+  jellyfin_ffmpeg_failure_count:
+    type: log_to_metric
+    inputs:
+      - jellyfin_ffmpeg_failures
+    metrics:
+      - type: counter
+        field: message
+        name: jellyfin_ffmpeg_failures_total
 
 sinks:
   loki:
@@ -32,4 +47,5 @@ sinks:
     type: prometheus_exporter
     inputs:
       - internal_metrics
+      - jellyfin_ffmpeg_failure_count
     address: "0.0.0.0:9598"
