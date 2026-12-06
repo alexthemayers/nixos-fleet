@@ -42,10 +42,10 @@ deploy-container:
 
 # ---- Proxmox host (Ansible) ----
 deploy-proxmox-host:
-	cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml
+	cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml $(ANSIBLE_ARGS)
 
 proxmox-host-check:
-	cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml --check --diff
+	cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml --check --diff $(ANSIBLE_ARGS)
 
 # ---- GitLab guest, VM 110 (Ansible). Extra flags: ANSIBLE_ARGS="--tags gitlab" ----
 DEBIAN_GUEST_DIR := collections/ansible_collections/fleet/debian_guest
