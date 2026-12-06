@@ -26,5 +26,3 @@ Gotchas:
 - `node_reboot_required` never fires: PVE kernels don't write the flag file.
 - DKMS (`r8125`) must build before a reboot ([updates.md](../runbooks/updates.md));
   hard resets: [proxmox-hardware-crash.md](../runbooks/proxmox-hardware-crash.md).
-- Until VM 100 (old TrueNAS) is destroyed: never give it the disks while the
-  host has the pools; no `zpool upgrade` ([retire-truenas.md](../runbooks/retire-truenas.md)).
