@@ -1,22 +1,21 @@
 # Proxmox host playbook
 
-Configures the Proxmox VE host `proxmox` (192.168.3.100).
+Configures the host `proxmox` (192.168.3.100): Debian with Proxmox's kernel
+and ZFS; the rest of PVE is removed.
 
 | Role | Does |
 |---|---|
-| `system` | hostname, hosts, locale, SSH, legacy iptables, postfix, chrony |
-| `apt_repos` | Debian, PVE no-sub, Vector, Tailscale (keys sha256-pinned) |
+| `system` | hostname, hosts, locale, SSH, postfix, chrony |
+| `apt_repos` | Debian, Proxmox (kernel, ZFS), Vector, Tailscale (keys sha256-pinned) |
 | `packages` | admin tools, DKMS deps, `r8125-dkms`, iperf3, node exporter |
-| `pve_config` | overwrites `/etc/pve/{datacenter,storage,user,domains}.cfg`, PCI maps |
 | `kernel` | GRUB cmdline, modules, modprobe |
 | `networking` | `vmbr0`, Realtek NIC disabled |
 | `nixos_container` | Nix, state LV, ZFS binds, the NixOS container `proxmox` |
-| `firewall` | default-drop inbound: tailnet, LAN SSH and web UI |
+| `firewall` | default-drop inbound: tailnet and LAN SSH |
 | `monitoring`, `systemd_exporter`, `smartctl_exporter`, `vector` | metrics and logs |
-| `tailscale`, `dbus`, `pve_nag` | tailnet on port 41639; D-Bus limits; no subscription nag |
+| `tailscale`, `dbus` | tailnet on port 41639; D-Bus limits |
 
-Needs `ansible/.vault_pass.txt` (from the operator; never commit it) and an
-SSH alias `proxmox`.
+Needs an SSH alias `proxmox`.
 
 ```bash
 make proxmox-host-check                 # dry run

@@ -17,7 +17,7 @@ after a thermal soak (90 °C+), recorded by firmware in ACPI BERT.
    bug.
 2. Context: Grafana `fleet-hardware` (package temp, throttling, memory
    pressure, EDAC/MCE/AER).
-3. Recover: `zpool status` (both pools ONLINE), then `qm list` and
+3. Recover: `zpool status` (both pools ONLINE), then
    `systemctl status systemd-nspawn@proxmox`; start what is down
    (`make updates-proxmox CMD=start-guests`).
 4. Mitigate: BIOS F10 or later (`ProxmoxBIOSOutdated`), Intel Default/Baseline

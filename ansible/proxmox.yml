@@ -6,11 +6,10 @@
 #
 # Roles applied (in order):
 #   1. system             — Hostname, /etc/hosts, timezone, locale, sysctl, udev, SSH,
-#                           iptables/ebtables alternatives, root shell, Oh-My-Zsh,
+#                           root shell, Oh-My-Zsh,
 #                           fstab, mail aliases, postfix, chrony NTP
-#   2. apt_repos          — Debian trixie, Proxmox, Vector, and Tailscale APT repos/keyrings
+#   2. apt_repos          — Debian trixie, Proxmox (kernel, ZFS), Vector, Tailscale APT repos
 #   3. packages           — Base admin, diagnostic, GPU, DKMS build deps, and monitoring packages
-#   4. pve_config         — PVE cluster config: datacenter.cfg, storage.cfg, user.cfg
 #   5. kernel             — grub cmdline, kernel modules, modprobe config
 #                           assertion, old kernel cleanup
 #   6. networking         — /etc/network/interfaces bridge configuration
@@ -20,7 +19,6 @@
 #  12. smartctl_exporter  — Prometheus smartctl_exporter binary + systemd service
 #  13. vector             — Vector log forwarder (journald -> Loki)
 #  14. tailscale          — Tailscale client package, custom port, and service
-#  15. pve_nag            — Remove Proxmox VE subscription nag dialog
 #  16. zfs                — the hdd/ssd pools and sanoid
 #  17. nixos_container    — Nix, state LV, dataset binds, the NixOS container `proxmox`
 #  18. firewall           — default-drop inbound (tailnet, LAN SSH and web UI)
@@ -49,9 +47,6 @@
     - role: packages
       tags: packages
 
-    - role: pve_config
-      tags: pve_config
-
     - role: kernel
       tags: kernel
 
@@ -76,9 +71,6 @@
 
     - role: tailscale
       tags: tailscale
-
-    - role: pve_nag
-      tags: pve_nag
 
     - role: zfs
       tags: zfs

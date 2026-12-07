@@ -14,8 +14,7 @@ decision a future reader would find surprising.
 | `xcloud-caddy`, `xcloud-postgres` and the Proxmox host are accepted single points of failure. | Home server; no HA. |
 | No Attic or private cache. Hosts substitute from `cache.nixos.org`; deploys build on the builder and `nix copy` with deploy-rs. | Small VMs OOM building locally; the public cache is enough. |
 | CI is lint only; merging deploys nothing. The operator runs `make deploy*`. | Production changes stay an explicit action. |
-| The Proxmox host is Ansible (`ansible/`); its vault password stays off git. | PVE is Debian; vault and sops stay separate. |
-| Proxmox Administrator is `alex.mayers@Keycloak`, declared in `ansible/roles/pve_config`. | That is the userid OpenID creates; UI-only ACLs drift. |
+| The Proxmox host is Ansible (`ansible/`), with no secrets. | It is plain Debian; secrets belong to the container (sops). |
 | Keycloak uses realm `master`; `/admin*` is aborted at the edge unless from `100.64.0.0/10`. | Admin console must not face the internet. |
 | Jellyfin and Grafana access come from Keycloak client roles on the `roles` claim; admin is group `jellyfin admin` / `grafana admin`. | Membership lives in Keycloak, not in each app. |
 | Jellyfin config files are managed from the repo (`services/jellyfin/`); new SSO CanonicalLinks are merged back by hand. | UI changes otherwise vanish on restart; links are runtime identity. |
@@ -29,11 +28,12 @@ decision a future reader would find surprising.
 | Host and container (`nix flake update`) update by hand. | A host reboot takes everything down. |
 | The LAN router reboots only on request, via `make reboot-router`, one login attempt. | Three failed logins lock the account. |
 | Every Ansible download is checksum-pinned; collections are version-pinned. | A changed upstream file fails closed. |
-| Desktops (`gaming`, `m3pro`) are excluded from packet-loss and target-down alerts. | They sleep. |
+| `gaming` is not scraped or pinged; `m3pro` is excluded from packet-loss and target-down alerts. | Desktops sleep. |
 | ntfy JSON `priority` is an integer; `click` only for absolute URLs. | ntfy rejects anything else. |
 | rustfin is tailnet-only (`:8097`) with Keycloak OIDC. | Not ready for the WAN. |
 | Smokeping exporter has `restartIfChanged = false`. | A `tailscaled` restart during a switch made it fail activation. |
-| Apps run in one NixOS systemd-nspawn container on the PVE host, not VMs; the host stays Debian/PVE. | One Nix config, no VM overhead, the iGPU without passthrough. |
+| Apps run in one NixOS systemd-nspawn container on the host, not VMs. | One Nix config, no VM overhead, the iGPU without passthrough. |
+| The host keeps Proxmox's kernel and ZFS packages; the rest of PVE is removed. | Prebuilt ZFS matched to a newer kernel (Arrow Lake iGPU on `xe`); stock Debian means `zfs-dkms` on a host with no console. |
 | The host imports the ZFS pools itself; TrueNAS (VM 100) is retired. Container paths stay `/mnt/nfs/*` (now binds). | NFS to a VM on the same box was overhead; apps store absolute paths. |
 | No Time Machine share and no offsite backup (B2 syncs were already off). | Operator's call, 2026-12-06; revisit offsite later. |
 | Sanoid snapshots every dataset daily, 7 kept, media included. | Operator's call, 2026-12-06: undo for deletes; deleted media frees its space a week later. |

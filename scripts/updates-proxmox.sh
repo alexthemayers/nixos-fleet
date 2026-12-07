@@ -191,12 +191,11 @@ prom_igpu_bound() {
 }
 
 cmd_verify() {
-	local newest running list vmid igpu
+	local newest running igpu
 	newest=$(newest_kernel)
 	running=$(rsh "$PROXMOX_HOST" "uname -r")
 	[ "$running" = "$newest" ] || die "running kernel $running is not the newest installed $newest"
 	echo "ok: running kernel $running"
-	rsh "$PROXMOX_HOST" "pveversion"
 
 	igpu=$(rsh "$PROXMOX_HOST" "lspci -nnk -s 00:02.0")
 	case "$igpu" in
@@ -205,14 +204,8 @@ cmd_verify() {
 	esac
 	echo "ok: iGPU on xe"
 
-	list=$(rsh "$PROXMOX_HOST" "qm list" | awk 'NR > 1 { print $1, $3 }')
-	for vmid in 101 102 103 106 107 109 110 111 112; do
-		if printf '%s\n' "$list" | awk -v id="$vmid" '$1 == id { found = 1 } END { exit !found }'; then
-			die "VM $vmid exists; it was destroyed and must not come back"
-		fi
-	done
 	pools_online || die "the hdd and ssd pools are not both ONLINE"
-	echo "ok: retired VMs absent, pools online"
+	echo "ok: pools online"
 
 	poll "$(cap 600)" "the proxmox container is up with no failed units" container_ok ||
 		die "the proxmox container is down or has failed units. Halted."

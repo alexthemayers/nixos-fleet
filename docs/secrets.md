@@ -15,5 +15,3 @@ Recipients per directory are in `.sops.yaml`.
 - Never put a secret in a Nix attribute: the store is world-readable. Inject
   it at run time with a `sops.templates` `EnvironmentFile`, an app's
   read-from-file option (Grafana `$__file{}`), or GitLab's ERB `File.read`.
-- The Proxmox host's Ansible vault password lives only in
-  `ansible/.vault_pass.txt` on the operator machine.

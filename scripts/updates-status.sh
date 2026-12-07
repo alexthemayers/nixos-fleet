@@ -26,4 +26,4 @@ probe='apt-get update -qq; apt list --upgradable 2>/dev/null | grep -v Listing |
 host=$PROXMOX_HOST
 echo "== $host"
 rsh "$host" "$probe" || die "unreachable: $host"
-rsh "$host" "pveversion; echo 'newest installed kernel:'; ls -1 /lib/modules | sort -V | tail -1" || true
+rsh "$host" "echo 'newest installed kernel:'; ls -1 /lib/modules | sort -V | tail -1" || true

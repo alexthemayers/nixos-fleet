@@ -1,11 +1,11 @@
 # Proxmox host (`proxmox`, 192.168.3.100)
 
-Debian/PVE, managed by `ansible/proxmox.yml` (`make proxmox-host-check`, then
-`make deploy-proxmox-host`). Needs `ansible/.vault_pass.txt` (Keycloak
-OpenID client key in `group_vars/all/vault.yml`).
+Debian with Proxmox's kernel and ZFS packages only (the rest of PVE, web UI
+included, was removed 2026-12), managed by `ansible/proxmox.yml`
+(`make proxmox-host-check`, then `make deploy-proxmox-host`).
 
 - **Hardware:** Gigabyte B860I (BIOS F10), Core Ultra 5 225, 94 GiB, one
-  238 GiB NVMe (`pve` VG: root 69G, `local-lvm` 141G). X710: `vmbr0` (MTU
+  238 GiB NVMe (VG `pve`: root 69G, thin pool `data` 141G). X710: `vmbr0` (MTU
   9000) on port 1; port 2 unused. The iGPU (`xe`) is the container's.
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
   mirror: media, photos, documents), `ssd` (2× 1 TB mirror:
@@ -14,14 +14,12 @@ OpenID client key in `group_vars/all/vault.yml`).
   alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
 - **Guests:** none. Every app is the [proxmox container](proxmox-container.md).
 - **Firewall:** `fleet_host` nftables: inbound only on `tailscale0`, LAN SSH
-  and 8006, and Tailscale's UDP 41639.
-- **Admin login:** Keycloak user `alex.mayers@Keycloak` (`pve_config`
-  overwrites `/etc/pve/*.cfg`: never change users or storage in the UI only).
+  and Tailscale's UDP 41639.
 - **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers.
 
 Gotchas:
 - Network changes are written, not applied: review, then `ifreload -a`.
   Kernel and modprobe changes need a reboot.
-- `node_reboot_required` never fires: PVE kernels don't write the flag file.
+- `node_reboot_required` never fires: Proxmox kernels don't write the flag file.
 - DKMS (`r8125`) must build before a reboot ([updates.md](../runbooks/updates.md));
   hard resets: [proxmox-hardware-crash.md](../runbooks/proxmox-hardware-crash.md).

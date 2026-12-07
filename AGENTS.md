@@ -1,6 +1,6 @@
 # nixos-fleet
 
-Homelab. `proxmox` (Debian/PVE, `ansible/`) holds the ZFS pools and runs the
+Homelab. `proxmox` (Debian with Proxmox's kernel, `ansible/`) holds the ZFS pools and runs the
 NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab included. `xcloud-caddy`, `xcloud-postgres` and
 `gaming` are flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
 
@@ -43,7 +43,6 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab included. `xc
 ## Secrets
 - Never in the Nix store, docs, commits or command lines. sops per host in
   `secrets/<host>/`, injected via sops templates / `EnvironmentFile`.
-- Never commit `ansible/.vault_pass.txt`.
 
 ## Monitoring
 - New services get scraped. Alerts are quiet and actionable: check the

@@ -56,6 +56,15 @@ base_packages:
   # Realtek 2.5G NIC DKMS driver (r8169 is blacklisted but r8125 is kept
   # installed for potential future use — the NIC is currently disabled)
   - r8125-dkms
+  # Proxmox's kernel and ZFS: the only Proxmox packages left
+  - proxmox-default-kernel
+  - proxmox-default-headers
+  - zfsutils-linux
+  - zfs-initramfs
+  - zfs-zed
+  # Makes the /dev/disk/by-id/scsi-3* links the hdd pool's vdevs are
+  # recorded under; without it one mirror member is UNAVAIL at boot.
+  - sg3-utils-udev
   # Intel CPU microcode update tools
   - intel-microcode
   - iucode-tool

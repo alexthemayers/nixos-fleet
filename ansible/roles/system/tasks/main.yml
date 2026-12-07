@@ -123,27 +123,23 @@
   notify: reload udev
 
 # ---------------------------------------------------------------------------
-# iptables / ebtables alternatives (required by Proxmox VE firewall)
-# ---------------------------------------------------------------------------
-
-- name: Set iptables alternative to legacy (required for PVE firewall)
-  community.general.alternatives:
-    name: iptables
-    path: /usr/sbin/iptables-legacy
-
-- name: Set ip6tables alternative to legacy (required for PVE firewall)
-  community.general.alternatives:
-    name: ip6tables
-    path: /usr/sbin/ip6tables-legacy
-
-- name: Set ebtables alternative to legacy (required for PVE firewall)
-  community.general.alternatives:
-    name: ebtables
-    path: /usr/sbin/ebtables-legacy
-
-# ---------------------------------------------------------------------------
 # SSH Authorized Keys & server config
 # ---------------------------------------------------------------------------
+
+# PVE made this a symlink into /etc/pve, which is gone with pve-cluster.
+- name: Make root's authorized_keys a real file
+  ansible.builtin.shell: |
+    set -e
+    f=/root/.ssh/authorized_keys
+    if [ -L "$f" ]; then
+      cp --remove-destination "$(readlink -f "$f")" "$f"
+      chmod 0600 "$f"
+      echo replaced
+    fi
+  args:
+    executable: /bin/bash
+  register: authorized_keys_link
+  changed_when: "'replaced' in authorized_keys_link.stdout"
 
 - name: Ensure authorized SSH keys are configured for root
   ansible.posix.authorized_key:
