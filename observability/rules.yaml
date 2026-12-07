@@ -1067,6 +1067,33 @@ groups:
         for: "1h"
         labels:
           severity: "warning"
+      # A mirror stays ONLINE while one disk logs errors, so ZfsPoolUnhealthy
+      # stays quiet. Counts come from zpool status (hardware-telemetry.py).
+      - alert: "ZfsDeviceErrors"
+        annotations:
+          description: "{{ $labels.vdev }} in {{ $labels.zpool }} on proxmox has {{ $value }} {{ $labels.type }} errors. Check zpool status -v and the disk's SMART data; zpool clear {{ $labels.zpool }} once it is explained."
+          summary: "ZFS disk {{ $labels.vdev }} has {{ $labels.type }} errors"
+        expr: "node_zfs_vdev_errors{host=\"proxmox\"} > 0"
+        for: "5m"
+        labels:
+          severity: "warning"
+      - alert: "ZfsDataErrors"
+        annotations:
+          description: "{{ $labels.zpool }} on proxmox has {{ $value }} files with permanent errors. zpool status -v lists them; restore them from a copy."
+          summary: "ZFS pool {{ $labels.zpool }} has damaged files"
+        expr: "node_zfs_pool_data_errors{host=\"proxmox\"} > 0"
+        for: "5m"
+        labels:
+          severity: "critical"
+      # Debian's cron scrubs on the second Sunday of each month.
+      - alert: "ZfsScrubStale"
+        annotations:
+          description: "{{ $labels.zpool }} on proxmox last finished a scrub {{ $value | humanizeDuration }} ago. Check /etc/cron.d/zfsutils-linux, or run zpool scrub {{ $labels.zpool }}."
+          summary: "ZFS pool {{ $labels.zpool }} has not been scrubbed in 40 days"
+        expr: "(time() - node_zfs_pool_scrub_end_timestamp_seconds{host=\"proxmox\"} > 40 * 86400) unless on (zpool) node_zfs_pool_scrub_running{host=\"proxmox\"} == 1"
+        for: "1h"
+        labels:
+          severity: "warning"
   - name: "loki"
     rules:
       - alert: "LokiTargetDown"

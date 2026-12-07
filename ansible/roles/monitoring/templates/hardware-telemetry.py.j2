@@ -202,18 +202,69 @@ if microcode:
     lines.append("# TYPE node_cpu_microcode_info gauge")
     lines.append(f'node_cpu_microcode_info{{version="{microcode}"}} 1')
 
-# 7. ZFS pool size and allocation. node-exporter has no pool capacity, and a
-# dataset's statfs counts only its own files, not its children's.
-res = subprocess.run(["zpool", "list", "-Hp", "-o", "name,size,alloc"], capture_output=True, text=True, check=False)
+# 7. ZFS. node-exporter has pool state and per-dataset I/O, but no capacity,
+# scrub, device errors or dataset space (a dataset's statfs excludes children).
+def zfs_metric(name, kind, help_text, rows):
+    lines.append(f"# HELP {name} {help_text}")
+    lines.append(f"# TYPE {name} {kind}")
+    for labels, value in rows:
+        label_text = ",".join(f'{k}="{v}"' for k, v in labels.items())
+        lines.append(f"{name}{{{label_text}}} {value}")
+
+res = subprocess.run(["zpool", "list", "-Hp", "-o", "name,size,alloc,frag,freeing"], capture_output=True, text=True, check=False)
 if res.returncode == 0:
-    lines.append("# HELP node_zfs_pool_size_bytes ZFS pool size")
-    lines.append("# TYPE node_zfs_pool_size_bytes gauge")
-    lines.append("# HELP node_zfs_pool_allocated_bytes ZFS pool space in use, snapshots included")
-    lines.append("# TYPE node_zfs_pool_allocated_bytes gauge")
+    pools = [row.split("\t") for row in res.stdout.splitlines()]
+    zfs_metric("node_zfs_pool_size_bytes", "gauge", "ZFS pool size", [({"zpool": p[0]}, p[1]) for p in pools])
+    zfs_metric("node_zfs_pool_allocated_bytes", "gauge", "ZFS pool space in use, snapshots included", [({"zpool": p[0]}, p[2]) for p in pools])
+    zfs_metric("node_zfs_pool_fragmentation_percent", "gauge", "ZFS pool free-space fragmentation", [({"zpool": p[0]}, p[3]) for p in pools if p[3] != "-"])
+    zfs_metric("node_zfs_pool_freeing_bytes", "gauge", "Space still being freed after destroys", [({"zpool": p[0]}, p[4]) for p in pools])
+
+res = subprocess.run(["zpool", "status", "-j", "--json-int"], capture_output=True, text=True, check=False)
+if res.returncode == 0:
+    scrub_end, scrub_running, scrub_progress, scrub_errors, data_errors, device_errors = [], [], [], [], [], []
+    for name, pool in json.loads(res.stdout)["pools"].items():
+        scan = pool.get("scan_stats") or {}
+        if scan.get("function") == "SCRUB":
+            running = scan["state"] == "SCANNING"
+            scrub_running.append(({"zpool": name}, int(running)))
+            scrub_errors.append(({"zpool": name}, scan["errors"]))
+            if scan["end_time"] and not running:
+                scrub_end.append(({"zpool": name}, scan["end_time"]))
+            if running and scan["to_examine"]:
+                scrub_progress.append(({"zpool": name}, round(scan["issued"] / scan["to_examine"], 4)))
+        data_errors.append(({"zpool": name}, pool.get("error_count", 0)))
+        # Leaf disks only: a mirror's counts repeat its disks'.
+        stack = list(pool["vdevs"].values())
+        while stack:
+            vdev = stack.pop()
+            if vdev.get("vdevs"):
+                stack.extend(vdev["vdevs"].values())
+                continue
+            for kind in ("read", "write", "checksum"):
+                device_errors.append(({"zpool": name, "vdev": vdev["name"], "type": kind}, vdev[f"{kind}_errors"]))
+    zfs_metric("node_zfs_pool_scrub_end_timestamp_seconds", "gauge", "When the last scrub finished", scrub_end)
+    zfs_metric("node_zfs_pool_scrub_running", "gauge", "1 while a scrub runs", scrub_running)
+    zfs_metric("node_zfs_pool_scrub_progress_ratio", "gauge", "Share of the running scrub done", scrub_progress)
+    zfs_metric("node_zfs_pool_scrub_errors", "gauge", "Errors the last scrub found", scrub_errors)
+    zfs_metric("node_zfs_pool_data_errors", "gauge", "Files with permanent errors (zpool status -v)", data_errors)
+    zfs_metric("node_zfs_vdev_errors", "gauge", "Disk read, write and checksum errors since import or zpool clear", device_errors)
+
+res = subprocess.run(["zfs", "list", "-Hp", "-t", "filesystem,volume", "-o", "name,used,avail,refer,usedbysnapshots,compressratio"], capture_output=True, text=True, check=False)
+if res.returncode == 0:
+    datasets = [row.split("\t") for row in res.stdout.splitlines()]
+    zfs_metric("node_zfs_dataset_used_bytes", "gauge", "Dataset space, children and snapshots included", [({"dataset": d[0]}, d[1]) for d in datasets])
+    zfs_metric("node_zfs_dataset_available_bytes", "gauge", "Space the dataset can still use", [({"dataset": d[0]}, d[2]) for d in datasets])
+    zfs_metric("node_zfs_dataset_referenced_bytes", "gauge", "Data the dataset itself points at", [({"dataset": d[0]}, d[3]) for d in datasets])
+    zfs_metric("node_zfs_dataset_snapshots_used_bytes", "gauge", "Space only the dataset's snapshots hold", [({"dataset": d[0]}, d[4]) for d in datasets])
+    zfs_metric("node_zfs_dataset_compress_ratio", "gauge", "Dataset compression ratio", [({"dataset": d[0]}, d[5].rstrip("x")) for d in datasets])
+
+res = subprocess.run(["zfs", "list", "-Hp", "-t", "snapshot", "-o", "name"], capture_output=True, text=True, check=False)
+if res.returncode == 0:
+    counts = {}
     for row in res.stdout.splitlines():
-        name, size, alloc = row.split("\t")
-        lines.append(f'node_zfs_pool_size_bytes{{zpool="{name}"}} {size}')
-        lines.append(f'node_zfs_pool_allocated_bytes{{zpool="{name}"}} {alloc}')
+        dataset = row.split("@")[0]
+        counts[dataset] = counts.get(dataset, 0) + 1
+    zfs_metric("node_zfs_dataset_snapshots", "gauge", "Snapshots of the dataset", [({"dataset": d}, n) for d, n in sorted(counts.items())])
 
 # Write output atomically
 if not os.path.exists(OUTPUT_DIR):
