@@ -19,7 +19,7 @@
 #  12. smartctl_exporter  — Prometheus smartctl_exporter binary + systemd service
 #  13. vector             — Vector log forwarder (journald -> Loki)
 #  14. tailscale          — Tailscale client package, custom port, and service
-#  16. zfs                — the hdd/ssd pools and sanoid
+#  16. zfs                — the hdd/ssd pools, sanoid, NFS exports to the tailnet
 #  17. nixos_container    — Nix, state LV, dataset binds, the NixOS container `proxmox`
 #  18. firewall           — default-drop inbound (tailnet, LAN SSH and web UI)
 #
