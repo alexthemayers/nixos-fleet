@@ -20,7 +20,6 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/updates-lib.sh
 . scripts/updates-lib.sh
 
-VF_COUNT=16
 
 usage() {
 	echo "usage: $0 check | upgrade | dkms-gate | shutdown-guests | reboot | start-guests | verify" >&2
@@ -192,17 +191,12 @@ prom_igpu_bound() {
 }
 
 cmd_verify() {
-	local newest running vfs list vmid igpu
+	local newest running list vmid igpu
 	newest=$(newest_kernel)
 	running=$(rsh "$PROXMOX_HOST" "uname -r")
 	[ "$running" = "$newest" ] || die "running kernel $running is not the newest installed $newest"
 	echo "ok: running kernel $running"
 	rsh "$PROXMOX_HOST" "pveversion"
-
-	# The PF's own count.
-	vfs=$(rsh "$PROXMOX_HOST" "cat /sys/class/net/enp2s0f0np0/device/sriov_numvfs" || true)
-	[ "$vfs" = "$VF_COUNT" ] || die "expected $VF_COUNT SR-IOV VFs, found ${vfs:-none}"
-	echo "ok: $vfs SR-IOV VFs"
 
 	igpu=$(rsh "$PROXMOX_HOST" "lspci -nnk -s 00:02.0")
 	case "$igpu" in

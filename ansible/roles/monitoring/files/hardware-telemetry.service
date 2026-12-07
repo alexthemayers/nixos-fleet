@@ -1,5 +1,5 @@
 [Unit]
-Description=Hardware, VFIO, and SR-IOV Telemetry Exporter
+Description=Hardware and iGPU Telemetry Exporter
 After=network.target
 
 [Service]

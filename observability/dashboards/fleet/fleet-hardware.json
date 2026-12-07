@@ -10,7 +10,7 @@
   "panels": [
     {
       "type": "stat",
-      "title": "Firing / pending alerts (Hardware, SR-IOV, GPU)",
+      "title": "Firing / pending alerts (Hardware, network, GPU)",
       "gridPos": {
         "h": 4,
         "w": 24,
@@ -35,7 +35,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count by (alertname, severity) (ALERTS{alertname=~\"Proxmox.*|SRIOV.*|Hardware.*|IntelGPU.*|VFIODriver.*|PCIe.*|VMHighCPUSteal|NodeInterruptStorm\", alertstate=\"firing\"})",
+          "expr": "count by (alertname, severity) (ALERTS{alertname=~\"Proxmox.*|NetworkPacketDropsHigh|X710LinkFlapping|Hardware.*|IntelGPU.*|VFIODriver.*|PCIe.*|NodeInterruptStorm\", alertstate=\"firing\"})",
           "legendFormat": "{{alertname}} ({{severity}})",
           "refId": "A"
         }
@@ -145,53 +145,11 @@
     },
     {
       "type": "stat",
-      "title": "SR-IOV Configured VFs",
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 12,
-        "y": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 16
-              }
-            ]
-          }
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "node_sriov_numvfs_configured{interface=\"enp2s0f1np1\"}",
-          "legendFormat": "enp2s0f1np1 VFs",
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "type": "stat",
       "title": "Intel GPU Media Freq (QSV)",
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 18,
+        "w": 12,
+        "x": 12,
         "y": 4
       },
       "datasource": {
@@ -317,120 +275,6 @@
     },
     {
       "type": "timeseries",
-      "title": "Guest SR-IOV iavf Packet Drop Rate (per VM eth0)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 16
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "pps",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10
-          }
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "rate(node_network_receive_drop_total{device=\"eth0\",host=~\"proxmox-.*\"}[5m])",
-          "legendFormat": "{{host}} rx_drop",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "rate(node_network_transmit_drop_total{device=\"eth0\",host=~\"proxmox-.*\"}[5m])",
-          "legendFormat": "{{host}} tx_drop",
-          "refId": "B"
-        }
-      ]
-    },
-    {
-      "type": "timeseries",
-      "title": "Hypervisor Host PF Per-VF Dropped Packets Rate",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 16
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "pps",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10
-          }
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "rate(node_sriov_vf_rx_dropped_total[5m])",
-          "legendFormat": "VF {{vf}} ({{mac}})",
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "type": "timeseries",
-      "title": "VM vCPU Steal Time Percentage (Hypervisor Contention)",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 24
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10
-          }
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "avg by (host) (rate(node_cpu_seconds_total{mode=\"steal\",host=~\"proxmox-.*\"}[5m])) * 100",
-          "legendFormat": "{{host}}",
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "type": "timeseries",
       "title": "Intel Xe GPU Engine Frequencies & DRM Clients (proxmox)",
       "gridPos": {
         "h": 8,
@@ -483,7 +327,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Hardware Errors \u2014 RAS MCE / PCIe AER / DMAR (proxmox)",
+      "title": "Hardware Errors — RAS MCE / PCIe AER / DMAR (proxmox)",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -544,7 +388,7 @@
     },
     {
       "type": "timeseries",
-      "title": "X710 Carrier Changes \u2014 PF & VF Link Flaps (proxmox)",
+      "title": "X710 Carrier Changes — Link Flaps (proxmox)",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1005,7 +849,6 @@
   "tags": [
     "fleet",
     "hardware",
-    "sriov",
     "gpu"
   ],
   "templating": {
@@ -1034,7 +877,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Fleet Hardware, SR-IOV & GPU",
+  "title": "Fleet Hardware & GPU",
   "uid": "fleet-hardware",
   "version": 1
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Managed by Ansible — see ansible/roles/monitoring/
-# Collects hypervisor hardware, VFIO, SR-IOV, and rasdaemon telemetry
+# Collects hypervisor hardware, iGPU driver and rasdaemon telemetry
 # and writes atomically to Prometheus node-exporter textfile directory.
 
 import os
@@ -12,7 +12,6 @@ import tempfile
 
 OUTPUT_DIR = "/var/lib/prometheus/node-exporter"
 OUTPUT_FILE = os.path.join(OUTPUT_DIR, "hardware.prom")
-PF_INTERFACE = "{{ sriov_pf_interface | default('enp2s0f0np0') }}"
 IGPU_PCI_ID = "{{ igpu_pci_id | default('0000:00:02.0') }}"
 RAS_DB = "/var/lib/rasdaemon/ras-mc_event.db"
 
@@ -40,69 +39,7 @@ lines.append("# HELP node_hardware_pci_driver_info Currently bound PCI driver fo
 lines.append("# TYPE node_hardware_pci_driver_info gauge")
 lines.append(f'node_hardware_pci_driver_info{{device="{IGPU_PCI_ID}",device_name="igpu",driver="{driver_name}"}} 1')
 
-# 2. SR-IOV PF status
-sriov_path = f"/sys/class/net/{PF_INTERFACE}/device"
-num_vfs = 0
-total_vfs = 0
-if os.path.isdir(sriov_path):
-    try:
-        with open(f"{sriov_path}/sriov_numvfs", "r") as f:
-            num_vfs = int(f.read().strip())
-    except Exception:
-        pass
-    try:
-        with open(f"{sriov_path}/sriov_totalvfs", "r") as f:
-            total_vfs = int(f.read().strip())
-    except Exception:
-        pass
-
-lines.append("# HELP node_sriov_numvfs_configured Number of configured SR-IOV Virtual Functions")
-lines.append("# TYPE node_sriov_numvfs_configured gauge")
-lines.append(f'node_sriov_numvfs_configured{{interface="{PF_INTERFACE}"}} {num_vfs}')
-lines.append("# HELP node_sriov_numvfs_total Total supported SR-IOV Virtual Functions")
-lines.append("# TYPE node_sriov_numvfs_total gauge")
-lines.append(f'node_sriov_numvfs_total{{interface="{PF_INTERFACE}"}} {total_vfs}')
-
-# 3. Per-VF statistics via ip -s -j link show
-try:
-    res = subprocess.run(["ip", "-s", "-j", "link", "show", "dev", PF_INTERFACE], capture_output=True, text=True, check=False)
-    if res.returncode == 0:
-        data = json.loads(res.stdout)
-        if data and "vfinfo_list" in data[0]:
-            lines.append("# HELP node_sriov_vf_trust_mode Whether SR-IOV VF trust mode is enabled (1=true, 0=false)")
-            lines.append("# TYPE node_sriov_vf_trust_mode gauge")
-            lines.append("# HELP node_sriov_vf_spoofchk_mode Whether SR-IOV VF spoofchk mode is enabled (1=true, 0=false)")
-            lines.append("# TYPE node_sriov_vf_spoofchk_mode gauge")
-            lines.append("# HELP node_sriov_vf_rx_packets_total Packets received for this VF on the PF")
-            lines.append("# TYPE node_sriov_vf_rx_packets_total counter")
-            lines.append("# HELP node_sriov_vf_tx_packets_total Packets transmitted for this VF on the PF")
-            lines.append("# TYPE node_sriov_vf_tx_packets_total counter")
-            lines.append("# HELP node_sriov_vf_rx_dropped_total Packets dropped on RX for this VF on the PF")
-            lines.append("# TYPE node_sriov_vf_rx_dropped_total counter")
-            lines.append("# HELP node_sriov_vf_tx_dropped_total Packets dropped on TX for this VF on the PF")
-            lines.append("# TYPE node_sriov_vf_tx_dropped_total counter")
-            for vf in data[0]["vfinfo_list"]:
-                vfn = vf.get("vf", 0)
-                mac = vf.get("address", "")
-                trust = 1 if vf.get("trust", False) else 0
-                spoofchk = 1 if vf.get("spoofchk", False) else 0
-                stats = vf.get("stats", {})
-                rx = stats.get("rx", {})
-                tx = stats.get("tx", {})
-                rx_pkts = rx.get("packets", 0)
-                tx_pkts = tx.get("tx_packets", 0)
-                rx_drop = rx.get("dropped", 0)
-                tx_drop = tx.get("dropped", 0)
-                lines.append(f'node_sriov_vf_trust_mode{{interface="{PF_INTERFACE}",vf="{vfn}",mac="{mac}"}} {trust}')
-                lines.append(f'node_sriov_vf_spoofchk_mode{{interface="{PF_INTERFACE}",vf="{vfn}",mac="{mac}"}} {spoofchk}')
-                lines.append(f'node_sriov_vf_rx_packets_total{{interface="{PF_INTERFACE}",vf="{vfn}",mac="{mac}"}} {rx_pkts}')
-                lines.append(f'node_sriov_vf_tx_packets_total{{interface="{PF_INTERFACE}",vf="{vfn}",mac="{mac}"}} {tx_pkts}')
-                lines.append(f'node_sriov_vf_rx_dropped_total{{interface="{PF_INTERFACE}",vf="{vfn}",mac="{mac}"}} {rx_drop}')
-                lines.append(f'node_sriov_vf_tx_dropped_total{{interface="{PF_INTERFACE}",vf="{vfn}",mac="{mac}"}} {tx_drop}')
-except Exception:
-    pass
-
-# 4. rasdaemon SQLite stats
+# 2. rasdaemon SQLite stats
 mce_cnt = 0
 aer_cnt = 0
 mc_cnt = 0
@@ -130,7 +67,7 @@ lines.append("# HELP node_ras_mc_events_total Memory controller error events rec
 lines.append("# TYPE node_ras_mc_events_total counter")
 lines.append(f"node_ras_mc_events_total {mc_cnt}")
 
-# 5. DMAR / IOMMU faults and PCIe AER errors from the kernel journal.
+# 3. DMAR / IOMMU faults and PCIe AER errors from the kernel journal.
 # Read the full current boot from journald rather than the volatile dmesg ring
 # buffer. dmesg evicts old lines as new kernel messages arrive, so counting
 # matches in it produces a counter that can *decrease* between scrapes, which
@@ -188,7 +125,7 @@ lines.append("# HELP node_hardware_bert_enabled Whether the kernel parsed ACPI B
 lines.append("# TYPE node_hardware_bert_enabled gauge")
 lines.append(f"node_hardware_bert_enabled {bert_enabled}")
 
-# 6. CPU microcode revision (node-exporter does not expose this). Emitted as an
+# 4. CPU microcode revision (node-exporter does not expose this). Emitted as an
 # info metric so a BIOS/microcode update (F6 -> F8, see the crash runbook) is
 # visible and can be diffed across the fleet.
 microcode = ""
@@ -202,7 +139,7 @@ if microcode:
     lines.append("# TYPE node_cpu_microcode_info gauge")
     lines.append(f'node_cpu_microcode_info{{version="{microcode}"}} 1')
 
-# 7. ZFS. node-exporter has pool state and per-dataset I/O, but no capacity,
+# 5. ZFS. node-exporter has pool state and per-dataset I/O, but no capacity,
 # scrub, device errors or dataset space (a dataset's statfs excludes children).
 def zfs_metric(name, kind, help_text, rows):
     lines.append(f"# HELP {name} {help_text}")

@@ -9,8 +9,7 @@ Configures the Proxmox VE host `proxmox` (192.168.3.100).
 | `packages` | admin tools, DKMS deps, `r8125-dkms`, iperf3, node exporter |
 | `pve_config` | overwrites `/etc/pve/{datacenter,storage,user,domains}.cfg`, PCI maps |
 | `kernel` | GRUB cmdline, modules, modprobe |
-| `networking` | `vmbr0`, SR-IOV parent, Realtek NIC disabled |
-| `sriov` | 16 X710 VFs (no guest uses them since VM 110 retired) |
+| `networking` | `vmbr0`, Realtek NIC disabled |
 | `nixos_container` | Nix, state LV, ZFS binds, the NixOS container `proxmox` |
 | `firewall` | default-drop inbound: tailnet, LAN SSH and web UI |
 | `monitoring`, `systemd_exporter`, `smartctl_exporter`, `vector` | metrics and logs |
