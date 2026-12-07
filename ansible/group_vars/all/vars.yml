@@ -113,8 +113,7 @@ dbus_max_replies: 1024
 
 # ---------------------------------------------------------------------------
 # Vector (Datadog apt repo). Pinned so a repo update cannot change the log
-# pipeline under a deploy. Keep equal to debian_guest_vector_version in the
-# debian_guest collection.
+# pipeline under a deploy.
 # ---------------------------------------------------------------------------
 vector_version: "0.61.0-1"
 
@@ -152,7 +151,5 @@ container_binds:
   - { src: /mnt/ssd/immich/model-cache, path: /mnt/nfs/immich/model-cache }
   - { src: /mnt/ssd/backup-relay, path: /mnt/nfs/backup-relay }
   - { src: /mnt/ssd/proxmox-state, path: /mnt/nfs/proxmox-state }
-# The GitLab guest (VM 110, SR-IOV VF) mounts these over NFS until GitLab
-# moves into the container.
-gitlab_guest_address: 192.168.3.26
-gitlab_guest_exports: [/mnt/ssd/gitlab, /mnt/ssd/container-registry]
+  - { src: /mnt/ssd/gitlab/state, path: /var/gitlab/state }
+  - { src: /mnt/ssd/container-registry/registry, path: /var/lib/gitlab-container-registry }

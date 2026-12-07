@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-host deploy-cloud deploy-gaming deploy-container deploy-proxmox-host proxmox-host-check deploy-debian-gitlab debian-gitlab-check ci lint ansible-lint shellcheck fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router updates-status updates-guest updates-proxmox updates-gitlab updates-snapshots
+.PHONY: deploy deploy-host deploy-cloud deploy-gaming deploy-container deploy-proxmox-host proxmox-host-check ci lint ansible-lint shellcheck fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router updates-status updates-proxmox update-gitlab
 
 # The host list comes from the flake (deploy.nodes). Evaluated only when used.
 HOSTS = $(shell nix eval --raw .\#deploy.nodes --apply 'n: toString (builtins.attrNames n)')
@@ -47,19 +47,6 @@ deploy-proxmox-host:
 proxmox-host-check:
 	cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml --check --diff $(ANSIBLE_ARGS)
 
-# ---- GitLab guest, VM 110 (Ansible). Extra flags: ANSIBLE_ARGS="--tags gitlab" ----
-DEBIAN_GUEST_DIR := collections/ansible_collections/fleet/debian_guest
-DEBIAN_GUEST_PLAY = ANSIBLE_CONFIG=$(DEBIAN_GUEST_DIR)/ansible.cfg \
-	ANSIBLE_COLLECTIONS_PATH=collections:$(HOME)/.ansible/collections \
-	ansible-playbook -i $(DEBIAN_GUEST_DIR)/inventory/hosts.yml \
-		$(DEBIAN_GUEST_DIR)/playbooks/site.yml
-
-deploy-debian-gitlab:
-	$(DEBIAN_GUEST_PLAY) --limit proxmox-gitlab-debian $(ANSIBLE_ARGS)
-
-debian-gitlab-check:
-	$(DEBIAN_GUEST_PLAY) --limit proxmox-gitlab-debian --check --diff $(ANSIBLE_ARGS)
-
 # ---- Secrets (secrets/<host>/secrets.yaml) ----
 edit-secrets:
 	@test -f "secrets/$(HOST)/secrets.yaml" || { echo "Usage: make edit-secrets HOST=<dir under secrets/>"; exit 1; }
@@ -86,18 +73,14 @@ reboot-router:
 updates-status:
 	./scripts/updates-status.sh
 
-updates-guest:
-	@test -n "$(HOST)" || { echo "Usage: make updates-guest HOST=<guest>"; exit 1; }
-	./scripts/updates-guest.sh $(HOST)
-
 updates-proxmox:
 	@test -n "$(CMD)" || { echo "Usage: make updates-proxmox CMD=<step>"; exit 1; }
 	./scripts/updates-proxmox.sh $(CMD)
 
-updates-gitlab:
-	@test -n "$(VERSION)" || { echo "Usage: make updates-gitlab VERSION=<N.N.N-ce.0>"; exit 1; }
-	./scripts/updates-gitlab.sh $(VERSION)
+# Bump packages/gitlab to a GitLab release (VERSION=X.Y.Z, default latest).
+# Runs on the x86 builder and copies the result back.
+update-gitlab:
+	rsync -az --delete --exclude='.git/' --exclude='result' --exclude='.direnv/' ./ root@proxmox:/root/nixos-fleet-gitlab/
+	ssh root@proxmox 'cd /root/nixos-fleet-gitlab && PATH=/nix/var/nix/profiles/default/bin:$$PATH nix develop .#gitlab-update -c python3 scripts/update-gitlab.py $(or $(VERSION),latest)'
+	rsync -az --delete root@proxmox:/root/nixos-fleet-gitlab/packages/gitlab/ packages/gitlab/
 
-updates-snapshots:
-	@test -n "$(CMD)" || { echo "Usage: make updates-snapshots CMD=list|prune"; exit 1; }
-	./scripts/updates-snapshots.sh $(CMD)

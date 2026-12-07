@@ -24,7 +24,6 @@ ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>
 | Target | Command |
 |---|---|
 | Proxmox host | `make proxmox-host-check`, then `make deploy-proxmox-host` |
-| GitLab guest (VM 110) | `make debian-gitlab-check`, then `make deploy-debian-gitlab` |
 
-Extra flags: `ANSIBLE_ARGS="--tags gitlab"`. Update windows:
+Extra flags: `ANSIBLE_ARGS="--tags zfs"`. Update windows:
 [runbooks/updates.md](runbooks/updates.md).

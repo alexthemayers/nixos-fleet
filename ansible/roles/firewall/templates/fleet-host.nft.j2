@@ -23,7 +23,5 @@ table inet fleet_host {
     # LAN: SSH and the Proxmox web UI.
     ip saddr 192.168.3.0/24 tcp dport { 22, 8006 } accept
 
-    # NFSv4 for the GitLab guest only (roles/zfs).
-    ip saddr {{ gitlab_guest_address }} tcp dport 2049 accept
   }
 }

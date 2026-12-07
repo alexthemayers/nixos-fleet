@@ -1,5 +1,0 @@
----
-- name: Reload the NFS exports
-  ansible.builtin.command:
-    argv: [exportfs, -ra]
-  changed_when: true

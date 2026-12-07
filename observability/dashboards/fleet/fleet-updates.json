@@ -83,7 +83,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "All pending updates by host",
-      "description": "Includes held gitlab-ce on proxmox-gitlab-debian. HostUpdatesStale needs this above 0 for 45 days (proxmox: 100).",
+      "description": "HypervisorUpdatesStale needs this above 0 for 100 days on proxmox.",
       "gridPos": {
         "h": 8,
         "w": 12,

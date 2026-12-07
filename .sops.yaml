@@ -29,12 +29,6 @@ creation_rules:
           - *alex
           - *xcloud_caddy
 
-  # The GitLab guest (Ansible). Controller-only.
-  - path_regex: secrets/proxmox-gitlab-debian/.*\.yaml$
-    key_groups:
-      - age:
-          - *alex
-
   # The Proxmox host itself: the backup copy of the ZFS pool keys (the live
   # copy is /etc/zfs/keys on the host, ansible/roles/zfs). Operator-only.
   - path_regex: secrets/proxmox-host/.*\.yaml$

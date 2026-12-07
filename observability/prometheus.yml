@@ -147,7 +147,6 @@ scrape_configs:
           - "gaming:9558"
           - "proxmox:9558"
           - "proxmox:9559"
-          - "proxmox-gitlab-debian:9558"
   - job_name: "node exporter"
     metric_relabel_configs:
       - action: "drop"
@@ -167,7 +166,6 @@ scrape_configs:
           - "gaming:9100"
           - "m3pro:9100"
           - "proxmox:9100"
-          - "proxmox-gitlab-debian:9100"
   - job_name: "tailscale exporter"
     relabel_configs:
       - regex: "([^:]+):.*"
@@ -198,10 +196,6 @@ scrape_configs:
           tailscale_machine: "gaming"
         targets:
           - "gaming:9251"
-      - labels:
-          tailscale_machine: "proxmox-gitlab-debian"
-        targets:
-          - "proxmox-gitlab-debian:9251"
   - job_name: "smokeping-probers"
     relabel_configs:
       - regex: "([^:]+):.*"
@@ -245,7 +239,7 @@ scrape_configs:
         target_label: "host"
     static_configs:
       - targets:
-          - "proxmox-gitlab-debian:8080"
+          - "proxmox:8080"
   # Sidekiq exporter (gitlab_sli_sidekiq_*). Omnibus defaults to
   # 127.0.0.1:8082; gitlab.rb binds it on the guest so Prometheus can scrape.
   - job_name: "gitlab-sidekiq"
@@ -258,7 +252,7 @@ scrape_configs:
         target_label: "host"
     static_configs:
       - targets:
-          - "proxmox-gitlab-debian:8082"
+          - "proxmox:8082"
   - job_name: "vikunja"
     metrics_path: "/api/v1/metrics"
     relabel_configs:
@@ -303,7 +297,6 @@ scrape_configs:
           - "xcloud-postgres:9598"
           - "gaming:9598"
           - "proxmox:9598"
-          - "proxmox-gitlab-debian:9598"
   - job_name: "loki"
     relabel_configs:
       - regex: "([^:]+):.*"

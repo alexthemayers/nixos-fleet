@@ -8,15 +8,13 @@ OpenID client key in `group_vars/all/vault.yml`).
   238 GiB NVMe (`pve` VG: root 69G, `local-lvm` 141G). X710: `vmbr0` (MTU
   9000) on port 1, with its 16 SR-IOV VFs (VF ↔ host stays in the card); port 2 unused. The iGPU (`xe`) is the container's.
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
-  mirror: media, photos, documents), `ssd` (2× 1 TB mirror: VM 110's disk,
+  mirror: media, photos, documents), `ssd` (2× 1 TB mirror:
   GitLab, backups, container state). Sanoid snapshots every dataset
   daily (7 kept); Debian's cron scrubs monthly. Grafana `fleet-zfs`;
   alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
-- **Guests:** VM 110 (GitLab): root on `ssd-images`, its GitLab and registry
-  images over NFS from this host. Everything else is the
-  [proxmox container](proxmox-container.md).
+- **Guests:** none. Every app is the [proxmox container](proxmox-container.md).
 - **Firewall:** `fleet_host` nftables: inbound only on `tailscale0`, LAN SSH
-  and 8006, NFS from VM 110, and Tailscale's UDP 41639.
+  and 8006, and Tailscale's UDP 41639.
 - **Admin login:** Keycloak user `alex.mayers@Keycloak` (`pve_config`
   overwrites `/etc/pve/*.cfg`: never change users or storage in the UI only).
 - **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers.

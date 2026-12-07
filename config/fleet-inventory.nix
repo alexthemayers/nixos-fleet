@@ -46,7 +46,6 @@ in
         # Not NixOS, load-bearing anyway.
         "proxmox" # the hypervisor (ansible/) and its NixOS container (hosts/proxmox)
         "m3pro" # workstation, scraped on purpose
-        "proxmox-gitlab-debian" # VM 110; GitLab until nixpkgs has its version
       ];
 
       nodes = {

@@ -1,6 +1,0 @@
-[Unit]
-Description=Unit memory.high throttle metrics
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/unit-memory-throttle /var/lib/prometheus/node-exporter

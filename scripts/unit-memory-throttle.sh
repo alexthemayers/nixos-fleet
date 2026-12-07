@@ -7,8 +7,8 @@
 # 2026-11-08 (3M and 41k memory.high events). No exporter publishes
 # memory.events, so UnitMemoryThrottled reads this file.
 #
-# Runs in the proxmox container (services/unit-memory-throttle.nix) and on
-# the GitLab guest, which passes its textfile directory as $1.
+# Runs in the proxmox container (services/unit-memory-throttle.nix), which
+# passes its textfile directory as $1.
 set -euo pipefail
 
 cg_dir=/sys/fs/cgroup/system.slice

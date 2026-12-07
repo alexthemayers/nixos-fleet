@@ -72,7 +72,7 @@
   check_mode: false
   loop: [hdd, ssd]
 
-# Same paths TrueNAS used, so VM 110's exports and the binds keep their names.
+# Same paths TrueNAS used, so the container's binds keep their names.
 - name: Mount the pools under /mnt
   ansible.builtin.command:
     argv: [zfs, set, "mountpoint=/mnt/{{ item.item }}", "{{ item.item }}"]
@@ -100,9 +100,9 @@
   loop_control:
     label: "{{ item.item }}"
 
-- name: Install the NFS server and sanoid
+- name: Install sanoid
   ansible.builtin.apt:
-    name: [nfs-kernel-server, sanoid]
+    name: [sanoid]
     state: present
 
 # Debian's package ships no /etc/sanoid.
@@ -124,37 +124,4 @@
     name: sanoid.timer
     enabled: true
     state: started
-  when: not ansible_check_mode
-
-- name: Install the NFS exports
-  ansible.builtin.template:
-    src: exports.j2
-    dest: /etc/exports
-    mode: "0644"
-  notify: Reload the NFS exports
-
-# VM 110 needs the pools and the NFS server: start the guests after them and,
-# at shutdown, stop the guests before them.
-- name: Make the pve-guests drop-in directory
-  ansible.builtin.file:
-    path: /etc/systemd/system/pve-guests.service.d
-    state: directory
-    mode: "0755"
-
-- name: Order the guests after the pools and the NFS server
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/pve-guests.service.d/zfs.conf
-    mode: "0644"
-    content: |
-      # Managed by Ansible (roles/zfs).
-      [Unit]
-      Wants=nfs-server.service
-      After=zfs-mount.service nfs-server.service
-
-- name: Start the NFS server
-  ansible.builtin.systemd:
-    name: nfs-server
-    enabled: true
-    state: started
-    daemon_reload: true
   when: not ansible_check_mode

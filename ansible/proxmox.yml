@@ -22,7 +22,7 @@
 #  13. vector             — Vector log forwarder (journald -> Loki)
 #  14. tailscale          — Tailscale client package, custom port, and service
 #  15. pve_nag            — Remove Proxmox VE subscription nag dialog
-#  16. zfs                — the hdd/ssd pools, sanoid, NFS exports for VM 110
+#  16. zfs                — the hdd/ssd pools and sanoid
 #  17. nixos_container    — Nix, state LV, dataset binds, the NixOS container `proxmox`
 #  18. firewall           — default-drop inbound (tailnet, LAN SSH and web UI)
 #

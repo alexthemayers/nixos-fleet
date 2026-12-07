@@ -8,10 +8,3 @@ lvmthin: local-lvm
 	vgname pve
 	content rootdir,images
 
-# VM 110's disk, on the ssd pool (roles/zfs). is_mountpoint: never write to
-# the root disk when the pool isn't imported.
-dir: ssd-images
-	path /mnt/ssd/proxmox/storage-pool
-	is_mountpoint yes
-	content images
-	prune-backups keep-all=1

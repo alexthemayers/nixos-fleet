@@ -34,7 +34,7 @@
       # Each line contains the name of a module that should be loaded at boot.
       # Lines beginning with '#' are ignored.
 
-      # VFIO modules for PCI passthrough (the GitLab guest's SR-IOV VF)
+      # VFIO modules for PCI passthrough
       {% for mod in kernel_modules %}
       {{ mod }}
       {% endfor %}
