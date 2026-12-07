@@ -59,7 +59,20 @@ in
     radarr = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
     prowlarr = limits "512M" "768M";
     bazarr = lib.recursiveUpdate (limits "384M" "512M") writesMedia;
-    qbittorrent = lib.recursiveUpdate (limits "640M" "1G") writesMedia;
+    # Internet peers reach qBittorrent (router forward, roles/firewall), so it
+    # may write only its state and the downloads folder.
+    qbittorrent = lib.recursiveUpdate (limits "640M" "1G") (
+      lib.recursiveUpdate writesMedia {
+        serviceConfig = {
+          ProtectSystem = lib.mkForce "strict";
+          ReadWritePaths = [
+            "/var/lib/qBittorrent"
+            "/mnt/nfs/media/downloads"
+          ];
+          PrivateTmp = lib.mkForce true;
+        };
+      }
+    );
     flaresolverr = lib.recursiveUpdate (limits "1G" "2G") { unitConfig.RequiresMountsFor = [ ]; };
     tdarr-server = writesMedia // {
       unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
@@ -95,5 +108,52 @@ in
   systemd.timers.tdarr-night-stop = {
     wantedBy = [ "timers.target" ];
     timerConfig.OnCalendar = "*-*-* 07:00:00";
+  };
+
+  # Sonarr and Radarr only watch RSS for new releases; nothing searches the
+  # backlog, and a dead torrent sits in the queue forever. Daily, in both:
+  # blocklist downloads grabbed over 7 days ago that are stalled (no peers),
+  # then "Search All Missing" (monitored items). A full run is ~250 indexer
+  # queries, well inside the public indexers' limits. The API key goes to
+  # curl on stdin, never on its command line.
+  systemd.services.arr-missing-search = {
+    after = [
+      "sonarr.service"
+      "radarr.service"
+    ];
+    path = [
+      pkgs.curl
+      pkgs.gnused
+      pkgs.jq
+    ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      # api <config.xml> <port> <method> <path> [json body]
+      api() {
+        key=$(sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' "$1")
+        body=()
+        if [ -n "''${5:-}" ]; then body=(-d "$5"); fi
+        printf 'header = "X-Api-Key: %s"\n' "$key" |
+          curl -fsS -K - -H 'Content-Type: application/json' -X "$3" "''${body[@]}" \
+            "http://127.0.0.1:$2/api/v3/$4"
+      }
+      # tidy <config.xml> <port> <search command>
+      tidy() {
+        week_ago=$(date -u -d '-7 days' +%FT%TZ)
+        stalled=$(api "$1" "$2" GET 'queue?pageSize=1000' | jq -c --arg t "$week_ago" \
+          '{ids: [.records[] | select((.errorMessage // "") | test("stalled")) | select(.added < $t) | .id]}')
+        echo "blocklisting stalled: $stalled"
+        if [ "$(jq '.ids | length' <<<"$stalled")" -gt 0 ]; then
+          api "$1" "$2" DELETE 'queue/bulk?removeFromClient=true&blocklist=true&skipRedownload=true' "$stalled"
+        fi
+        api "$1" "$2" POST command "{\"name\":\"$3\",\"monitored\":true}" >/dev/null
+      }
+      tidy /var/lib/sonarr/.config/NzbDrone/config.xml 8989 MissingEpisodeSearch
+      tidy /var/lib/radarr/.config/Radarr/config.xml 7878 MissingMoviesSearch
+    '';
+  };
+  systemd.timers.arr-missing-search = {
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "*-*-* 10:00:00";
   };
 }

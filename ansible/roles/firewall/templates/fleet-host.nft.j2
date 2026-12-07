@@ -23,5 +23,9 @@ table inet fleet_host {
     # LAN: SSH.
     ip saddr 192.168.3.0/24 tcp dport 22 accept
 
+    # Internet: qBittorrent peers, forwarded by the router (41666 TCP/UDP to
+    # 192.168.3.100). IPv4 on the LAN bridge to that address only; no IPv6.
+    iifname "vmbr0" ip daddr 192.168.3.100 meta l4proto { tcp, udp } th dport 41666 accept
+
   }
 }
