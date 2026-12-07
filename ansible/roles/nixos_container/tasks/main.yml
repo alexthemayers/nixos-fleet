@@ -81,14 +81,25 @@
     state: mounted
 
 # /var/lib/machines is 0700, so node_exporter (user prometheus) could not stat
-# the volume and ContainerStateDiskHigh never saw it. Traverse only.
+# the volume and ContainerStateDiskHigh never saw it. An ACL does not last:
+# every container start resets the directory to 0700, mask included.
 - name: Let node_exporter reach the container volume
-  ansible.posix.acl:
-    path: /var/lib/machines
-    entity: prometheus
-    etype: user
-    permissions: x
-    state: present
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/machines.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/nixos_container): traverse the 0700
+      # /var/lib/machines to stat the container volume.
+      [Service]
+      AmbientCapabilities=CAP_DAC_READ_SEARCH
+  register: node_exporter_dropin
+
+- name: Restart node_exporter with the capability
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    state: restarted
+    daemon_reload: true
+  when: node_exporter_dropin.changed and not ansible_check_mode
 
 - name: Make the container root and profile directories
   ansible.builtin.file:

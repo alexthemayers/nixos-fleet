@@ -213,7 +213,7 @@ groups:
           severity: "warning"
       - alert: "NodeFilesystemDeviceError"
         annotations:
-          description: "node_exporter on {{ $labels.host }} cannot read {{ $labels.mountpoint }} ({{ $labels.device_error }}), so the filesystem space alerts are blind to it. The container volume did this until 2026-12-07: /var/lib/machines was closed to user prometheus (roles/nixos_container sets an ACL)."
+          description: "node_exporter on {{ $labels.host }} cannot read {{ $labels.mountpoint }} ({{ $labels.device_error }}), so the filesystem space alerts are blind to it. The container volume did this until 2026-12-07: /var/lib/machines is 0700 (roles/nixos_container gives node_exporter CAP_DAC_READ_SEARCH)."
           summary: "{{ $labels.mountpoint }} on {{ $labels.host }} is not monitored"
         expr: "node_filesystem_device_error{fstype!~\"tmpfs|ramfs|nfs.*\"} == 1"
         for: "30m"
