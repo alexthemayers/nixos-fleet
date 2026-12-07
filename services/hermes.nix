@@ -1,0 +1,114 @@
+# Hermes Agent (Nous Research): one rootless Podman container as the hermes
+# user. Its shell commands run in that container (terminal.backend local).
+# The host drops its traffic to private and tailnet addresses
+# (roles/firewall). docs/services/hermes.md
+{ config, pkgs, ... }:
+let
+  # Nix owns config.yaml: it is copied in on every start, so edits made in
+  # the dashboard last until the next restart.
+  configFile = (pkgs.formats.yaml { }).generate "hermes-config.yaml" {
+    model = {
+      provider = "anthropic";
+      default = "claude-sonnet-5-5";
+    };
+    terminal.backend = "local";
+    approvals.deny = [
+      "sudo *"
+      "su *"
+      "podman *"
+      "docker *"
+    ];
+    security.allow_private_urls = false;
+    dashboard = {
+      public_url = "https://hermes.alexmayers.co.za";
+      # xcloud-caddy's tailnet addresses.
+      trusted_proxies = [
+        "100.119.94.2"
+        "fd7a:115c:a1e0::f936:5e02"
+      ];
+      # Keycloak public client `hermes` (PKCE). The `hermes` group is
+      # enforced by oauth2-proxy at the edge; Hermes can't check groups.
+      oauth = {
+        provider = "self-hosted";
+        self_hosted = {
+          issuer = "https://identity.alexmayers.co.za/realms/master";
+          client_id = "hermes";
+        };
+      };
+    };
+  };
+in
+{
+  sops.secrets."hermes/env" = {
+    owner = "hermes";
+    restartUnits = [ "podman-hermes.service" ];
+  };
+
+  virtualisation.podman.enable = true;
+  # Inside nspawn: the session keyring (keyctl) is blocked and /proc/sys is
+  # read-only, so crun can't create a keyring or set ping_group_range.
+  virtualisation.containers.containersConf.settings.containers = {
+    keyring = false;
+    default_sysctls = [ ];
+  };
+
+  virtualisation.oci-containers.backend = "podman";
+  virtualisation.oci-containers.containers.hermes = {
+    image = "docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b";
+    podman.user = "hermes";
+    ports = [ "9119:9119" ];
+    volumes = [ "/var/lib/hermes/data:/opt/data" ];
+    # With --pid=host the entrypoint isn't PID 1, so the image skips its s6
+    # supervisor (and HERMES_DASHBOARD): the dashboard is the one process.
+    # It starts a sessions-only gateway for the Chat tab. --skip-build: the
+    # image ships the web UI built and has no pnpm to rebuild it.
+    cmd = [
+      "dashboard"
+      "--host"
+      "0.0.0.0"
+      "--port"
+      "9119"
+      "--no-open"
+      "--skip-build"
+    ];
+    environmentFiles = [ config.sops.secrets."hermes/env".path ]; # ANTHROPIC_API_KEY
+    extraOptions = [
+      # A rootless container can't mount its own /proc under nspawn, which
+      # covers parts of it; with the container's PID namespace it binds that.
+      # Hermes sees the container's process list, not their memory.
+      "--pid=host"
+      # The image's hermes user (10000) is our hermes (2000) on disk.
+      "--userns=keep-id:uid=10000,gid=10000"
+      "--memory=6g"
+    ];
+  };
+
+  systemd.services.podman-hermes.preStart = ''
+    install -d -m 700 /var/lib/hermes/data
+    install -m 600 ${configFile} /var/lib/hermes/data/config.yaml
+  '';
+
+  # Numbers are shared with the Proxmox host (PrivateUsers=no): 2000 and
+  # 300000-365535 are unused on both sides. roles/firewall matches uid 2000.
+  users.users.hermes = {
+    isSystemUser = true;
+    uid = 2000;
+    group = "hermes";
+    home = "/var/lib/hermes";
+    createHome = true;
+    linger = true;
+    subUidRanges = [
+      {
+        startUid = 300000;
+        count = 65536;
+      }
+    ];
+    subGidRanges = [
+      {
+        startGid = 300000;
+        count = 65536;
+      }
+    ];
+  };
+  users.groups.hermes.gid = 2000;
+}

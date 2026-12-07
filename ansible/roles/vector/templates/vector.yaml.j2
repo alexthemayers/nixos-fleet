@@ -50,6 +50,21 @@ transforms:
       - type: counter
         field: message
         name: jellyfin_ffmpeg_failures_total
+  # The host firewall's drops of Hermes's traffic to private and tailnet
+  # addresses (roles/firewall), for the HermesEgressBlocked alert.
+  hermes_egress_drops:
+    type: filter
+    inputs:
+      - journal_remap
+    condition: '.labels.service == "kernel" && contains(string!(.message), "hermes-egress-drop: ")'
+  hermes_egress_drop_count:
+    type: log_to_metric
+    inputs:
+      - hermes_egress_drops
+    metrics:
+      - type: counter
+        field: message
+        name: hermes_egress_drops_total
 
 sinks:
   loki:
@@ -59,4 +74,5 @@ sinks:
     inputs:
       - internal_metrics
       - jellyfin_ffmpeg_failure_count
+      - hermes_egress_drop_count
     address: "0.0.0.0:9598"
