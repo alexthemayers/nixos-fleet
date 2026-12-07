@@ -54,6 +54,9 @@ in
       # Below ~1.5 GiB, 4K HDR transcodes stalled; 3 GiB OOM'd HEVC decode.
       MemoryHigh = "5G";
       MemoryMax = "5G";
+      # nixpkgs' TimeoutSec=15 is shorter than .NET's 30 s shutdown, which
+      # waits for open client connections: it was killed at the 2026-12-07 reboot.
+      TimeoutStopSec = 45;
     };
     environment.JELLYFIN_PublishedServerUrl = "https://${app.edge.domain}";
   };

@@ -24,23 +24,6 @@
   ignore_errors: "{{ ansible_check_mode }}"
   notify: Update apt cache
 
-# One-off: the formats this role wrote before deb822_repository. Safe to delete
-# once every guest has run this.
-- name: Remove superseded apt sources and keys
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - /etc/apt/sources.list
-    - /etc/apt/sources.list.d/tailscale.list
-    - /etc/apt/sources.list.d/vector.list
-    - /etc/apt/sources.list.d/gitlab-ce.list
-    - /usr/share/keyrings/tailscale-archive-keyring.gpg
-    - /usr/share/keyrings/datadog-archive-keyring.asc
-    - /usr/share/keyrings/gitlab-ce-archive-keyring.gpg
-    - /usr/share/keyrings/gitlab-ce-archive-keyring.asc
-  notify: Update apt cache
-
 - name: Apply repository changes before package installs
   ansible.builtin.meta: flush_handlers
 
@@ -166,9 +149,11 @@
     name: "{{ system_locale }}"
     state: present
 
-- name: Install /etc/default/locale
+# Debian 13 links /etc/default/locale to locale.conf at every boot
+# (tmpfiles L+), so a file written there is lost.
+- name: Install /etc/locale.conf
   ansible.builtin.copy:
-    dest: /etc/default/locale
+    dest: /etc/locale.conf
     content: |
       # Managed by fleet.debian_guest — do not edit.
       LANG={{ system_locale }}

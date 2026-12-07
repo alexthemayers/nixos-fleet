@@ -59,9 +59,11 @@
     cmd: locale-gen
   when: locale_gen_entry.changed
 
-- name: Configure /etc/default/locale
+# Debian 13 links /etc/default/locale to locale.conf at every boot
+# (tmpfiles L+), so a file written there is lost.
+- name: Configure /etc/locale.conf
   ansible.builtin.copy:
-    dest: /etc/default/locale
+    dest: /etc/locale.conf
     owner: root
     group: root
     mode: "0644"

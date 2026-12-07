@@ -1,10 +1,9 @@
+# The bind mount point. Its owner is set below, once the registry user exists.
 - name: Create the Omnibus registry directory
   ansible.builtin.file:
     path: /var/opt/gitlab/gitlab-rails/shared/registry
     state: directory
-    owner: gitlab
-    group: gitlab
-    mode: "0750"
+    mode: "0770"
 
 - name: Create the nginx cache directory
   ansible.builtin.file:
