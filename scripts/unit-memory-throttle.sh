@@ -29,7 +29,10 @@ events() { awk -v k="$2" '$1 == k { print $2 }' "$1/memory.events"; }
   echo "# TYPE fleet_unit_memory_high_bytes gauge"
   echo "# HELP fleet_unit_memory_current_bytes The unit's cgroup memory.current"
   echo "# TYPE fleet_unit_memory_current_bytes gauge"
-  for dir in "$cg_dir"/*.service; do
+  echo "# HELP fleet_unit_memory_swap_bytes The unit's cgroup memory.swap.current"
+  echo "# TYPE fleet_unit_memory_swap_bytes gauge"
+  # Units in their own slice (Immich: system-immich.slice) sit one level down.
+  for dir in "$cg_dir"/*.service "$cg_dir"/*.slice/*.service; do
     [ -d "$dir" ] || continue
     [ -r "$dir/memory.high" ] && [ -r "$dir/memory.events" ] && [ -r "$dir/memory.current" ] || continue
     high=$(cat "$dir/memory.high")
@@ -38,6 +41,7 @@ events() { awk -v k="$2" '$1 == k { print $2 }' "$1/memory.events"; }
     printf 'fleet_unit_memory_high_events_total{name="%s"} %s\n' "$name" "$(events "$dir" high)"
     printf 'fleet_unit_memory_high_bytes{name="%s"} %s\n' "$name" "$high"
     printf 'fleet_unit_memory_current_bytes{name="%s"} %s\n' "$name" "$(cat "$dir/memory.current")"
+    printf 'fleet_unit_memory_swap_bytes{name="%s"} %s\n' "$name" "$(cat "$dir/memory.swap.current" 2>/dev/null || echo 0)"
   done
 } > "$tmp"
 chmod 0644 "$tmp"

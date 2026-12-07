@@ -22,6 +22,7 @@ Gotchas:
 - A unit over `MemoryHigh` is throttled, not killed: systemd says active and
   `up` stays 1 while it serves nothing. `UnitMemoryThrottled` and
   `HostMemoryStalled` catch this; Grafana `fleet-unit-memory`.
+  `fleet_unit_memory_swap_bytes` shows which unit is using the host's swap.
 - Before adding a `metric_relabel_configs` drop, grep every rule and dashboard
   `expr` for the name. Relabel regexes are anchored, so add a trailing `.*`
   for histogram children.

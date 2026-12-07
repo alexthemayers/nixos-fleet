@@ -41,9 +41,10 @@
   systemd.services.immich-server = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/photos" ];
     serviceConfig.ReadWritePaths = [ "/mnt/nfs/immich/photos" ];
-    # Below 2 GiB the API stalled for hours at MemoryHigh (2026-11-14).
-    serviceConfig.MemoryHigh = "2G";
-    serviceConfig.MemoryMax = "2560M";
+    # At 2 GiB thumbnail jobs held it at MemoryHigh and pushed ~1 GiB into
+    # the host's swap (2026-12-07); below 2 GiB the API stalled for hours.
+    serviceConfig.MemoryHigh = "4G";
+    serviceConfig.MemoryMax = "5G";
   };
   systemd.services.immich-machine-learning = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/model-cache" ];
