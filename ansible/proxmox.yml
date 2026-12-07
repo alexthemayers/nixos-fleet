@@ -10,11 +10,10 @@
 #                           fstab, mail aliases, postfix, chrony NTP
 #   2. apt_repos          — Debian trixie, Proxmox, Vector, and Tailscale APT repos/keyrings
 #   3. packages           — Base admin, diagnostic, GPU, DKMS build deps, and monitoring packages
-#   4. pve_config         — PVE cluster config: datacenter.cfg, storage.cfg, mapping/pci.cfg, user.cfg
+#   4. pve_config         — PVE cluster config: datacenter.cfg, storage.cfg, user.cfg
 #   5. kernel             — grub cmdline, kernel modules, modprobe config
 #                           assertion, old kernel cleanup
 #   6. networking         — /etc/network/interfaces bridge configuration
-#   7. sriov              — Intel X710 SR-IOV VF provisioning (enp2s0f1np1) & nic-sriov service
 #   9. dbus               — Raise D-Bus max_replies_per_connection limit
 #  10. monitoring         — lm-sensors, rasdaemon, CPU temp cron check
 #  11. systemd_exporter   — Prometheus systemd_exporter binary + unit filter
@@ -58,9 +57,6 @@
 
     - role: networking
       tags: networking
-
-    - role: sriov
-      tags: sriov
 
 
     - role: dbus

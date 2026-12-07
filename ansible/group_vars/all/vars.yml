@@ -89,13 +89,6 @@ network_bridge_gateway: "192.168.3.1"
 network_mtu: 9000
 
 # ---------------------------------------------------------------------------
-# SR-IOV (Intel X710 port 1, the vmbr0 port). VF <-> host traffic stays in
-# the card's switch; on port 2 it went out and back through the 1G LAN switch.
-# ---------------------------------------------------------------------------
-sriov_pf_interface: "enp2s0f0np0"
-sriov_num_vfs: 16
-
-# ---------------------------------------------------------------------------
 # Tailscale
 # ---------------------------------------------------------------------------
 tailscaled_port: "41639"

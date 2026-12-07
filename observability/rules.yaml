@@ -612,14 +612,6 @@ groups:
         expr: "max_over_time(jellyfin_ffmpeg_failures_total[1h]) > 0"
         labels:
           severity: "warning"
-      - alert: "SRIOVVirtualFunctionsMissing"
-        annotations:
-          description: "Only {{ $value }} VFs are configured on enp2s0f1np1 (expected 16). Guest VMs may fail to attach SR-IOV NICs."
-          summary: "SR-IOV Virtual Functions missing on enp2s0f1np1"
-        expr: "node_sriov_numvfs_configured{interface=\"enp2s0f1np1\"} < 16"
-        for: "2m"
-        labels:
-          severity: "critical"
       - alert: "HardwareMCEError"
         annotations:
           description: "rasdaemon recorded {{ $value }} hardware MCE events. Check `ras-mc-ctl --summary` or dmesg."
@@ -692,17 +684,17 @@ groups:
         for: "10m"
         labels:
           severity: "warning"
-  - name: "sriov-network"
+  - name: "network"
     rules:
-      - alert: "SRIOVNetworkPacketDropsHigh"
+      - alert: "NetworkPacketDropsHigh"
         annotations:
-          description: "Interface {{ $labels.device }} on {{ $labels.host }} is dropping {{ $value | printf \"%.1f\" }} pkts/sec. Check iavf ring buffer sizes or jumbo frame MTU."
-          summary: "High packet drop rate on SR-IOV interface {{ $labels.device }} on {{ $labels.host }}"
-        expr: "(rate(node_network_receive_drop_total{device=~\"eth0|enp2s0f1np1\"}[5m]) + rate(node_network_transmit_drop_total{device=~\"eth0|enp2s0f1np1\"}[5m])) > 10"
+          description: "Interface {{ $labels.device }} on {{ $labels.host }} is dropping {{ $value | printf \"%.1f\" }} pkts/sec. Check ring buffer sizes or jumbo frame MTU."
+          summary: "High packet drop rate on {{ $labels.device }} on {{ $labels.host }}"
+        expr: "(rate(node_network_receive_drop_total{device=~\"eth0|enp2s0f0np0\"}[5m]) + rate(node_network_transmit_drop_total{device=~\"eth0|enp2s0f0np0\"}[5m])) > 10"
         for: "10m"
         labels:
           severity: "warning"
-      - alert: "SRIOVPhysicalLinkFlapping"
+      - alert: "X710LinkFlapping"
         annotations:
           description: "Interface {{ $labels.device }} had {{ $value }} carrier changes in 15 minutes. Check SFP+ transceivers and cable connections."
           summary: "Physical Intel X710 link flapping on {{ $labels.host }} ({{ $labels.device }})"
@@ -710,14 +702,6 @@ groups:
         for: "1m"
         labels:
           severity: "critical"
-      - alert: "VMHighCPUSteal"
-        annotations:
-          description: "VM {{ $labels.host }} is experiencing {{ $value | printf \"%.1f\" }}% CPU steal time. Hypervisor is overcommitted or competing with host workloads."
-          summary: "High CPU steal time on VM {{ $labels.host }}"
-        expr: "avg by (host) (rate(node_cpu_seconds_total{mode=\"steal\",host=~\"proxmox-.*\"}[5m])) * 100 > 15"
-        for: "10m"
-        labels:
-          severity: "warning"
   - name: "gpu-acceleration"
     rules:
       - alert: "IntelGPUDriverHang"

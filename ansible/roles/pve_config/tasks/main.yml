@@ -2,7 +2,7 @@
 # =============================================================================
 # Role: pve_config — tasks
 # Manages Proxmox VE cluster filesystem (/etc/pve/) configurations:
-# datacenter settings, storage definitions, PCI device mappings, and user ACLs.
+# datacenter settings, storage definitions and user ACLs.
 #
 # NOTE: /etc/pve/ is backed by pmxcfs (FUSE). Permissions and ownership are
 # managed by the cluster filesystem; files are copied without strict mode flags.
@@ -34,20 +34,6 @@
   ansible.builtin.template:
     src: storage.cfg.j2
     dest: /etc/pve/storage.cfg
-
-# ---------------------------------------------------------------------------
-# PCI Resource Mappings (SR-IOV)
-# ---------------------------------------------------------------------------
-
-- name: Ensure /etc/pve/mapping directory exists
-  ansible.builtin.file:
-    path: /etc/pve/mapping
-    state: directory
-
-- name: Deploy /etc/pve/mapping/pci.cfg
-  ansible.builtin.template:
-    src: pci.cfg.j2
-    dest: /etc/pve/mapping/pci.cfg
 
 # ---------------------------------------------------------------------------
 # User, Token, Role & ACL configuration
