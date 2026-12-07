@@ -36,6 +36,9 @@
       MACHINE_LEARNING_CACHE_FOLDER = lib.mkForce "/mnt/nfs/immich/model-cache";
       HF_HOME = "/mnt/nfs/immich/model-cache/hf-cache";
       MACHINE_LEARNING_WORKERS = "1";
+      # gunicorn's control socket goes in $HOME (/var/empty) and logs an
+      # error on every worker restart. Nothing uses it.
+      GUNICORN_CMD_ARGS = "--no-control-socket";
     };
   };
   users.users.immich.extraGroups = [
