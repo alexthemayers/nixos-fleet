@@ -16,10 +16,16 @@ ansible-lint:
 shellcheck:
 	shellcheck -x --source-path=SCRIPTDIR scripts/*.sh
 
+# Outside a git checkout (the rsync deploy copy) treefmt walked /nix/store
+# and rewrote files there (2026-12-07).
+GIT_CHECKOUT = @git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "run this in a git checkout, not the deploy copy"; exit 1; }
+
 fmt:
+	$(GIT_CHECKOUT)
 	nix fmt
 
 fmt-check:
+	$(GIT_CHECKOUT)
 	nix fmt -- --ci
 
 # ---- NixOS deploys (run on root@proxmox, see docs/deployments.md) ----

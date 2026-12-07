@@ -20,11 +20,11 @@ iGPU; the container adds its own systemd exporter on 9559.
 
 Gotchas:
 - A unit over `MemoryHigh` is throttled, not killed: systemd says active and
-  `up` stays 1 while it serves nothing. `UnitMemoryThrottled` and
-  `HostMemoryStalled` catch this; Grafana `fleet-unit-memory`.
-  `fleet_unit_memory_swap_bytes` shows which unit is using the host's swap.
+  `up` stays 1 while it serves nothing (`UnitMemoryThrottled`,
+  `UnitSwapping`, `HostMemoryStalled`; Grafana `unit-memory`).
 - Before adding a `metric_relabel_configs` drop, grep every rule and dashboard
   `expr` for the name. Relabel regexes are anchored, so add a trailing `.*`
   for histogram children.
-- Dashboards: prefer community JSON, rewritten to datasource
-  `PBFA97CFB590B2093`; fleet-authored ones go in `observability/dashboards/fleet/`.
+- Blackbox targets come from `fleet/apps` (`/etc/prometheus/probes-*.json`,
+  label `service`); a service's `TargetDown` inhibits its probe and edge alerts.
+- Dashboards: `dashboards/<concern>/` (Hosts, Storage, Network, Data, Apps, Monitoring).

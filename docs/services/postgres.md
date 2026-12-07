@@ -14,9 +14,9 @@
   `vector`/`vchord` extensions.
 - **Redis:** two instances, one per consumer, password + `allkeys-lru`:
   `6379` oauth2-proxy sessions, `6380` Vikunja.
-- **Backups:** 02:00 `zstd` dumps, rsynced to `backup-relay@proxmox:2222` (`ssd/backup-relay`),
-  checksum-verified, then deleted locally.
-  Restore: [restore-postgres.md](../runbooks/restore-postgres.md).
+- **Backups:** 02:00 `zstd` dumps, rsynced to `backup-relay@proxmox:2222`
+  (`ssd/backup-relay/postgres_backups`, write-only `rrsync`), checksum-verified,
+  then deleted locally. Restore: [restore-postgres.md](../runbooks/restore-postgres.md).
 
 Gotchas:
 - A client that dies with `unsupported startup parameter` needs that

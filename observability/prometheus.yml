@@ -25,20 +25,10 @@ scrape_configs:
         target_label: "instance"
       - replacement: "proxmox:9115"
         target_label: "__address__"
-    static_configs:
-      - targets:
-          - "https://budget.alexmayers.co.za"
-          - "https://gitlab.alexmayers.co.za/users/sign_in"
-          - "https://registry.alexmayers.co.za"
-          - "https://grafana.alexmayers.co.za/login"
-          - "https://immich.alexmayers.co.za"
-          - "https://jellyfin.alexmayers.co.za/web/"
-          - "https://identity.alexmayers.co.za/realms/master/.well-known/openid-configuration"
-          - "https://ntfy.alexmayers.co.za"
-          - "https://auth.alexmayers.co.za/ping"
-          - "https://prometheus.alexmayers.co.za/-/healthy"
-          - "https://vaultwarden.alexmayers.co.za"
-          - "https://tasks.alexmayers.co.za"
+    # Generated from fleet/apps (probe.public), services/observability.nix.
+    file_sd_configs:
+      - files:
+          - "/etc/prometheus/probes-public.json"
   - job_name: "blackbox_http_internal"
     metrics_path: "/probe"
     params:
@@ -53,15 +43,10 @@ scrape_configs:
         target_label: "instance"
       - replacement: "proxmox:9115"
         target_label: "__address__"
-    static_configs:
-      - targets:
-          - "http://proxmox:6767"
-          - "http://proxmox:8191"
-          - "http://proxmox:9696"
-          - "http://proxmox:8081"
-          - "http://proxmox:7878"
-          - "http://proxmox:8989"
-          - "http://proxmox:8097"
+    # Generated from fleet/apps (probe.internal), services/observability.nix.
+    file_sd_configs:
+      - files:
+          - "/etc/prometheus/probes-internal.json"
   - job_name: "blackbox"
     relabel_configs:
       - regex: "([^:]+):.*"
@@ -189,6 +174,10 @@ scrape_configs:
           tailscale_machine: "xcloud-postgres"
         targets:
           - "xcloud-postgres:9251"
+      - labels:
+          tailscale_machine: "proxmox"
+        targets:
+          - "proxmox:9251"
   - job_name: "smokeping-probers"
     relabel_configs:
       - regex: "([^:]+):.*"
@@ -245,6 +234,35 @@ scrape_configs:
     static_configs:
       - targets:
           - "proxmox:8082"
+  - job_name: "immich"
+    relabel_configs:
+      - regex: "([^:]+):.*"
+        replacement: "$1"
+        source_labels:
+          - "__address__"
+        target_label: "host"
+    static_configs:
+      - targets:
+          - "proxmox:8091"
+          - "proxmox:8092"
+  - job_name: "gitlab-registry"
+    relabel_configs:
+      - regex: "([^:]+):.*"
+        replacement: "$1"
+        source_labels:
+          - "__address__"
+        target_label: "host"
+    static_configs:
+      - targets:
+          - "proxmox:5001"
+  # Jellyfin serves /metrics to local addresses only, so this is loopback
+  # (Prometheus is in the same container); the public edge gets a 403.
+  - job_name: "jellyfin"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:8096"
   - job_name: "vikunja"
     metrics_path: "/api/v1/metrics"
     relabel_configs:

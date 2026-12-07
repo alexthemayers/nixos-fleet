@@ -23,3 +23,23 @@ route:
         - "alertname=~\"NodeFilesystemAlmostOutOfSpace|NodeFilesystemSpaceFillingUp\""
       receiver: "ntfy"
       repeat_interval: "12h"
+# One cause, one page: a dead service's probe and edge alerts follow from its
+# TargetDown, and a failed probe explains the edge's fleet-wide 5xx rate.
+# `service` is the fleet app name (probe targets, TargetDown's job).
+inhibit_rules:
+  - source_matchers:
+      - "alertname=\"TargetDown\""
+    target_matchers:
+      - "alertname=~\"EndpointDown|ImmichEdge502\""
+    equal:
+      - "service"
+  - source_matchers:
+      - "alertname=\"EndpointDown\""
+    target_matchers:
+      - "alertname=\"ImmichEdge502\""
+    equal:
+      - "service"
+  - source_matchers:
+      - "alertname=\"EndpointDown\""
+    target_matchers:
+      - "alertname=\"CaddyHigh5xxErrorRate\""

@@ -7,8 +7,8 @@
 let
   hostName = config.networking.hostName;
   postgresLogs = config.services.postgresql.enable;
-  # Shared with the Debian guests and the Proxmox host through config/vector/
-  #.  @host@ is the only per-host substitution.
+  # Shared with the Proxmox host (roles/vector) through config/vector/.
+  # @host@ is the only per-host substitution.
   journalRemap = lib.replaceStrings [ "@host@" ] [ hostName ] (
     builtins.readFile ./vector/journal-remap.vrl
   );

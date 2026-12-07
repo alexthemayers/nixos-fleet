@@ -4,8 +4,7 @@
 
   # Fleet Vector cap is 256M. This hub stays below that so a Loki outage
   # cannot grow the forwarder until the 1 GiB target OOMs. Vector is Rust;
-  # there is no GOMEMLIMIT. See
-  # docs/decisions.md.
+  # there is no GOMEMLIMIT.
   systemd.services.vector = {
     serviceConfig = {
       MemoryHigh = lib.mkForce "96M";

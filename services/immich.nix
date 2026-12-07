@@ -25,6 +25,13 @@
       name = "immich";
     };
     accelerationDevices = [ "/dev/dri/renderD128" ];
+    # Prometheus metrics. The defaults (8081, 8082) are qBittorrent's and
+    # GitLab Sidekiq's.
+    environment = {
+      IMMICH_TELEMETRY_INCLUDE = "all";
+      IMMICH_API_METRICS_PORT = "8091";
+      IMMICH_MICROSERVICES_METRICS_PORT = "8092";
+    };
     machine-learning.environment = {
       MACHINE_LEARNING_CACHE_FOLDER = lib.mkForce "/mnt/nfs/immich/model-cache";
       HF_HOME = "/mnt/nfs/immich/model-cache/hf-cache";

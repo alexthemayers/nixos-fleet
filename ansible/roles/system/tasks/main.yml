@@ -110,18 +110,6 @@
     state: link
     force: yes
 
-- name: Deploy /etc/udev/rules.d/99-i915-vf-vfio.rules
-  ansible.builtin.copy:
-    dest: /etc/udev/rules.d/99-i915-vf-vfio.rules
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # Managed by Ansible — see ansible/roles/system/
-      # Bind all i915 VFs (00:02.1 to 00:02.7) to vfio-pci
-      ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:02.[1-7]", ATTR{vendor}=="0x8086", ATTR{device}=="0x7d67", DRIVER!="vfio-pci", RUN+="/bin/sh -c 'echo $kernel > /sys/bus/pci/devices/$kernel/driver/unbind; echo vfio-pci > /sys/bus/pci/devices/$kernel/driver_override; modprobe vfio-pci; echo $kernel > /sys/bus/pci/drivers/vfio-pci/bind'"
-  notify: reload udev
-
 # ---------------------------------------------------------------------------
 # SSH Authorized Keys & server config
 # ---------------------------------------------------------------------------
@@ -260,6 +248,43 @@
       recipient_delimiter = +
       compatibility_level = 2
   notify: restart postfix
+
+# ---------------------------------------------------------------------------
+# Debian security updates, nightly, no reboots. Only the Debian-Security
+# origin: the Proxmox kernel and ZFS wait for the quarterly window
+# (docs/runbooks/updates.md). HostSecurityUpdatesPending fires if this stalls.
+# ---------------------------------------------------------------------------
+
+- name: Install unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+
+- name: Limit unattended-upgrades to Debian security, no reboots
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52fleet-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Managed by Ansible — see ansible/roles/system/
+      // Lists merge across files: drop Debian's defaults (50unattended-upgrades).
+      #clear Unattended-Upgrade::Origins-Pattern;
+      Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+      };
+      Unattended-Upgrade::Automatic-Reboot "false";
+
+- name: Run unattended-upgrades nightly
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Managed by Ansible — see ansible/roles/system/
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
 
 # ---------------------------------------------------------------------------
 # Chrony NTP

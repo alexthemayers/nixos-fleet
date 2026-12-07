@@ -12,6 +12,14 @@ Recipients per directory are in `.sops.yaml`.
 
 - Edit: `make edit-secrets HOST=<dir>`. After changing recipients:
   `make updatekeys`.
+- These values live in two files and must change together (both sides of
+  a connection): every `xcloud-postgres` `postgres/<app>_password` and its
+  copy in `proxmox` (`gitlab/db_password`, `postgres/keycloak_password`,
+  `postgres/vikunja_password`, the password inside `grafana/database_url`,
+  `rustfin/database_url`, `immich/env` `DB_PASSWORD`, `vaultwarden/env`
+  `DATABASE_URL`); `redis/vikunja_password` (`proxmox`, `xcloud-postgres`);
+  `redis/oauth2_proxy_password` (`xcloud-caddy`, `xcloud-postgres`);
+  `oauth2-proxy/blackbox_token` (`proxmox`, `xcloud-caddy`).
 - Never put a secret in a Nix attribute: the store is world-readable. Inject
   it at run time with a `sops.templates` `EnvironmentFile`, an app's
   read-from-file option (Grafana `$__file{}`), or GitLab's ERB `File.read`.

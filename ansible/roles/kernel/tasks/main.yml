@@ -34,12 +34,9 @@
       # Each line contains the name of a module that should be loaded at boot.
       # Lines beginning with '#' are ignored.
 
-      # VFIO modules for PCI passthrough
       {% for mod in kernel_modules %}
       {{ mod }}
       {% endfor %}
-      # NOTE: vfio_virqfd is intentionally omitted — it was merged into the
-      # vfio module in Linux 6.2+ and no longer exists as a separate module.
 
 # ---------------------------------------------------------------------------
 # /etc/modprobe.d/ configuration files
@@ -114,53 +111,6 @@
       blacklist microcode
   notify: update-initramfs
 
-- name: Allow unsafe assigned interrupts for KVM (required for passthrough)
-  ansible.builtin.copy:
-    dest: /etc/modprobe.d/kvm.conf
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
-      # Allow unsafe assigned interrupts for KVM.
-      # Required for PCI passthrough when devices share IOMMU groups.
-      options kvm allow_unsafe_assigned_interrupts=1
-  notify: update-initramfs
-
-- name: Write PVE driver blacklist (nvidiafb and conflicting drivers)
-  ansible.builtin.copy:
-    dest: /etc/modprobe.d/pve-blacklist.conf
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
-      # Proxmox VE default driver blacklist — extended for this host.
-      # Prevents host drivers from claiming devices intended for VMs.
-      blacklist nvidiafb
-      blacklist radeon
-      blacklist amdgpu
-      blacklist nouveau
-  notify: update-initramfs
-
-- name: Remove the old iGPU vfio binding
-  ansible.builtin.file:
-    path: /etc/modprobe.d/vfio-gpu.conf
-    state: absent
-  notify: update-initramfs
-
-- name: Enable unsafe interrupts for vfio_iommu_type1 (belt-and-suspenders)
-  ansible.builtin.copy:
-    dest: /etc/modprobe.d/vfio_iommu.conf
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
-      # The guest VFs share IOMMU groups (no ACS on this board).
-      options vfio_iommu_type1 allow_unsafe_interrupts=1
-  notify: update-initramfs
-
 - name: Cap ZFS ARC memory usage
   ansible.builtin.copy:
     dest: /etc/modprobe.d/zfs.conf
@@ -171,7 +121,7 @@
       # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
       # Limit ZFS ARC maximum size to {{ zfs_arc_max_bytes }} bytes.
       # Without this cap, ZFS ARC can consume most available RAM, leaving
-      # insufficient memory for VMs and host processes.
+      # too little for the container and the host.
       options zfs zfs_arc_max={{ zfs_arc_max_bytes }}
   notify: update-initramfs
 

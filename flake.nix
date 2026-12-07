@@ -96,7 +96,6 @@
 
       # Reads fleet/apps/*.nix (not config.fleet.apps) so heavy modules are
       # only imported on the host that runs them.
-      # See docs/decisions.md.
       fleetAppModules = import ./config/fleet-app-imports.nix nixpkgs.lib;
     in
     {
@@ -141,12 +140,16 @@
             pkgs.prefetch-yarn-deps
           ];
         };
+        # `nix develop -c make ci` runs every CI gate locally.
         default = pkgs.mkShell {
           buildInputs = [
             deploy-rs.packages.${pkgs.stdenv.hostPlatform.system}.deploy-rs
             pkgs.git
             pkgs.openssh
             pkgs.gnumake
+            pkgs.ansible
+            pkgs.ansible-lint
+            pkgs.shellcheck
           ];
         };
       });

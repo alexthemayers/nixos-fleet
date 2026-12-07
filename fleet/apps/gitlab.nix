@@ -2,7 +2,7 @@
   host = "proxmox";
   port = 8080;
   module = "services/gitlab.nix";
-  dashboard = "fleet-gitlab.json";
+  dashboard = "Apps/gitlab.json";
   edge = {
     domain = "gitlab.alexmayers.co.za";
     rateLimit = "heavy";

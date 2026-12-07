@@ -13,9 +13,7 @@ keys:
 
 creation_rules:
   # ── Per-host secret files ─────────────────────────────────────────────────
-  # NixOS hosts: alex + that host's age key (sops-nix on the guest).
-  # Ansible Debian guests: alex only (controller decrypts; no guest age key).
-  # See docs/decisions.md.
+  # NixOS hosts: alex + that host's age key (sops-nix on the host).
   # To create a per-host file: sops secrets/<hostname>/secrets.yaml
   - path_regex: secrets/xcloud-postgres/.*\.yaml$
     key_groups:

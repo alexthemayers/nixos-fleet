@@ -1,0 +1,11 @@
+# Managed by Ansible (roles/nixos_container). The host's store holds every
+# build (it is the fleet's builder) and the container's generations; nothing
+# else collects it. deploy-container.sh also keeps only 10 container generations.
+[Unit]
+Description=Collect Nix store garbage older than 30 days
+
+[Service]
+Type=oneshot
+ExecStart=/nix/var/nix/profiles/default/bin/nix-collect-garbage --delete-older-than 30d
+Nice=19
+IOSchedulingClass=idle

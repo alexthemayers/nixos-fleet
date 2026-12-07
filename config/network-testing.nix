@@ -16,8 +16,8 @@ in
       This runs a root Python daemon on every participating host, wakes on a
       10-second boundary forever, and drives a full directed mesh of iperf3
       runs. WAN/cross-site pairs are capped at 120 Mbps. Enabled from
-      config/observability.nix on every NixOS fleet host; Debian Proxmox
-      guests install the same script via the monitoring role.
+      config/observability.nix on the NixOS hosts and in the proxmox
+      container (hosts/proxmox).
     '';
   };
 

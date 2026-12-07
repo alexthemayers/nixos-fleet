@@ -24,6 +24,6 @@ Runs in the [proxmox container](proxmox-container.md) on `:8096` with the iGPU
 Gotchas:
 - The database holds paths from the old guest (`/config/...`,
   `/mnt/nfs/jellyfin/config/...`). The unit binds `/var/lib/jellyfin` at both.
-- A `MemoryHigh` below ~1.5 GiB throttled 4K HDR transcodes before the first
-  segment.
+- A `MemoryHigh` below ~1.5 GiB throttled 4K HDR transcodes.
 - `KnownProxies` is rendered at start from `xcloud-caddy`'s address.
+- `/metrics` answers local addresses only: Prometheus uses `127.0.0.1:8096`.

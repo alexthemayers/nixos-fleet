@@ -180,15 +180,6 @@ let
     };
   };
 
-  udpType = lib.types.submodule {
-    options = {
-      listenPort = lib.mkOption {
-        type = lib.types.port;
-        description = "UDP port Caddy layer4 listens on.";
-      };
-    };
-  };
-
   probeType = lib.types.submodule {
     options = {
       public = lib.mkOption {
@@ -235,7 +226,7 @@ in
               description = ''
                 Repo-relative NixOS module path. flake.nix imports it on
                 `host` and `extraHosts` only (config/fleet-app-imports.nix).
-                Null means no NixOS module (Proxmox).
+                Null means no NixOS module.
               '';
             };
             extraHosts = lib.mkOption {
@@ -246,17 +237,12 @@ in
             dashboard = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;
-              description = "Grafana dashboard file name, or null if none yet.";
+              description = "Grafana dashboard under observability/dashboards/, e.g. Apps/gitlab.json.";
             };
             edge = lib.mkOption {
               type = lib.types.nullOr edgeType;
               default = null;
               description = "Public Caddy HTTP vhost. Null means no HTTPS vhost.";
-            };
-            udp = lib.mkOption {
-              type = lib.types.nullOr udpType;
-              default = null;
-              description = "Caddy layer4 UDP proxy. Null means no UDP listener.";
             };
             probe = lib.mkOption {
               type = probeType;
@@ -270,7 +256,7 @@ in
     default = { };
     description = ''
       Cross-host application registry. Pure data: host, port, public URL,
-      probe, UDP, module path. Evaluated on every machine so Caddy on
+      probe, module path. Evaluated on every machine so Caddy on
       xcloud-caddy and the app module on the serving VM cannot drift.
       Drop a file in fleet/apps/; it is imported by filename. flake.nix
       imports `module` on `host` plus `extraHosts`.
@@ -290,32 +276,10 @@ in
     description = "systemd unit names without .service that always restart.";
   };
 
-  options.fleet.publicHttpProbeTargets = lib.mkOption {
-    type = lib.types.listOf lib.types.str;
-    internal = true;
-    readOnly = true;
-    description = "blackbox_http URLs derived from fleet.apps with probe.public.";
-  };
-
-  options.fleet.internalHttpProbeTargets = lib.mkOption {
-    type = lib.types.listOf lib.types.str;
-    internal = true;
-    readOnly = true;
-    description = "blackbox_http_internal URLs from fleet.apps with probe.internal.";
-  };
-
   config = {
     fleet.apps = lib.mapAttrs' (
       file: _: lib.nameValuePair (lib.removeSuffix ".nix" file) (import (appsDir + "/${file}"))
     ) appFiles;
-
-    fleet.publicHttpProbeTargets = lib.mapAttrsToList (
-      _: app: "${app.edge.scheme}://${app.edge.domain}${app.probe.path}"
-    ) (lib.filterAttrs (_: app: app.probe.public && app.edge != null) cfg);
-
-    fleet.internalHttpProbeTargets = lib.mapAttrsToList (
-      _: app: "http://${app.host}:${toString app.port}"
-    ) (lib.filterAttrs (_: app: app.probe.internal) cfg);
 
     fleet.appOnThisHost = lib.mapAttrs (
       _: app: config.networking.hostName == app.host || lib.elem config.networking.hostName app.extraHosts
@@ -340,9 +304,6 @@ in
         dupVhosts = lib.filterAttrs (_: group: builtins.length group > 1) (
           lib.groupBy (a: "${a.edge.scheme}://${a.edge.domain}") (lib.filter (a: a.edge != null) apps)
         );
-        dupUdp = lib.filterAttrs (_: group: builtins.length group > 1) (
-          lib.groupBy (a: toString a.udp.listenPort) (lib.filter (a: a.udp != null) apps)
-        );
         unknownExtra = lib.concatMap (
           a: lib.filter (h: !(lib.elem h config.fleet.inventory.hosts)) a.extraHosts
         ) apps;
@@ -352,10 +313,7 @@ in
           a: a.module != null && !(builtins.pathExists (repo + "/${a.module}"))
         ) named;
         dashboardRoot = repo + "/observability/dashboards";
-        dashboardExists =
-          name:
-          builtins.pathExists (dashboardRoot + "/${name}")
-          || builtins.pathExists (dashboardRoot + "/fleet/${name}");
+        dashboardExists = name: builtins.pathExists (dashboardRoot + "/${name}");
         missingDashboards = lib.filter (a: a.dashboard != null && !(dashboardExists a.dashboard)) named;
         wrongListener = lib.filter (a: a.edge != null && a.edge.listenerHost != "xcloud-caddy") named;
         keycloakAuth = cfg.keycloak.edge != null && cfg.keycloak.edge.auth != null;
@@ -407,13 +365,6 @@ in
           message = ''
             fleet.apps duplicate edge vhosts:
             ${lib.concatStringsSep ", " (lib.attrNames dupVhosts)}
-          '';
-        }
-        {
-          assertion = dupUdp == { };
-          message = ''
-            fleet.apps duplicate UDP listen ports:
-            ${lib.concatStringsSep ", " (lib.attrNames dupUdp)}
           '';
         }
         {

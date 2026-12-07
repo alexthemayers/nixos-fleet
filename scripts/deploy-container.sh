@@ -16,6 +16,8 @@ if [ "${1:-}" = rollback ]; then
 else
   system=$(nix build --no-link --print-out-paths .#nixosConfigurations.proxmox.config.system.build.toplevel)
   nix-env -p "$profile" --set "$system"
+  # Older generations pin their closures in the host's store.
+  nix-env -p "$profile" --delete-generations +10
 fi
 
 if machinectl status proxmox >/dev/null 2>&1; then

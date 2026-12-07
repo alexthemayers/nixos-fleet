@@ -2,7 +2,7 @@
 # and downloads are the hdd/media dataset, bound in at /mnt/nfs/media. Every
 # app that writes there is in group `media`, with a group-writable umask; the
 # library's directories are setgid media. docs/services/media-automation.md
-{ lib, ... }:
+{ lib, pkgs, ... }:
 let
   # Same caps as the old guest; the apps sat comfortably inside them.
   limits = high: max: {
@@ -64,7 +64,11 @@ in
     tdarr-server = writesMedia // {
       unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
     };
+    # Night only (00:00-07:00, the timers below): a day of AV1 encodes held
+    # the CPU at 92-98 C, the heat soak behind past hard resets
+    # (docs/runbooks/proxmox-hardware-crash.md). A job cut off at 07:00 requeues.
     tdarr-node-main = lib.recursiveUpdate writesMedia {
+      wantedBy = lib.mkForce [ ];
       unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
       serviceConfig.SupplementaryGroups = [
         "media"
@@ -72,5 +76,24 @@ in
         "video"
       ];
     };
+    tdarr-night-start = {
+      serviceConfig.Type = "oneshot";
+      serviceConfig.ExecStart = "${pkgs.systemd}/bin/systemctl start tdarr-node-main.service";
+    };
+    tdarr-night-stop = {
+      serviceConfig.Type = "oneshot";
+      serviceConfig.ExecStart = "${pkgs.systemd}/bin/systemctl stop tdarr-node-main.service";
+    };
+  };
+  # The flow copies each original here before replacing it. Kept 2 days;
+  # sanoid's daily snapshots hold them a week longer.
+  systemd.tmpfiles.rules = [ "e /mnt/nfs/media/arr-stack/tdarr/backup - - - 2d" ];
+  systemd.timers.tdarr-night-start = {
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "*-*-* 00:00:00";
+  };
+  systemd.timers.tdarr-night-stop = {
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "*-*-* 07:00:00";
   };
 }

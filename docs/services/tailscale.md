@@ -1,14 +1,14 @@
 # Tailscale
 
 Every host joins the tailnet; services are reached by MagicDNS name. Module:
-`services/tailscale.nix` (NixOS), `tailscale` roles (Ansible).
+`services/tailscale.nix` (NixOS), `roles/tailscale` (the host).
 
 - `tailscale0` is not trusted: each service opens its own ports on it.
   Exporters and internal APIs listen on the tailnet only.
 - Each host has a fixed WireGuard UDP port, forwarded on the router
-  (`fleet.inventory.nodes`, Ansible `host_vars`).
-- Auth keys come from sops (`tailscale/auth_key`); Debian guests run
-  `tailscale up` by hand.
+  (`fleet.inventory.nodes`; the host's `tailscaled_port` in Ansible `group_vars`).
+- Auth keys come from sops (`tailscale/auth_key`); the host was joined
+  by hand with `tailscale up`.
 - TCP MSS is clamped to the route MTU on `tailscale0` (nftables), and
   `tailscale-udp-optimize` turns on UDP GRO on the uplink.
 

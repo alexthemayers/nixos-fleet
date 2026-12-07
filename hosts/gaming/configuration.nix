@@ -41,6 +41,14 @@
 
   networking.hostName = "gaming";
 
+  # A desktop that sleeps: not scraped or pinged (docs/decisions.md). Only
+  # Vector stays, so its logs still reach Loki.
+  fleet.networkTesting.enable = lib.mkForce false;
+  services.iperf3.enable = lib.mkForce false;
+  services.prometheus.exporters.node.enable = lib.mkForce false;
+  services.prometheus.exporters.systemd.enable = lib.mkForce false;
+  services.prometheus.exporters.smokeping.enable = lib.mkForce false;
+
   system.stateVersion = "25.11";
 
   fleet.disk.path = "/dev/nvme0n1";

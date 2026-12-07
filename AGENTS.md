@@ -29,7 +29,8 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab included. `xc
 - Don't commit or push unless asked in that turn. The operator is the only
   author: no co-author trailers.
 - Before work: fetch, update `main`, branch from it.
-- Done means `make fmt` and `make ci` pass.
+- Done means `make fmt` and `nix develop -c make ci` pass, in the git
+  checkout (never the rsync deploy copy).
 
 ## Deploy
 - x86 Nix builds run on `root@proxmox` over `ssh -A`, never from the
