@@ -2,9 +2,29 @@
 <BrandingOptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <LoginDisclaimer>&lt;form action="https://jellyfin.alexmayers.co.za/sso/OID/start/keycloak"&gt;
   &lt;button class="raised block emby-button button-submit"&gt;
-    Sign in with SSO
+    Login
   &lt;/button&gt;
 &lt;/form&gt;</LoginDisclaimer>
-  <CustomCss />
+  <CustomCss>/* Password login is refused server-side (InvalidAuthProvider); hide its form.
+   The SSO Login button (LoginDisclaimer) sits first, above Quick Connect. */
+#loginPage .manualLoginForm,
+#loginPage .visualLoginForm,
+#loginPage .btnManual,
+#loginPage .btnForgotPassword {
+  display: none !important;
+}
+#loginPage .readOnlyContent {
+  display: flex;
+  flex-direction: column;
+}
+#loginPage .loginDisclaimerContainer {
+  order: -1;
+  margin-top: 0;
+}
+#loginPage .loginDisclaimer,
+#loginPage .loginDisclaimer form {
+  width: 100%;
+  margin: 0;
+}</CustomCss>
   <SplashscreenEnabled>false</SplashscreenEnabled>
 </BrandingOptions>
