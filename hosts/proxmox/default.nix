@@ -14,6 +14,9 @@
   time.timeZone = "Africa/Johannesburg";
   i18n.defaultLocale = "en_US.UTF-8";
   system.stateVersion = "26.11";
+  # The journal is the host's /var/log/journal/<machine-id> (on its 68G root);
+  # Vector ships it to Loki.
+  services.journald.settings.Journal.SystemMaxUse = "500M";
 
   # The host's node exporter, Vector and iperf3 already cover the machine.
   # This one is for the container's own units (9558 is the host's).
