@@ -42,3 +42,4 @@ decision a future reader would find surprising.
 | GitLab dropped Git over SSH and the registry pull-through caches (`:5000`–`:5003`) in the move. | No SSH logins in 30 days; nothing was configured to use the caches (4 MB). |
 | ZFS pool, scrub, disk-error and dataset metrics come from `zpool`/`zfs` via `hardware-telemetry.py`, not node-exporter filesystem metrics. | Debian's node-exporter skips `/mnt`, and a dataset's size excludes its children, so the pool roots read 0% full. |
 | Decommissioned, do not recreate: Paperless, OpenArena, Luanti, the Nix builder VM, Coder, Garage/Mimir (zvol `ssd/garage-iscsi`), rpi4 and aarch64 NixOS, Attic, NixOS VMs 101–103 and 106. | Replaced or not worth the upkeep. |
+| No `NodeMemoryMajorPagesFaults` alert; `UnitSwapping` (swap-ins per unit) covers memory thrash. | Major faults count first reads of mmapped files too: Immich making thumbnails tripped it with nothing wrong. |
