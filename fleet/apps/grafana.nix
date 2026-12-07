@@ -21,6 +21,6 @@
   };
   probe = {
     public = true;
-    path = "/login";
+    path = "/api/health";
   };
 }

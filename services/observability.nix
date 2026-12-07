@@ -157,6 +157,8 @@ in
         {
           enabled = true;
           name = "Keycloak-OAuth";
+          # Skip the login form; /login?disableAutoLogin=true reaches it.
+          auto_login = true;
           allow_sign_up = true;
           use_pkce = true;
           client_id = "grafana";
