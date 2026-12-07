@@ -36,11 +36,12 @@ transforms:
 {{ journal_remap | indent(6, true) }}
   # Jellyfin's failed transcodes (in the container's journal) as a counter for
   # the JellyfinTranscodeFailing alert. They broke silently once (2026-12-05).
+  # A finished transcode logs "FFmpeg exited with code 0": not a failure.
   jellyfin_ffmpeg_failures:
     type: filter
     inputs:
       - journal_remap
-    condition: '.labels.service == "jellyfin" && contains(string!(.message), "FFmpeg exited with code")'
+    condition: '.labels.service == "jellyfin" && match(string!(.message), r''FFmpeg exited with code (-|[1-9])'')'
   jellyfin_ffmpeg_failure_count:
     type: log_to_metric
     inputs:

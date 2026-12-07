@@ -12,7 +12,7 @@ Module: `services/observability.nix`; config files in `observability/`.
 | Grafana | 3000 | `grafana.alexmayers.co.za`; DB on `xcloud-postgres`; Keycloak OIDC (`grafana:read` → Viewer, group `grafana admin` → GrafanaAdmin) behind hybrid forward-auth; Bearer `/api/*` bypass for MCP |
 | blackbox | 9115 | public probes carry `X-Blackbox-Token` (`oauth2-proxy/blackbox_token`) |
 | Tailscale exporter | 9250 | needs a valid OAuth client in `tailscale/exporter_env` |
-| Vector | 9598 | every host ships journald to Loki (`config/vector/`). Labels: `host`, `service` (unit name, instance dropped), `container`; `level` is in the line, from the app's own level; secrets redacted. Grafana `logs` |
+| Vector | 9598 | every host ships journald to Loki (`config/vector/`). Labels: `host`, `service` (unit name, instance dropped), `container`. The line is the app's own (logfmt becomes JSON); `level` (from the app's own), `unit`, `ident` are structured metadata: `{service="x"} | level="error"`. Secrets redacted. Grafana `logs` |
 
 Every host runs node (9100), systemd (9558) and Vector exporters. The Proxmox
 host adds smartctl (9633), ZFS pool state and textfiles for hardware and the

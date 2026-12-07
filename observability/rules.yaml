@@ -604,7 +604,7 @@ groups:
           severity: "critical"
       - alert: "JellyfinTranscodeFailing"
         annotations:
-          description: "Jellyfin logged `FFmpeg exited with code` in the last hour. If it is `Device creation failed`, the apps can't open /dev/dri/renderD128: compare `ls -ln /dev/dri` with the container's render/video gids (hosts/proxmox/default.nix). Logs: journalctl -M proxmox -u jellyfin."
+          description: "Jellyfin logged `FFmpeg exited with code` and a non-zero code in the last hour. If it is `Device creation failed`, the apps can't open /dev/dri/renderD128: compare `ls -ln /dev/dri` with the container's render/video gids (hosts/proxmox/default.nix). Logs: journalctl -M proxmox -u jellyfin."
           summary: "Jellyfin transcodes are failing"
         # Counted by the host's Vector (roles/vector). Its exporter drops the
         # series a minute after the last failure, so look back an hour.
