@@ -1,0 +1,24 @@
+# GitLab (`services/gitlab.nix`, proxmox container)
+
+Edge: `gitlab.alexmayers.co.za` → nginx `:8080` → Workhorse socket;
+`registry.alexmayers.co.za` → registry `:5005`. No Git over SSH (unused).
+
+- Packages: our copy of nixpkgs' (`packages/gitlab`). Bump to each release
+  on the day with `make update-gitlab` ([updates.md](../runbooks/updates.md)).
+  Never downgrade: the database migrates forward only.
+- State: `/var/gitlab/state` = host `ssd/gitlab/state`; registry blobs:
+  `/var/lib/gitlab-container-registry` = host `ssd/container-registry/registry`
+  (owned by the container's `gitlab-container-registry`, 986:981).
+- Database: `gitlab` on `xcloud-postgres` through PgBouncer (transaction mode,
+  so `prepared_statements = false`). Redis is local (`redis-gitlab`).
+- Secrets: `gitlab.*` in `secrets/proxmox/secrets.yaml`. `secret`, `otp`,
+  `db_encryption_secret` and `active_record.*` must match the database: lose
+  them and CI variables, 2FA and tokens are unreadable.
+- Registry token key: made on first start in `/var/lib/gitlab-registry-keys`;
+  safe to regenerate.
+- Backups: `gitlab-backup.timer` at 03:00 (tarball includes the database),
+  kept 48 h in `state/backup`, copied to `/mnt/nfs/backup-relay/gitlab_backups`.
+  Registry blobs are not in it; ZFS snapshots cover them. Restore:
+  [restore-gitlab.md](../runbooks/restore-gitlab.md).
+- Metrics: `:8080/-/metrics` and Sidekiq on `:8082`. nixpkgs sets
+  `sidekiq_exporter.enable`; GitLab reads `enabled`.

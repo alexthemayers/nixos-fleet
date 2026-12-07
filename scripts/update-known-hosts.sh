@@ -15,7 +15,6 @@ HOSTS=(
   xcloud-caddy
   xcloud-postgres
   "[proxmox]:2222"
-  proxmox-gitlab-debian
   gaming
 )
 

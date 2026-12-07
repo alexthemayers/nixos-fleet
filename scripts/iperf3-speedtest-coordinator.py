@@ -26,7 +26,6 @@ import time
 # MagicDNS names.
 NODES = [
     "proxmox",
-    "proxmox-gitlab-debian",
     "xcloud-caddy",
     "xcloud-postgres",
 ]

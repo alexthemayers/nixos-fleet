@@ -1,7 +1,7 @@
 {
-  host = "proxmox-gitlab-debian";
+  host = "proxmox";
   port = 8080;
-  module = null;
+  module = "services/gitlab.nix";
   dashboard = "fleet-gitlab.json";
   edge = {
     domain = "gitlab.alexmayers.co.za";

@@ -3,8 +3,7 @@
 # time (Galaxy deps are installed into a disposable path by
 # scripts/ansible-lint.sh).
 offline: true
-# Roles and playbooks share the debian_guest_ prefix by design (one
-# collection, one namespace); ansible-lint wants a per-role prefix instead.
+# Role variables are fleet-wide, not prefixed per role.
 skip_list:
   - var-naming[no-role-prefix]
   # site.yml sets root:root 0644 through module_defaults, which the
@@ -27,8 +26,6 @@ skip_list:
   - latest[git]
   # One kernel cleanup pipe; the task sets changed_when: false.
   - risky-shell-pipe
-# cloud-init needs "#cloud-config" with no space after the hash.
 # Encrypted vault content is not decryptable in CI.
 exclude_paths:
-  - collections/ansible_collections/fleet/debian_guest/roles/vm/files/fleet-guest-agent.yaml
   - ansible/group_vars/all/vault.yml

@@ -308,14 +308,6 @@ groups:
         for: "36h"
         labels:
           severity: "warning"
-      - alert: "HostUpdatesStale"
-        annotations:
-          description: "{{ $labels.host }} has had pending updates for 45 days without a clear. Run the monthly guest window (docs/runbooks/updates.md)."
-          summary: "{{ $labels.host }} has not been fully updated in 45 days"
-        expr: "sum by (host) (apt_upgrades_pending{host!=\"proxmox\", origin!~\"packages.gitlab.com/gitlab/gitlab-ce.*\"}) > 0"
-        for: "45d"
-        labels:
-          severity: "warning"
       - alert: "HypervisorUpdatesStale"
         annotations:
           description: "The hypervisor has had pending updates for 100 days. The quarterly window is overdue (docs/runbooks/updates.md)."
@@ -330,64 +322,6 @@ groups:
           summary: "apt cache on {{ $labels.host }} is more than 4 days old"
         expr: "time() - apt_package_cache_timestamp_seconds > 4 * 86400"
         for: "1h"
-        labels:
-          severity: "warning"
-  - name: "nfs"
-    rules:
-      - alert: "NfsClientRetransmits"
-        annotations:
-          description: "{{ printf \"%.0f\" $value }} NFS RPC retransmits in 15m on {{ $labels.instance }}. The server is dropping or delaying replies. Check nfs-server on the Proxmox host and docs/runbooks/nfs-congestion.md."
-          summary: "NFS client retransmits on {{ $labels.host }}"
-        expr: "increase(node_nfs_rpc_retransmissions_total[15m]) > 5\n"
-        for: "10m"
-        labels:
-          severity: "warning"
-      - alert: "NfsMetadataBound"
-        annotations:
-          description: "NFSv4 LOOKUP/GETATTR/READDIR is >3\u00d7 READ+WRITE and >30 ops/s on {{ $labels.host }}. That is the find-on-NFS failure mode (many small files): POSIX metadata, not the 10 Gbit/s link. Put a loopback ext4 image on the share or stop using raw NFS for that workload. See docs/runbooks/nfs-congestion.md."
-          summary: "NFS on {{ $labels.host }} is metadata-bound"
-        expr: "(\n  sum by (host) (\n    rate(node_nfs_requests_total{proto=\"4\",method=~\"Lookup|Getattr|ReadDir|ReadDirPlus\"}[10m])\n  ) > 30\n)\nand\n(\n  sum by (host) (\n    rate(node_nfs_requests_total{proto=\"4\",method=~\"Lookup|Getattr|ReadDir|ReadDirPlus\"}[10m])\n  )\n  /\n  clamp_min(\n    sum by (host) (\n      rate(node_nfs_requests_total{proto=\"4\",method=~\"Read|Write\"}[10m])\n    ),\n    1\n  ) > 3\n)\n"
-        for: "15m"
-        labels:
-          severity: "warning"
-      - alert: "NfsShareWriteSlow"
-        annotations:
-          description: "Average NFSv4 WRITE on {{ $labels.export }} ({{ $labels.host }}) is above 250ms while doing >5 writes/s. The link is not the limit; this share is a poor fit for small or fsynced writes. Loopback ext4, larger I/O, or not NFS. docs/runbooks/nfs-congestion.md."
-          summary: "NFS WRITE on {{ $labels.export }} is {{ $value | humanizeDuration }}"
-        expr: "(\n  rate(node_mountstats_nfs_operations_request_time_seconds_total{operation=\"WRITE\"}[15m])\n  /\n  clamp_min(\n    rate(node_mountstats_nfs_operations_requests_total{operation=\"WRITE\"}[15m]),\n    0.2\n  ) > 0.25\n)\nand\nrate(node_mountstats_nfs_operations_requests_total{operation=\"WRITE\"}[15m]) > 5\n"
-        for: "15m"
-        labels:
-          severity: "warning"
-      - alert: "NfsShareCommitSlow"
-        annotations:
-          description: "Average NFS COMMIT (server fsync) on {{ $labels.export }} ({{ $labels.host }}) is above 1s at >0.5/s. Databases and metadata_fsync workloads do not belong on this share. docs/runbooks/nfs-congestion.md."
-          summary: "NFS COMMIT on {{ $labels.export }} is {{ $value | humanizeDuration }}"
-        expr: "(\n  rate(node_mountstats_nfs_operations_request_time_seconds_total{operation=\"COMMIT\"}[15m])\n  /\n  clamp_min(\n    rate(node_mountstats_nfs_operations_requests_total{operation=\"COMMIT\"}[15m]),\n    0.2\n  ) > 1\n)\nand\nrate(node_mountstats_nfs_operations_requests_total{operation=\"COMMIT\"}[15m]) > 0.5\n"
-        for: "15m"
-        labels:
-          severity: "warning"
-      - alert: "NfsShareLookupSlow"
-        annotations:
-          description: "LOOKUP on {{ $labels.export }} ({{ $labels.host }}) is >20/s and slower than 100ms. Stop find/du/rsync of tiny files on raw NFS; use a loopback ext4 image. docs/runbooks/nfs-congestion.md."
-          summary: "NFS LOOKUP storm on {{ $labels.export }}"
-        expr: "(\n  rate(node_mountstats_nfs_operations_request_time_seconds_total{operation=\"LOOKUP\"}[10m])\n  /\n  clamp_min(\n    rate(node_mountstats_nfs_operations_requests_total{operation=\"LOOKUP\"}[10m]),\n    0.2\n  ) > 0.1\n)\nand\nrate(node_mountstats_nfs_operations_requests_total{operation=\"LOOKUP\"}[10m]) > 20\n"
-        for: "10m"
-        labels:
-          severity: "warning"
-      - alert: "NfsShareMajorTimeouts"
-        annotations:
-          description: "{{ $labels.export }} on {{ $labels.host }} is hitting NFS major timeouts. The server is not answering. Check nfs-server on the Proxmox host. docs/runbooks/nfs-congestion.md."
-          summary: "NFS major timeouts on {{ $labels.export }}"
-        expr: "sum by (host, export) (\n  increase(node_mountstats_nfs_operations_major_timeouts_total[15m])\n) > 0\n"
-        for: "10m"
-        labels:
-          severity: "critical"
-      - alert: "NfsMountstatsMissing"
-        annotations:
-          description: "{{ $labels.host }} is doing NFS RPCs but node_exporter has no mountstats series. Enable --collector.mountstats and restart prometheus-node-exporter. Without it the per-export latency alerts are blind. docs/runbooks/nfs-congestion.md."
-          summary: "NFS mountstats missing on {{ $labels.host }}"
-        expr: "sum by (host) (rate(node_nfs_rpcs_total[15m])) > 1\nunless on (host)\ncount by (host) (node_mountstats_nfs_age_seconds_total)\n"
-        for: "30m"
         labels:
           severity: "warning"
   - name: "prometheus"
@@ -500,7 +434,6 @@ groups:
         expr: "alertmanager_config_last_reload_successful == 0"
         for: "10m"
         labels:
-      # Extreme cases only: the 30-minute average peaked at 12% (2026-11/12).
           severity: "critical"
       - alert: "AlertmanagerNotificationsFailing"
         annotations:
@@ -517,8 +450,6 @@ groups:
           description: "{{ $labels.instance }}/{{ $labels.job }}/{{ $labels.handler }} is experiencing {{ $value | humanize }}% errors"
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/grafana/grafanarequestsfailing"
           summary: "Grafana is returning 5xx on {{ $labels.instance }}"
-      # Extreme cases only: the xcloud hosts sit at 14-16% normally, the rest
-      # peaked at 2% (2026-11/12).
         expr: "100 * sum without (status_code) (instance_job_handler_statuscode:grafana_http_request_duration_seconds_count:rate5m{handler!~\"/api/datasources/proxy/:id.*|/api/ds/query|/api/tsdb/query\", status_code=~\"5..\"})\n/\nsum without (status_code) (instance_job_handler_statuscode:grafana_http_request_duration_seconds_count:rate5m{handler!~\"/api/datasources/proxy/:id.*|/api/ds/query|/api/tsdb/query\"})\n> 50\n"
         for: "5m"
         labels:
@@ -569,6 +500,7 @@ groups:
         for: "30m"
         labels:
           severity: "warning"
+      # Extreme cases only: the 30-minute average peaked at 12% (2026-11/12).
       - alert: "TailscaleNodeHighPacketLoss"
         annotations:
           description: "Packet loss between {{ $labels.host }} and {{ $labels.exported_host }} is at {{ $value | printf \"%.2f\" }}% over the last 5 minutes."
@@ -585,6 +517,8 @@ groups:
         for: "5m"
         labels:
           severity: "warning"
+      # Extreme cases only: the xcloud hosts sit at 14-16% normally, the rest
+      # peaked at 2% (2026-11/12).
       - alert: "TailscaleNodeTCPRetransmissionRate"
         annotations:
           description: "TCP retransmission rate is {{ $value | printf \"%.2f\" }}% over the last 5 minutes, indicating potential packet drop."
@@ -984,7 +918,7 @@ groups:
     rules:
       - alert: "GitLabRailsErrorRate"
         annotations:
-          description: "gitlab_sli_rails_request_error_total / total is above 5% for 10m. Check puma and Sidekiq on proxmox-gitlab-debian."
+          description: "gitlab_sli_rails_request_error_total / total is above 5% for 10m. Check gitlab and gitlab-sidekiq in the proxmox container."
           summary: "GitLab Rails error rate is {{ $value | humanizePercentage }}"
         expr: "sum (rate(gitlab_sli_rails_request_error_total[5m]))\n/\nclamp_min(sum (rate(gitlab_sli_rails_request_total[5m])), 0.01)\n> 0.05\n"
         for: "10m"
@@ -992,7 +926,7 @@ groups:
           severity: "warning"
       - alert: "GitLabSidekiqErrorRate"
         annotations:
-          description: "Background job executions are failing. Check sidekiq on proxmox-gitlab-debian and Postgres."
+          description: "Background job executions are failing. Check gitlab-sidekiq in the proxmox container and Postgres."
           summary: "GitLab Sidekiq error rate is {{ $value | humanizePercentage }}"
         expr: "sum (rate(gitlab_sli_sidekiq_execution_error_total[5m]))\n/\nclamp_min(sum (rate(gitlab_sli_sidekiq_execution_total[5m])), 0.01)\n> 0.05\n"
         for: "10m"
@@ -1056,7 +990,7 @@ groups:
           severity: "critical"
       - alert: "ZfsPoolMissing"
         annotations:
-          description: "The hdd or ssd pool is not imported and online on proxmox. The container's media, photos and backups and VM 110's disk live there. Check zpool list and zfs-import-cache.service."
+          description: "The hdd or ssd pool is not imported and online on proxmox. The container's media, photos, GitLab and backups live there. Check zpool list and zfs-import-cache.service."
           summary: "A ZFS pool is missing on proxmox"
         expr: "absent(node_zfs_zpool_state{host=\"proxmox\",zpool=\"hdd\",state=\"online\"} == 1) or absent(node_zfs_zpool_state{host=\"proxmox\",zpool=\"ssd\",state=\"online\"} == 1)"
         for: "5m"

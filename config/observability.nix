@@ -46,9 +46,6 @@ in
       enabledCollectors = [
         "systemd"
         "ethtool"
-        # Per NFS export: WRITE/COMMIT/LOOKUP latency, vfs events, timeouts.
-        # Off by default in node_exporter 1.12. ~700 series per mount.
-        "mountstats"
       ];
       extraFlags = [
         "--collector.textfile.directory=/var/lib/prometheus-node-exporter"
@@ -156,7 +153,6 @@ in
     hosts = config.fleet.inventory.nixosHosts ++ [
       "1.1.1.1"
       "proxmox"
-      "proxmox-gitlab-debian"
     ];
   };
   systemd.services.prometheus-smokeping-exporter = {

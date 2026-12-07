@@ -2,7 +2,6 @@
 # Quarterly hypervisor window, one gated step per subcommand.
 #
 #   ./scripts/updates-proxmox.sh check
-#   ./scripts/updates-proxmox.sh snapshot
 #   ./scripts/updates-proxmox.sh upgrade
 #   ./scripts/updates-proxmox.sh dkms-gate
 #   CONFIRM=yes ./scripts/updates-proxmox.sh shutdown-guests
@@ -10,7 +9,7 @@
 #   ./scripts/updates-proxmox.sh start-guests
 #   ./scripts/updates-proxmox.sh verify
 #
-# Nothing here reboots or stops a VM without CONFIRM=yes, and `upgrade` is
+# Nothing here reboots or stops the container without CONFIRM=yes, and `upgrade` is
 # only ever `--tags apt_upgrade` (never a tag that includes the packages role).
 # The whole fleet is down for 10 to 12 minutes while this runs. Halts on the
 # first failure: no rollback, no next step.
@@ -21,12 +20,10 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/updates-lib.sh
 . scripts/updates-lib.sh
 
-# VM 110 (GitLab) and the proxmox container need the host's ZFS pools.
-APP_VMS="110"
 VF_COUNT=16
 
 usage() {
-	echo "usage: $0 check | snapshot | upgrade | dkms-gate | shutdown-guests | reboot | start-guests | verify" >&2
+	echo "usage: $0 check | upgrade | dkms-gate | shutdown-guests | reboot | start-guests | verify" >&2
 	exit 64
 }
 
@@ -34,38 +31,14 @@ need_confirm() {
 	[ "${CONFIRM:-}" = yes ] || die "$1 needs CONFIRM=yes (full outage; docs/runbooks/updates.md)"
 }
 
-vm_running() {
-	local out
-	out=$(rsh "$PROXMOX_HOST" "qm status $1") || return 2
-	case "$out" in
-	*"status: running"*) return 0 ;;
-	*) return 1 ;;
-	esac
-}
-
 container_running() {
 	rsh "$PROXMOX_HOST" "systemctl is-active --quiet systemd-nspawn@proxmox"
 }
 
-# Refuse to continue while a VM in the list, or the container, is running.
 require_stopped() {
-	local vmid rc
-	for vmid in "$@"; do
-		rc=0
-		vm_running "$vmid" || rc=$?
-		case "$rc" in
-		0) die "VM $vmid is still running" ;;
-		1) ;;
-		*) die "could not read the state of VM $vmid" ;;
-		esac
-	done
 	if container_running; then
 		die "the proxmox container is still running"
 	fi
-}
-
-hv_snapshot_name() {
-	echo "pre-update-hv-$(date +%F)"
 }
 
 newest_kernel() {
@@ -76,15 +49,7 @@ cmd_check() {
 	make proxmox-host-check
 }
 
-cmd_snapshot() {
-	take_snapshot "$(hv_snapshot_name)"
-	echo "Dataset snapshot ${ROOT_DATASET}@$(hv_snapshot_name) covers VM 110. The container's state is in the nightly proxmox-state copy."
-}
-
 cmd_upgrade() {
-	local rc=0
-	has_snapshot "$(hv_snapshot_name)" || rc=$?
-	[ "$rc" -eq 0 ] || die "VM 110 has no $(hv_snapshot_name); run: make updates-proxmox CMD=snapshot"
 	(cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml --tags apt_upgrade)
 	echo "Upgrade done. Do not reboot yet: run make updates-proxmox CMD=dkms-gate."
 }
@@ -168,32 +133,17 @@ EOF
 }
 
 cmd_shutdown_guests() {
-	local vmid rc
 	need_confirm shutdown-guests
 	echo "stopping the proxmox container"
 	rsh "$PROXMOX_HOST" "systemctl stop systemd-nspawn@proxmox" || die "the container did not stop. Halted."
-	for vmid in $APP_VMS; do
-		rc=0
-		vm_running "$vmid" || rc=$?
-		case "$rc" in
-		0)
-			echo "shutting down VM $vmid"
-			rsh "$PROXMOX_HOST" "qm shutdown $vmid --timeout 120" || die "VM $vmid did not shut down. Halted."
-			;;
-		1) echo "VM $vmid already stopped" ;;
-		*) die "could not read the state of VM $vmid" ;;
-		esac
-	done
-	# shellcheck disable=SC2086 # one VMID per word
-	require_stopped $APP_VMS
-	echo "OK: the container and VM 110 stopped."
+	require_stopped
+	echo "OK: the container stopped."
 }
 
 cmd_reboot() {
 	local before
 	need_confirm reboot
-	# shellcheck disable=SC2086 # one VMID per word
-	require_stopped $APP_VMS
+	require_stopped
 	before=$(boot_id "$PROXMOX_HOST")
 	echo "rebooting $PROXMOX_HOST"
 	# ssh drops while the host goes down; that is expected.
@@ -203,7 +153,7 @@ cmd_reboot() {
 	# SSH answers before boot is done (tailscaled, the container): wait for it.
 	poll "$(cap 600)" "$PROXMOX_HOST finished booting" host_booted ||
 		die "$PROXMOX_HOST did not finish booting: systemctl list-jobs on the host."
-	echo "OK: host is back. VM 110 and the container start on their own; if they are not up, run start-guests."
+	echo "OK: host is back. The container starts on its own; if it is not up, run start-guests."
 }
 
 # host_booted: boot finished, whether or not some unit failed.
@@ -221,22 +171,9 @@ pools_online() {
 		printf '%s\n' "$out" | grep -Fx "$(printf 'ssd\tONLINE')" >/dev/null
 }
 
-# start-guests: start whatever is not running, once the pools are online.
+# start-guests: start the container if it is not running, once the pools are online.
 cmd_start_guests() {
-	local vmid rc
-	pools_online || die "the hdd and ssd pools are not both ONLINE. Guests not started."
-	for vmid in $APP_VMS; do
-		rc=0
-		vm_running "$vmid" || rc=$?
-		case "$rc" in
-		0) echo "VM $vmid already running" ;;
-		1)
-			rsh "$PROXMOX_HOST" "qm start $vmid"
-			echo "started VM $vmid"
-			;;
-		*) die "could not read the state of VM $vmid" ;;
-		esac
-	done
+	pools_online || die "the hdd and ssd pools are not both ONLINE. Container not started."
 	if container_running; then
 		echo "the proxmox container is already running"
 	else
@@ -255,15 +192,14 @@ prom_igpu_bound() {
 }
 
 cmd_verify() {
-	local newest running vfs list vmid state host igpu
+	local newest running vfs list vmid igpu
 	newest=$(newest_kernel)
 	running=$(rsh "$PROXMOX_HOST" "uname -r")
 	[ "$running" = "$newest" ] || die "running kernel $running is not the newest installed $newest"
 	echo "ok: running kernel $running"
 	rsh "$PROXMOX_HOST" "pveversion"
 
-	# The PF's own count. Counting enp2s0f0v* netdevs is wrong while the VMs
-	# run: VFs passed through to a VM are bound to vfio-pci and have no netdev.
+	# The PF's own count.
 	vfs=$(rsh "$PROXMOX_HOST" "cat /sys/class/net/enp2s0f0np0/device/sriov_numvfs" || true)
 	[ "$vfs" = "$VF_COUNT" ] || die "expected $VF_COUNT SR-IOV VFs, found ${vfs:-none}"
 	echo "ok: $vfs SR-IOV VFs"
@@ -276,24 +212,17 @@ cmd_verify() {
 	echo "ok: iGPU on xe"
 
 	list=$(rsh "$PROXMOX_HOST" "qm list" | awk 'NR > 1 { print $1, $3 }')
-	for vmid in $APP_VMS; do
-		state=$(printf '%s\n' "$list" | awk -v id="$vmid" '$1 == id { print $2 }')
-		[ "$state" = running ] || die "VM $vmid is ${state:-absent}, expected running"
-	done
-	for vmid in 101 102 103 106 107 109 111 112; do
+	for vmid in 101 102 103 106 107 109 110 111 112; do
 		if printf '%s\n' "$list" | awk -v id="$vmid" '$1 == id { found = 1 } END { exit !found }'; then
 			die "VM $vmid exists; it was destroyed and must not come back"
 		fi
 	done
 	pools_online || die "the hdd and ssd pools are not both ONLINE"
-	echo "ok: VM 110 running, retired VMs absent, pools online"
+	echo "ok: retired VMs absent, pools online"
 
 	poll "$(cap 600)" "the proxmox container is up with no failed units" container_ok ||
 		die "the proxmox container is down or has failed units. Halted."
 
-	for host in $GUEST_HOSTS; do
-		verify_guest "$host" || die "verify failed on $host. Halted."
-	done
 	poll "$(cap 180)" 'node_hardware_pci_driver_bound{device_name="igpu"} = 1' prom_igpu_bound ||
 		die "node_hardware_pci_driver_bound for the iGPU is not 1"
 	echo "OK: hypervisor verified. Also look at the fleet-hardware dashboard."
@@ -302,7 +231,6 @@ cmd_verify() {
 [ "$#" -eq 1 ] || usage
 case "$1" in
 check) cmd_check ;;
-snapshot) cmd_snapshot ;;
 upgrade) cmd_upgrade ;;
 dkms-gate) cmd_dkms_gate ;;
 shutdown-guests) cmd_shutdown_guests ;;

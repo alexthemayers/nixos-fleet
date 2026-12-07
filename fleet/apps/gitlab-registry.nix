@@ -1,5 +1,5 @@
 {
-  host = "proxmox-gitlab-debian";
+  host = "proxmox";
   port = 5005;
   module = null;
   edge = {

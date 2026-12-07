@@ -101,25 +101,46 @@
     in
     {
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
-      packages = forAllSystems (pkgs: {
-        # Tools the GitLab CI job adds on top of the nixos/nix image.
-        ci-tools = pkgs.symlinkJoin {
-          name = "ci-tools";
-          paths = [
-            pkgs.ansible
-            pkgs.ansible-lint
-            pkgs.bash
-            pkgs.coreutils
-            pkgs.findutils
-            pkgs.git
-            pkgs.gnugrep
+      packages = forAllSystems (
+        pkgs:
+        nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (import ./packages/gitlab pkgs)
+        // {
+          # Tools the GitLab CI job adds on top of the nixos/nix image.
+          ci-tools = pkgs.symlinkJoin {
+            name = "ci-tools";
+            paths = [
+              pkgs.ansible
+              pkgs.ansible-lint
+              pkgs.bash
+              pkgs.coreutils
+              pkgs.findutils
+              pkgs.git
+              pkgs.gnugrep
+              pkgs.gnumake
+              pkgs.gnused
+              pkgs.shellcheck
+            ];
+          };
+        }
+      );
+      devShells = forAllSystems (pkgs: {
+        # scripts/update-gitlab.py (make update-gitlab).
+        gitlab-update = pkgs.mkShell {
+          packages = [
+            (pkgs.python3.withPackages (p: [
+              p.packaging
+              p.requests
+            ]))
+            pkgs.bundix
+            pkgs.bundler
+            pkgs.curl
             pkgs.gnumake
-            pkgs.gnused
-            pkgs.shellcheck
+            pkgs.gnutar
+            pkgs.bzip2
+            pkgs.nurl
+            pkgs.prefetch-yarn-deps
           ];
         };
-      });
-      devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           buildInputs = [
             deploy-rs.packages.${pkgs.stdenv.hostPlatform.system}.deploy-rs

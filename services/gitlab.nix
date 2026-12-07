@@ -1,0 +1,214 @@
+# GitLab CE in the proxmox container, from our copy of nixpkgs' packages
+# (packages/gitlab, bumped with `make update-gitlab`).
+# State: /var/gitlab/state (repos, uploads, artifacts) and the registry's
+# blobs, both bound from the host's ssd pool. Database on xcloud-postgres
+# through PgBouncer. docs/services/gitlab.md
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  secret = name: {
+    owner = "gitlab";
+    restartUnits = [ "gitlab.service" ];
+  };
+  secretPath = name: config.sops.secrets.${name}.path;
+  registryKeys = "/var/lib/gitlab-registry-keys";
+in
+{
+  nixpkgs.overlays = [ (final: prev: import ../packages/gitlab final) ];
+
+  sops.secrets = lib.genAttrs [
+    "gitlab/secret"
+    "gitlab/otp"
+    "gitlab/db_encryption_secret"
+    "gitlab/jws"
+    "gitlab/root_password"
+    "gitlab/client_secret"
+    "gitlab/active_record/primary"
+    "gitlab/active_record/deterministic"
+    "gitlab/active_record/salt"
+    "gitlab/db_password"
+  ] secret;
+
+  services.gitlab = {
+    enable = true;
+    host = "gitlab.alexmayers.co.za";
+    port = 443;
+    https = true;
+    statePath = "/var/gitlab/state";
+
+    databaseCreateLocally = false;
+    databaseHost = "xcloud-postgres";
+    databaseName = "gitlab";
+    databaseUsername = "gitlab";
+    databasePasswordFile = secretPath "gitlab/db_password";
+    databasePool = 5;
+    # PgBouncer runs the gitlab pool in transaction mode.
+    extraDatabaseConfig = {
+      port = 5432;
+      prepared_statements = false;
+    };
+
+    initialRootEmail = "a.mayers102@gmail.com";
+    initialRootPasswordFile = secretPath "gitlab/root_password";
+    secrets = {
+      secretFile = secretPath "gitlab/secret";
+      otpFile = secretPath "gitlab/otp";
+      dbFile = secretPath "gitlab/db_encryption_secret";
+      jwsFile = secretPath "gitlab/jws";
+      activeRecordPrimaryKeyFile = secretPath "gitlab/active_record/primary";
+      activeRecordDeterministicKeyFile = secretPath "gitlab/active_record/deterministic";
+      activeRecordSaltFile = secretPath "gitlab/active_record/salt";
+    };
+
+    puma.workers = 2;
+    puma.threadsMin = 1;
+    puma.threadsMax = 4;
+    sidekiq.concurrency = 10;
+    extraEnv = {
+      RUBY_GC_MALLOC_LIMIT = "67108864";
+      RUBY_GC_MALLOC_LIMIT_MAX = "134217728";
+      RUBY_GC_OLDMALLOC_LIMIT = "67108864";
+      RUBY_GC_OLDMALLOC_LIMIT_MAX = "134217728";
+      RUBY_GC_MALLOC_LIMIT_GROWTH_FACTOR = "1.05";
+    };
+
+    # 03:00, after the 02:00 Postgres dump; copied to the backup relay below.
+    backup = {
+      startAt = "03:00";
+      keepTime = 48;
+    };
+
+    registry = {
+      enable = true;
+      externalAddress = "registry.alexmayers.co.za";
+      externalPort = 443;
+      certFile = "${registryKeys}/registry.crt";
+      keyFile = "${registryKeys}/registry.key";
+      storagePath = "/var/lib/gitlab-container-registry";
+      databaseCreateLocally = false;
+      settings = {
+        # Filesystem metadata, as on Omnibus.
+        database.enabled = false;
+        http.addr = ":5005";
+      };
+    };
+
+    extraConfig = {
+      gitlab = {
+        email_enabled = true;
+        email_from = "a.mayers102@gmail.com";
+        email_display_name = "Alex Mayers GitLab";
+        email_reply_to = "a.mayers102@gmail.com";
+        # xcloud-caddy reaches us over the tailnet.
+        trusted_proxies = [ "100.64.0.0/10" ];
+      };
+      gravatar.enabled = true;
+      # Prometheus scrapes Sidekiq over the tailnet (job gitlab-sidekiq).
+      # GitLab reads `enabled`; the module's own `enable` does nothing.
+      monitoring.sidekiq_exporter = {
+        enabled = true;
+        address = "0.0.0.0";
+        port = 8082;
+      };
+      monitoring.ip_whitelist = [
+        "127.0.0.0/8"
+        "100.64.0.0/10"
+      ];
+      # The module points the API at the external address over http.
+      registry.api_url = "http://127.0.0.1:5005/";
+      omniauth = {
+        enabled = true;
+        allow_single_sign_on = [ "openid_connect" ];
+        block_auto_created_users = true;
+        auto_link_user = [ "openid_connect" ];
+        auto_sign_in_with_provider = "openid_connect";
+        providers = [
+          {
+            name = "openid_connect";
+            label = "Keycloak";
+            args = {
+              name = "openid_connect";
+              scope = [
+                "openid"
+                "profile"
+                "email"
+              ];
+              response_type = "code";
+              issuer = "https://identity.alexmayers.co.za/realms/master";
+              client_auth_method = "basic";
+              discovery = true;
+              uid_field = "preferred_username";
+              client_options = {
+                identifier = "gitlab";
+                secret._secret = secretPath "gitlab/client_secret";
+                redirect_uri = "https://gitlab.alexmayers.co.za/users/auth/openid_connect/callback";
+              };
+            };
+          }
+        ];
+      };
+    };
+  };
+
+  # The registry signs nothing users keep: its token key can be new.
+  systemd.services.gitlab-registry-keys = {
+    description = "Make the GitLab registry token key";
+    wantedBy = [ "gitlab-container-registry.service" ];
+    before = [
+      "gitlab-container-registry.service"
+      "gitlab-config.service"
+    ];
+    requiredBy = [ "gitlab-config.service" ];
+    serviceConfig.Type = "oneshot";
+    path = [ pkgs.openssl ];
+    script = ''
+      install -d -m 0755 -o root -g root ${registryKeys}
+      if [ ! -s ${registryKeys}/registry.key ]; then
+        openssl req -x509 -newkey rsa:4096 -nodes -days 3650 -subj /CN=gitlab-issuer \
+          -keyout ${registryKeys}/registry.key -out ${registryKeys}/registry.crt
+      fi
+      chown gitlab:gitlab ${registryKeys}/registry.key
+      chmod 0400 ${registryKeys}/registry.key
+      chmod 0444 ${registryKeys}/registry.crt
+    '';
+  };
+
+  # Off-host copy: the backup relay.
+  systemd.services.gitlab-backup.serviceConfig.ExecStartPost =
+    "+${pkgs.bash}/bin/bash -c 'install -m 0600 -o backup-relay -g backup-relay \"$(ls -t /var/gitlab/state/backup/*_gitlab_backup.tar | head -1)\" /mnt/nfs/backup-relay/gitlab_backups/'";
+
+  # Workhorse listens only on a socket; xcloud-caddy needs TCP.
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = false;
+    virtualHosts.gitlab = {
+      listen = [
+        {
+          addr = "0.0.0.0";
+          port = 8080;
+        }
+      ];
+      locations."/" = {
+        proxyPass = "http://unix:/run/gitlab/gitlab-workhorse.socket";
+        # Live UI updates (/-/cable) are websockets.
+        proxyWebsockets = true;
+        extraConfig = ''
+          client_max_body_size 0;
+          proxy_read_timeout 300;
+          proxy_request_buffering off;
+          proxy_buffering off;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto https;
+          proxy_set_header X-Forwarded-Ssl on;
+        '';
+      };
+    };
+  };
+  users.users.nginx.extraGroups = [ "gitlab" ];
+}
