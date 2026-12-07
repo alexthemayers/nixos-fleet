@@ -7,6 +7,7 @@
     domain = "budget.alexmayers.co.za";
     rateLimitZone = "budget";
     auth = "forward";
+    allowedGroups = [ "actual user" ];
     waf = false;
   };
   probe.public = true;

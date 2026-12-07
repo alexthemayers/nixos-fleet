@@ -1,0 +1,139 @@
+:root {
+  --fleet-bg: #000;
+  --fleet-card: #111317;
+  --fleet-field: #0c0e11;
+  --fleet-border: #23262d;
+  --fleet-text: #e7e9ee;
+  --fleet-muted: #8a909b;
+  --fleet-accent: #8b9cff;
+  --fleet-accent-hover: #a5b2ff;
+  --fleet-radius: 10px;
+
+  --pf-v5-global--link--Color: var(--fleet-accent);
+  --pf-v5-global--link--Color--hover: var(--fleet-accent-hover);
+  --pf-v5-global--Color--100: var(--fleet-text);
+  --pf-v5-global--Color--200: var(--fleet-muted);
+  --pf-v5-global--FontFamily--text: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+}
+
+.login-pf body {
+  background: var(--fleet-bg);
+  color: var(--fleet-text);
+}
+
+/* Layout: one centred column that never overflows a phone */
+.pf-v5-c-login {
+  min-height: 100vh;
+  align-items: center;
+  padding: 0;
+}
+
+.pf-v5-c-login__container {
+  grid-template-columns: minmax(0, 24rem);
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline: 1rem;
+}
+
+/* No heading above the card */
+#kc-header {
+  display: none;
+}
+
+/* Card */
+.pf-v5-c-login__main {
+  background: var(--fleet-card);
+  border: 1px solid var(--fleet-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding-block: 0.5rem;
+}
+
+.pf-v5-c-login__main-header {
+  border-top: none;
+  padding-bottom: 0;
+}
+
+#kc-page-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fleet-text);
+}
+
+.pf-v5-c-form__label-text {
+  color: var(--fleet-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* Fields: one thin border, accent on focus */
+.pf-v5-c-form-control {
+  background: var(--fleet-field) !important;
+  border-radius: var(--fleet-radius);
+}
+
+.pf-v5-c-form-control::before {
+  border: 1px solid var(--fleet-border) !important;
+  border-radius: var(--fleet-radius);
+}
+
+.pf-v5-c-form-control::after {
+  border: none !important;
+}
+
+.pf-v5-c-form-control:focus-within::before {
+  border-color: var(--fleet-accent) !important;
+}
+
+.pf-v5-c-form-control > input:focus {
+  outline: none;
+}
+
+/* Password field + show/hide button read as one control */
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:first-child .pf-v5-c-form-control,
+.pf-v5-c-input-group > .pf-v5-c-input-group__item:first-child .pf-v5-c-form-control::before {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.pf-v5-c-button.pf-m-control {
+  background: var(--fleet-field);
+  color: var(--fleet-muted);
+  border: 1px solid var(--fleet-border);
+  border-inline-start: none;
+  border-radius: 0 var(--fleet-radius) var(--fleet-radius) 0;
+}
+
+.pf-v5-c-button.pf-m-control::after {
+  border: none !important;
+}
+
+/* Buttons */
+.pf-v5-c-button {
+  border-radius: var(--fleet-radius);
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--fleet-accent);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--fleet-accent-hover);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--fleet-accent-hover);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--fleet-accent-hover);
+  --pf-v5-c-button--m-primary--Color: var(--fleet-bg);
+  --pf-v5-c-button--m-primary--hover--Color: var(--fleet-bg);
+  --pf-v5-c-button--m-primary--focus--Color: var(--fleet-bg);
+  --pf-v5-c-button--m-primary--active--Color: var(--fleet-bg);
+  padding-block: 0.65rem;
+}
+
+.pf-v5-c-alert {
+  border-radius: var(--fleet-radius);
+}
+
+.pf-v5-c-login__main-footer-band {
+  border-top: none;
+  color: var(--fleet-muted);
+}

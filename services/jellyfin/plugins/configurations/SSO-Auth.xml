@@ -31,7 +31,7 @@
           <FolderRoleMappings />
           <RoleClaim>roles</RoleClaim>
           <OidScopes />
-          <DefaultProvider>Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider</DefaultProvider>
+          <DefaultProvider>Jellyfin.Server.Implementations.Users.InvalidAuthProvider</DefaultProvider>
           <SchemeOverride>https</SchemeOverride>
           <PortOverride xsi:nil="true" />
           <NewPath>true</NewPath>
@@ -58,6 +58,14 @@
               </key>
               <value>
                 <guid>b9fee142-b675-462d-b676-e962a69eaf4d</guid>
+              </value>
+            </item>
+            <item>
+              <key>
+                <string>tim.mayers</string>
+              </key>
+              <value>
+                <guid>ee1f806e-f361-444d-aee9-243602f70352</guid>
               </value>
             </item>
           </CanonicalLinks>

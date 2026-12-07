@@ -16,7 +16,8 @@ decision a future reader would find surprising.
 | CI is lint only; merging deploys nothing. The operator runs `make deploy*`. | Production changes stay an explicit action. |
 | The Proxmox host is Ansible (`ansible/`), with no secrets. | It is plain Debian; secrets belong to the container (sops). |
 | Keycloak uses realm `master`; `/admin*` is aborted at the edge unless from `100.64.0.0/10`. | Admin console must not face the internet. |
-| Jellyfin and Grafana access come from Keycloak client roles on the `roles` claim; admin is group `jellyfin admin` / `grafana admin`. | Membership lives in Keycloak, not in each app. |
+| App access is Keycloak groups → client roles `<app>:<level>`; each gated client has its own browser flow that denies users without the app's lowest role. Nothing app-related is in `default-roles-master`. | Accounts for friends and family start with no access; membership lives in Keycloak, not in each app. |
+| Jellyfin users get `InvalidAuthProvider`: SSO and Quick Connect only. | SSO users have no password, and Jellyfin accepts an empty one. |
 | Jellyfin config files are managed from the repo (`services/jellyfin/`); new SSO CanonicalLinks are merged back by hand. | UI changes otherwise vanish on restart; links are runtime identity. |
 | Jellyfin transcode throttling stays on (180 s delay, 720 s segment keep). | Stops transcodes racing ahead and filling the cache. |
 | Radarr/Sonarr own acquisition, write NFO files and refresh Jellyfin; Bazarr writes external `.srt`. Anime and Documentaries keep sidecar NFOs. | *arr has the TMDB/TVDB match; Jellyfin sees imports without a scan. |

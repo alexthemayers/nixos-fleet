@@ -175,7 +175,7 @@ in
           signout_redirect_url = "${kc}/logout?post_logout_redirect_uri=https://grafana.alexmayers.co.za/login";
           allow_assign_grafana_admin = true;
           role_attribute_strict = true;
-          role_attribute_path = "contains(roles[*], 'grafana:admin') && 'GrafanaAdmin' || contains(roles, 'grafana:admin') && 'GrafanaAdmin' || contains(roles[*], 'grafana:read') && 'Viewer' || contains(roles, 'grafana:read') && 'Viewer'";
+          role_attribute_path = "contains(roles[*], 'grafana:admin') && 'GrafanaAdmin' || contains(roles, 'grafana:admin') && 'GrafanaAdmin' || contains(roles[*], 'grafana:edit') && 'Editor' || contains(roles, 'grafana:edit') && 'Editor' || contains(roles[*], 'grafana:read') && 'Viewer' || contains(roles, 'grafana:read') && 'Viewer'";
         };
     };
     provision = {
