@@ -9,7 +9,7 @@ let
   configFile = (pkgs.formats.yaml { }).generate "hermes-config.yaml" {
     model = {
       provider = "anthropic";
-      default = "claude-sonnet-5-5";
+      default = "claude-haiku-5-5";
     };
     terminal.backend = "local";
     approvals.deny = [
