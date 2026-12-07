@@ -22,4 +22,5 @@ Gotchas:
   `/mnt/nfs/media/.tdarr-cache`. The flow copies each original to
   `/mnt/nfs/media/arr-stack/tdarr/backup` before replacing it, and nothing
   prunes that folder.
-- Tdarr's node is paused at every start (`startPaused` in `services/media.nix`).
+- `arr-stack/tdarr` must stay `tdarr:media`: owned by the old guest's uid,
+  every job failed on `mkdir` of the backup folder (2026-12-07).

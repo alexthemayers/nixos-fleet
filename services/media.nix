@@ -31,8 +31,7 @@ in
   };
 
   # Web UI :8265, server :8266. State restored from the old guest (2026-12-06).
-  # The Fleet AV1 flow re-encodes Movies in place on the iGPU (av1_qsv). The
-  # node is paused at every start until startPaused is false.
+  # The Fleet AV1 flow re-encodes Movies in place on the iGPU (av1_qsv).
   # Tdarr is unfree; the container allows only these.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
@@ -45,7 +44,7 @@ in
     enable = true;
     libraryDir = [ "/mnt/nfs/media" ];
     nodes.main = {
-      startPaused = true;
+      startPaused = false;
       workers = {
         transcodeGPU = 1;
         transcodeCPU = 0;
