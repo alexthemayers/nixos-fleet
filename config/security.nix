@@ -31,13 +31,22 @@
       "-w /etc/sysctl.d -p wa -k kernel_params"
       "-a always,exit -F arch=b64 -S init_module -S delete_module -S finit_module -k module_load"
 
-      # Track permission/ownership changes
-      "-a always,exit -F arch=b64 -S chmod -S fchmod -S fchmodat -k perm_mod"
-      "-a always,exit -F arch=b64 -S chown -S fchown -S fchownat -S lchown -k perm_mod"
+      # Track permission/ownership changes made from a login session. Daemons
+      # (auid unset) chmod their own files all day, the textfile exporters
+      # every minute.
+      "-a always,exit -F arch=b64 -S chmod -S fchmod -S fchmodat -F auid!=unset -k perm_mod"
+      "-a always,exit -F arch=b64 -S chown -S fchown -S fchownat -S lchown -F auid!=unset -k perm_mod"
 
       # Track privilege execution system calls
       "-a always,exit -F arch=b64 -S setuid -S setgid -S setresuid -S setresgid -k privilege_escalation"
     ];
+  };
+  # auditd only drains the kernel's queue; journald (and so Loki) keeps the
+  # records. Without a reader the kernel's queue overflows and it prints
+  # every record again, plus "hold queue overflow", to the kernel log.
+  security.auditd = {
+    enable = true;
+    settings.write_logs = false;
   };
 
   security.polkit.extraConfig = ''

@@ -35,6 +35,14 @@
   # groups here must match them or the apps can't open renderD128.
   users.groups.render.gid = lib.mkForce 104;
   users.groups.video.gid = lib.mkForce 44;
+
+  # The container shares the host's UID/GID numbers (PrivateUsers=no). NixOS
+  # gives messagebus 4, which is the host's sync user and adm group (adm reads
+  # every journal). The host keeps its own accounts in 328-399 (roles/system).
+  # NixOS never renumbers an existing account: edit /etc/passwd, /etc/group
+  # and /var/lib/nixos/{uid,gid}-map by hand when changing these.
+  users.users.messagebus.uid = lib.mkForce 980;
+  users.groups.messagebus.gid = lib.mkForce 980;
   hardware.graphics = {
     enable = true;
     extraPackages = [

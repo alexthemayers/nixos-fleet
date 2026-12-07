@@ -1,120 +1,122 @@
+# journald → Loki, on every host (config/observability.nix and
+# ansible/roles/vector). Each host fills in its name at "host" below.
+#
+# Loki labels: host, service, and container for the proxmox container's
+# lines on the Proxmox host (set in roles/vector). Everything else goes in
+# the JSON line, so the number of streams stays small.
+
+# Loki rejects a line more than ~1h older than the newest in its stream. A
+# first start replays the journal (audit especially) and 400s the ingester:
+# drop those here. journald still has them.
 ts = .timestamp
-# Loki unordered writes reject entries older than ~2h. First-start
-# journal catch-up (audit especially) 400s the ingester and stalls
-# /ready. Drop those here; journald still has them.
 ts_unix, tserr = to_unix_timestamp(ts)
 now_unix = to_unix_timestamp(now())
 if tserr == null && now_unix - ts_unix > 3600 {
   abort
 }
-host_name = "@host@"
-message = string(.message) ?? ""
-unit = string(._SYSTEMD_UNIT) ?? ""
-ident = string(.SYSLOG_IDENTIFIER) ?? ""
-transport = string(._TRANSPORT) ?? ""
-priority_raw = string(.PRIORITY) ?? ""
-facility_raw = string(.SYSLOG_FACILITY) ?? ""
 
-service = ""
+# The unit a line belongs to, as `journalctl -u` sees it: systemd's own
+# lines about a unit (Started, Failed, …) carry UNIT; everything else
+# carries the sender's _SYSTEMD_UNIT.
+unit = string(.UNIT) ?? string(._SYSTEMD_UNIT) ?? ""
+ident = string(.SYSLOG_IDENTIFIER) ?? ""
+
+# service: the unit without its type and instance, so short-lived units
+# share one stream (sshd@3-…:22-…:5555.service → sshd, session-12.scope →
+# session, run-p123-i456.service → run, var-log-journal-<id>.mount →
+# var-log-journal).
+service = ident
 if unit != "" {
-  service = replace(unit, r'\.[^.]+$', "")
-} else if ident != "" {
-  service = ident
+  service = replace(unit, r'\.(service|scope|slice|socket|mount|automount|swap|timer|path|target|device)$', "")
+  service = replace(service, r'@.*$', "")
+  service = replace(service, r'^session-c?\d+$', "session")
+  service = replace(service, r'^run-.*$', "run")
+  service = replace(service, r'-[0-9a-f]{12,}$', "")
 }
 if service == "" {
   service = "unknown"
 }
 
-job = "systemd-journal"
-if unit != "" {
-  job = service
-} else if ident != "" {
-  job = ident
-}
-if transport == "kernel" {
-  job = "kernel"
-}
+message = string(.message) ?? ""
+# Colour codes (Immich, Tdarr) only get in the way of searching.
+message = replace(message, r'\x1b\[[0-9;]*[A-Za-z]', "")
 
-syslog_id = ident
-if syslog_id == "" {
-  syslog_id = service
-}
+# Secrets that apps put in URLs and log lines. Caddy also strips them at the
+# source (services/caddy.nix); this catches every other app.
+message = replace(message, r'(?i)([?&](?:api_?key|access_token|refresh_token|id_token|token|key|code|session_code|password|signature|sig)=)[^&\s"\\]+', "${1}REDACTED")
+message = replace(message, r'(?i)\b([a-z_]*(?:password|passwd|secret|api_?key))=[^&\s"\\,;]+', "${1}=REDACTED")
+message = replace(message, r'(?i)("(?:[a-z_-]*password|[a-z_-]*secret|api_?key|access_token|refresh_token|[a-z_-]*-token)"\s*:\s*\[?\s*")[^"]*', "${1}REDACTED")
+message = replace(message, r'\b(gl(?:pat|rt|dt|cbt|ptt|ft|imt|oas|soat|agent|wt|ffct)-)[A-Za-z0-9_.-]{8,}', "${1}REDACTED")
+message = replace(message, r'\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*', "REDACTED")
+message = replace(message, r'(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{16,}', "${1}REDACTED")
 
-syslog_facility_label = "journal"
-if facility_raw == "4" || facility_raw == "10" {
-  syslog_facility_label = "auth"
-}
-if ident == "audit" {
-  syslog_facility_label = "audit"
-}
-
+# level: journald's priority, but a line written to stdout is always "info"
+# there. For those, use the level the app wrote into the line itself.
 levels = ["emergency", "alert", "critical", "error", "warning", "notice", "info", "debug"]
-facilities = ["kern", "user", "mail", "daemon", "auth", "syslog", "lpr", "news", "uucp", "cron", "authpriv", "ftp", "ntp", "security", "console", "clock", "local0", "local1", "local2", "local3", "local4", "local5", "local6", "local7"]
-
 level = "info"
-pri, perr = to_int(priority_raw)
+pri, perr = to_int(string(.PRIORITY) ?? "")
 if perr == null && pri >= 0 && pri <= 7 {
   level = get(levels, [pri]) ?? "info"
 }
+if level == "info" {
+  written = ""
+  if starts_with(message, "{") {
+    # JSON: Caddy, Grafana, Jellyfin, Loki, Prometheus (level); GitLab (severity).
+    parsed, err = parse_json(message)
+    if err == null && is_object(parsed) {
+      written = string(parsed.level) ?? string(parsed.severity) ?? ""
+    }
+  } else {
+    # logfmt (Go exporters, Gitaly, Vikunja): level=info.
+    found, err = parse_regex(message, r'(?:^|\s)(?:level|lvl)="?(?P<l>[A-Za-z]+)')
+    # Nest (Immich): [Nest] 1234  - 12/7/2026, 1:37:30 PM   ERROR [Ctx] …
+    if err != null {
+      found, err = parse_regex(message, r'^\[Nest\] \d+\s+- .*?\s(?P<l>ERROR|WARN|LOG|DEBUG|VERBOSE|FATAL)\s')
+    }
+    # NLog (*arr): [Warn] …; Tdarr: [2026-…] [ERROR] …
+    if err != null {
+      found, err = parse_regex(message, r'^(?:\[[^\]]*\d[^\]]*\] )?\[(?P<l>[A-Za-z]+)\]')
+    }
+    # ntfy, FlareSolverr: 2026/12/07 13:37:30 WARN …
+    if err != null {
+      found, err = parse_regex(message, r'^\S+ \S+ (?P<l>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b')
+    }
+    if err == null {
+      written = string(found.l) ?? ""
+    }
+  }
+  names = {
+    "trace": "debug", "trc": "debug", "debug": "debug", "dbg": "debug", "verbose": "debug", "vrb": "debug",
+    "info": "info", "information": "info", "inf": "info", "log": "info",
+    "notice": "notice",
+    "warn": "warning", "warning": "warning", "wrn": "warning",
+    "error": "error", "err": "error", "eror": "error",
+    "fatal": "critical", "ftl": "critical", "panic": "critical", "crit": "critical", "critical": "critical",
+    "alert": "alert", "emerg": "emergency", "emergency": "emergency",
+  }
+  level = string(get(names, [downcase(written)]) ?? null) ?? level
+}
 
-facility_name = null
-fac, ferr = to_int(facility_raw)
-if ferr == null && fac >= 0 && fac <= 23 {
-  facility_name = get(facilities, [fac]) ?? null
-}
-
-syslog = { "present": true, "level": level }
-if facility_name != null {
-  syslog.facility = facility_name
-}
-if ident != "" {
-  syslog.identifier = ident
-}
-if exists(._PID) {
-  syslog.pid = ._PID
-}
-if exists(._UID) {
-  syslog.uid = ._UID
-}
-if exists(._GID) {
-  syslog.gid = ._GID
-}
-
-process = null
-if exists(._CMDLINE) || exists(._COMM) || exists(._EXE) || unit != "" || transport != "" {
-  process = { "present": true }
-  if exists(._CMDLINE) {
-    process.cmdline = ._CMDLINE
-  }
-  if exists(._COMM) {
-    process.comm = ._COMM
-  }
-  if exists(._EXE) {
-    process.exe = ._EXE
-  }
-  if unit != "" {
-    process.systemd_unit = unit
-  }
-  if transport != "" {
-    process.transport = transport
-  }
+# labels becomes the Loki labels (loki-sink.json) and leaves the line.
+labels = { "host": "@host@", "service": service }
+container = string(.container) ?? ""
+if container != "" {
+  labels.container = container
 }
 
 event = {
-  "message": message,
+  "timestamp": ts,
+  "labels": labels,
   "level": level,
-  "job": job,
-  "host": host_name,
-  "service": service,
-  "syslog_id": syslog_id,
-  "syslog_facility": syslog_facility_label,
-  "syslog": syslog,
+  "message": message,
 }
-if facility_name != null {
-  event.facility = facility_name
+if unit != "" {
+  event.unit = unit
 }
-if process != null {
-  event.process = process
+if ident != "" && ident != service {
+  event.ident = ident
 }
-event.timestamp = ts
+if exists(._PID) {
+  event.pid = ._PID
+}
 . = event

@@ -134,6 +134,8 @@ in
       };
       live.allowed_origins = "https://grafana.alexmayers.co.za";
       "log.console".format = "json";
+      # Warns twice a minute that it found zero search manifests.
+      log.filters = "search-manifest-watcher:error";
       database = {
         url = "$__file{${config.sops.secrets."grafana/database_url".path}}";
         max_open_conn = 5;

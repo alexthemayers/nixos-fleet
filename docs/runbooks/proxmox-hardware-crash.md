@@ -16,7 +16,7 @@ after a thermal soak (90 °C+), recorded by firmware in ACPI BERT.
    GUID `8f87f311-…` is an Intel SoC CrashLog: a platform fault, not a kernel
    bug.
 2. Context: Grafana `hardware` (package temp, throttling, memory
-   pressure, EDAC/MCE/AER).
+   pressure, MCE/AER).
 3. Recover: `zpool status` (both pools ONLINE), then
    `systemctl status systemd-nspawn@proxmox`; start what is down
    (`make updates-proxmox CMD=start-guests`).

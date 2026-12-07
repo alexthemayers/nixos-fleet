@@ -18,10 +18,20 @@ sources:
     type: internal_metrics
 
 transforms:
-  journal_remap:
+  # --merge interleaves the container's journal with the host's: mark the
+  # container's lines so journal_remap gives them the `container` label.
+  journald_container:
     type: remap
     inputs:
       - journald
+    source: |
+      if (string(._MACHINE_ID) ?? "") != "{{ ansible_facts['machine_id'] }}" {
+        .container = "proxmox"
+      }
+  journal_remap:
+    type: remap
+    inputs:
+      - journald_container
     source: |
 {{ journal_remap | indent(6, true) }}
   # Jellyfin's failed transcodes (in the container's journal) as a counter for
@@ -30,7 +40,7 @@ transforms:
     type: filter
     inputs:
       - journal_remap
-    condition: '.service == "jellyfin" && contains(string!(.message), "FFmpeg exited with code")'
+    condition: '.labels.service == "jellyfin" && contains(string!(.message), "FFmpeg exited with code")'
   jellyfin_ffmpeg_failure_count:
     type: log_to_metric
     inputs:
