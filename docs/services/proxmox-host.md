@@ -12,6 +12,10 @@ included, was removed 2026-12), managed by `ansible/proxmox.yml`
   GitLab, backups, container state). Sanoid snapshots every dataset
   daily (7 kept); Debian's cron scrubs monthly. Grafana `zfs`;
   alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
+- **NFS:** `media`, `documents` and `code` exported (v3/v4) to the
+  `nfs_clients` MagicDNS names only, squashed to uid 3000 (the data's
+  owner). Add a laptop by its `*.bee-phrygian.ts.net` name; matching needs
+  the host's resolver to stay on MagicDNS.
 - **Guests:** none. Every app is the [proxmox container](proxmox-container.md).
 - **Firewall:** `fleet_host` nftables: inbound only on `tailscale0`, LAN SSH
   and Tailscale's UDP 41639.

@@ -151,3 +151,18 @@ container_binds:
   - { src: /mnt/ssd/proxmox-state, path: /mnt/nfs/proxmox-state }
   - { src: /mnt/ssd/gitlab/state, path: /var/gitlab/state }
   - { src: /mnt/ssd/container-registry/registry, path: /var/lib/gitlab-container-registry }
+
+# ---------------------------------------------------------------------------
+# NFS exports to laptops over the tailnet (roles/zfs)
+# ---------------------------------------------------------------------------
+# MagicDNS names, not addresses (tailnet IPs can change), and only named
+# machines: every export is writable as the data's owner. mountd matches the
+# client by reverse lookup through 100.100.100.100. m3pro mounts them with
+# autofs (nix-darwin repo).
+nfs_clients: [m3pro.bee-phrygian.ts.net]
+# gid: the group new files get. media is setgid to the container's media
+# group (982) so the arr apps and Jellyfin keep access.
+nfs_exports:
+  - { path: /mnt/hdd/media, gid: 982 }
+  - { path: /mnt/hdd/documents, gid: 3000 }
+  - { path: /mnt/ssd/code, gid: 100 }

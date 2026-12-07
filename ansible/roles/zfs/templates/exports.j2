@@ -1,0 +1,9 @@
+# Managed by Ansible (roles/zfs). Datasets shared to laptops over the tailnet.
+# all_squash maps every client user to the files' owner (uid 3000, TrueNAS's
+# user), so the client's own uid doesn't matter. mp: refuse to serve the
+# directory if the dataset isn't mounted (keys not loaded), so nothing writes
+# into the root filesystem underneath it.
+{% for e in nfs_exports %}
+{{ e.path }}{% for c in nfs_clients %} {{ c }}(rw,sync,no_subtree_check,mp,all_squash,anonuid=3000,anongid={{ e.gid }}){% endfor %}
+
+{% endfor %}

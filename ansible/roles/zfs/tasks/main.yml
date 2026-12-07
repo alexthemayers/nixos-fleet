@@ -100,9 +100,9 @@
   loop_control:
     label: "{{ item.item }}"
 
-- name: Install sanoid
+- name: Install sanoid and the NFS server
   ansible.builtin.apt:
-    name: [sanoid]
+    name: [sanoid, nfs-kernel-server]
     state: present
 
 # Debian's package ships no /etc/sanoid.
@@ -122,6 +122,20 @@
 - name: Run sanoid
   ansible.builtin.systemd:
     name: sanoid.timer
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
+- name: Install the NFS exports
+  ansible.builtin.template:
+    src: exports.j2
+    dest: /etc/exports
+    mode: "0644"
+  notify: Reload the NFS exports
+
+- name: Start the NFS server
+  ansible.builtin.systemd:
+    name: nfs-server
     enabled: true
     state: started
   when: not ansible_check_mode
