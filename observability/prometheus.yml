@@ -37,7 +37,6 @@ scrape_configs:
           - "https://ntfy.alexmayers.co.za"
           - "https://auth.alexmayers.co.za/ping"
           - "https://prometheus.alexmayers.co.za/-/healthy"
-          - "https://proxmox.alexmayers.co.za"
           - "https://vaultwarden.alexmayers.co.za"
           - "https://tasks.alexmayers.co.za"
   - job_name: "blackbox_http_internal"
@@ -144,7 +143,6 @@ scrape_configs:
       - targets:
           - "xcloud-caddy:9558"
           - "xcloud-postgres:9558"
-          - "gaming:9558"
           - "proxmox:9558"
           - "proxmox:9559"
   - job_name: "node exporter"
@@ -163,7 +161,6 @@ scrape_configs:
       - targets:
           - "xcloud-caddy:9100"
           - "xcloud-postgres:9100"
-          - "gaming:9100"
           - "m3pro:9100"
           - "proxmox:9100"
   - job_name: "tailscale exporter"
@@ -192,10 +189,6 @@ scrape_configs:
           tailscale_machine: "xcloud-postgres"
         targets:
           - "xcloud-postgres:9251"
-      - labels:
-          tailscale_machine: "gaming"
-        targets:
-          - "gaming:9251"
   - job_name: "smokeping-probers"
     relabel_configs:
       - regex: "([^:]+):.*"
@@ -208,7 +201,6 @@ scrape_configs:
       - targets:
           - "xcloud-caddy:9374"
           - "xcloud-postgres:9374"
-          - "gaming:9374"
   - job_name: "keycloak"
     relabel_configs:
       - regex: "([^:]+):.*"
@@ -295,7 +287,6 @@ scrape_configs:
       - targets:
           - "xcloud-caddy:9598"
           - "xcloud-postgres:9598"
-          - "gaming:9598"
           - "proxmox:9598"
   - job_name: "loki"
     relabel_configs:

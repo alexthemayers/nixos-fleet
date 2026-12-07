@@ -150,7 +150,8 @@ in
     listenAddress = "0.0.0.0";
     pingInterval = "1s";
     openFirewall = false;
-    hosts = config.fleet.inventory.nixosHosts ++ [
+    # gaming is a desktop that sleeps: not pinged or scraped.
+    hosts = lib.remove "gaming" config.fleet.inventory.nixosHosts ++ [
       "1.1.1.1"
       "proxmox"
     ];

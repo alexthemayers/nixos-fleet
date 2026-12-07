@@ -4,7 +4,7 @@ Config for a homelab: one Proxmox box at home plus two small cloud VMs.
 
 | Host | What | Managed by |
 |---|---|---|
-| `proxmox` | Debian/PVE host; the ZFS pools | `ansible/` |
+| `proxmox` | Debian host (Proxmox kernel and ZFS); the ZFS pools | `ansible/` |
 | `proxmox` container | every app incl. GitLab, observability, backups (NixOS, systemd-nspawn) | this flake (`hosts/proxmox`) |
 | `xcloud-caddy` | public edge (Caddy, WAF, oauth2-proxy) | this flake |
 | `xcloud-postgres` | Postgres, PgBouncer, Redis | this flake |

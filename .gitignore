@@ -24,7 +24,7 @@ __pycache__/
 *.bak
 secrets/**/*.bak
 
-# Ansible: vault password is local-only (not sops). Retry files and
+# Ansible: an old vault password may linger locally; never commit it. Retry files and
 # BERT/MCA dumps are recreated by ansible-playbook / one-off host analysis.
 ansible/.vault_pass.txt
 ansible/*.retry

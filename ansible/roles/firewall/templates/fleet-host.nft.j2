@@ -1,7 +1,7 @@
 #!/usr/sbin/nft -f
 # Managed by Ansible (roles/firewall). Default-drop inbound for the host and
 # the NixOS container (they share the network). Own table only: Tailscale's
-# and Proxmox's rules are left alone.
+# rules are left alone.
 
 table inet fleet_host
 delete table inet fleet_host
@@ -20,8 +20,8 @@ table inet fleet_host {
     iifname "tailscale0" accept
     udp dport 41639 accept
 
-    # LAN: SSH and the Proxmox web UI.
-    ip saddr 192.168.3.0/24 tcp dport { 22, 8006 } accept
+    # LAN: SSH.
+    ip saddr 192.168.3.0/24 tcp dport 22 accept
 
   }
 }

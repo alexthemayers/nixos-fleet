@@ -5,7 +5,7 @@ groups:
         annotations:
           description: "CPU usage is above 85% for 5 minutes"
           summary: "High CPU usage on {{ $labels.host }}"
-        expr: "100 - (avg by(host) (rate(node_cpu_seconds_total{mode=\"idle\",host!~\"m3pro|gaming\"}[5m])) * 100) > 85"
+        expr: "100 - (avg by(host) (rate(node_cpu_seconds_total{mode=\"idle\",host!~\"m3pro\"}[5m])) * 100) > 85"
         for: "5m"
         labels:
           severity: "warning"
@@ -13,7 +13,7 @@ groups:
         annotations:
           description: "Memory usage is above 85% for 5 minutes"
           summary: "High memory usage on {{ $labels.host }}"
-        expr: "(1 - (node_memory_MemAvailable_bytes{host!~\"proxmox|m3pro|gaming\"} / node_memory_MemTotal_bytes{host!~\"proxmox|m3pro|gaming\"})) * 100 > 85"
+        expr: "(1 - (node_memory_MemAvailable_bytes{host!~\"proxmox|m3pro\"} / node_memory_MemTotal_bytes{host!~\"proxmox|m3pro\"})) * 100 > 85"
         for: "5m"
         labels:
           severity: "warning"
@@ -29,7 +29,7 @@ groups:
         annotations:
           description: "{{ $labels.instance }} has been down for 5 minutes"
           summary: "Target {{ $labels.job }} is down"
-        expr: "up{job!=\"blackbox_http\",instance!~\"gaming.*\",instance!~\"m3pro.*\"} == 0"
+        expr: "up{job!=\"blackbox_http\",instance!~\"m3pro.*\"} == 0"
         for: "5m"
         labels:
           severity: "critical"
@@ -110,7 +110,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left and is filling up."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemspacefillingup"
           summary: "Filesystem is predicted to run out of space within the next 24 hours."
-        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 15\nand\n  predict_linear(node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"}[6h], 24*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 15\nand\n  predict_linear(node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"}[6h], 24*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "1h"
         labels:
           severity: "warning"
@@ -119,7 +119,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left and is filling up fast."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemspacefillingup"
           summary: "Filesystem is predicted to run out of space within the next 4 hours."
-        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 10\nand\n  predict_linear(node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"}[6h], 4*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 10\nand\n  predict_linear(node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"}[6h], 4*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "1h"
         labels:
           severity: "critical"
@@ -128,7 +128,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemalmostoutofspace"
           summary: "Filesystem has less than 5% space left."
-        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 5\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 5\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "30m"
         labels:
           severity: "warning"
@@ -137,7 +137,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemalmostoutofspace"
           summary: "Filesystem has less than 3% space left."
-        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 3\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 3\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "30m"
         labels:
           severity: "critical"
@@ -146,7 +146,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available inodes left and is filling up."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemfilesfillingup"
           summary: "Filesystem is predicted to run out of inodes within the next 24 hours."
-        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 40\nand\n  predict_linear(node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"}[6h], 24*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 40\nand\n  predict_linear(node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"}[6h], 24*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "1h"
         labels:
           severity: "warning"
@@ -155,7 +155,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available inodes left and is filling up fast."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemfilesfillingup"
           summary: "Filesystem is predicted to run out of inodes within the next 4 hours."
-        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 20\nand\n  predict_linear(node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"}[6h], 4*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 20\nand\n  predict_linear(node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"}[6h], 4*60*60) < 0\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "1h"
         labels:
           severity: "critical"
@@ -164,7 +164,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available inodes left."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemalmostoutoffiles"
           summary: "Filesystem has less than 5% inodes left."
-        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 5\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 5\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "1h"
         labels:
           severity: "warning"
@@ -173,7 +173,7 @@ groups:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available inodes left."
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/node/nodefilesystemalmostoutoffiles"
           summary: "Filesystem has less than 3% inodes left."
-        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} * 100 < 3\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro|gaming\"} == 0\n)\n"
+        expr: "(\n  node_filesystem_files_free{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} / node_filesystem_files{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} * 100 < 3\nand\n  node_filesystem_readonly{fstype!~\"tmpfs|overlay\",fstype!=\"\",mountpoint!=\"\",host!~\"m3pro\"} == 0\n)\n"
         for: "1h"
         labels:
           severity: "critical"
@@ -464,7 +464,7 @@ groups:
         annotations:
           description: "Metrics endpoint unreachable. Node may be offline or tailscaled is crashed."
           summary: "Tailscale node {{ $labels.tailscale_machine }} is offline"
-        expr: "up{job=\"tailscale-client-metrics\",instance!~\"gaming.*\",instance!~\"m3pro.*\"} == 0"
+        expr: "up{job=\"tailscale-client-metrics\",instance!~\"m3pro.*\"} == 0"
         for: "2m"
         labels:
           severity: "critical"
@@ -505,7 +505,7 @@ groups:
         annotations:
           description: "Packet loss between {{ $labels.host }} and {{ $labels.exported_host }} is at {{ $value | printf \"%.2f\" }}% over the last 5 minutes."
           summary: "High packet loss between {{ $labels.host }} and {{ $labels.exported_host }}"
-        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"gaming.*|m3pro.*\"}[5m])) * 100 > 25\n"
+        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m])) * 100 > 25\n"
         for: "30m"
         labels:
           severity: "warning"
@@ -513,7 +513,7 @@ groups:
         annotations:
           description: "Average RTT latency between {{ $labels.host }} and {{ $labels.exported_host }} is {{ $value | printf \"%.0f\" }}ms."
           summary: "High network latency between {{ $labels.host }} and {{ $labels.exported_host }}"
-        expr: "(\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_sum{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n  /\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n) * 1000 > 150\n"
+        expr: "(\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_sum{exported_host!~\"m3pro.*\"}[5m]))\n  /\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"m3pro.*\"}[5m]))\n) * 1000 > 150\n"
         for: "5m"
         labels:
           severity: "warning"
@@ -840,7 +840,7 @@ groups:
           severity: "warning"
       - alert: "SmartctlNvmeWearCritical"
         annotations:
-          description: "Replace the hypervisor NVMe. Guest roots and pve-root live on this drive's failure domain."
+          description: "Replace the hypervisor NVMe. The host root and the container's root LV live on it."
           summary: "NVMe {{ $labels.device }} is {{ $value }}% worn"
         expr: "smartctl_device_percentage_used > 80"
         for: "15m"
@@ -1093,7 +1093,7 @@ groups:
         annotations:
           description: "Vector is up on {{ $labels.host }} but has sent nothing to Loki for an hour (unreachable endpoint: no errors or drops are counted). Check the Loki endpoint in its config and `journalctl -u vector`."
           summary: "{{ $labels.host }} is not shipping logs to Loki"
-        expr: "up{job=\"vector\",host!~\"gaming|m3pro\"} == 1 unless on(host) rate(vector_component_sent_events_total{component_id=\"loki\"}[1h]) > 0"
+        expr: "up{job=\"vector\",host!~\"m3pro\"} == 1 unless on(host) rate(vector_component_sent_events_total{component_id=\"loki\"}[1h]) > 0"
         for: "30m"
         labels:
           severity: "warning"
@@ -1183,7 +1183,7 @@ groups:
         annotations:
           description: "Prometheus cannot scrape {{ $labels.instance }} :9598. Check `systemctl status vector`, cgroup `memory.events`, and whether Loki backpressure filled the disk buffer."
           summary: "Vector scrape is down on {{ $labels.host }}"
-        expr: "up{job=\"vector\",instance!~\"gaming.*\",instance!~\"m3pro.*\"} == 0"
+        expr: "up{job=\"vector\",instance!~\"m3pro.*\"} == 0"
         for: "5m"
         labels:
           severity: "critical"
