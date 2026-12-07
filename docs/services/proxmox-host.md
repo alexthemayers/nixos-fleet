@@ -22,7 +22,7 @@ included, was removed 2026-12), managed by `ansible/proxmox.yml`
 - **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers,
   Tailscale client metrics on `:9251`.
 - **Upkeep:** `unattended-upgrades` installs Debian security updates nightly
-  (no reboots); `nix-gc.timer` collects the Nix store weekly (30 days).
+  (no reboots); Nix GC runs daily and below 10 GiB free; journals cap at 500M.
 
 Gotchas:
 - Network changes are written, not applied: review, then `ifreload -a`.

@@ -43,7 +43,7 @@
   loop: [nix-gc.service, nix-gc.timer]
   notify: Reload systemd
 
-- name: Collect Nix garbage weekly
+- name: Collect Nix garbage daily
   ansible.builtin.systemd:
     name: nix-gc.timer
     enabled: true
