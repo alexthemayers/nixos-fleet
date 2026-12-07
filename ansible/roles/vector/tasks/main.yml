@@ -1,29 +1,9 @@
 ---
 # =============================================================================
 # Role: vector — tasks
-# Installs Vector, configures systemd journal log forwarding to Loki, stops
-# leftover Grafana Alloy, and ensures vector.service is running.
+# Installs Vector, configures systemd journal log forwarding to Loki, and
+# ensures vector.service is running.
 # =============================================================================
-
-- name: Stop and disable leftover alloy service
-  ansible.builtin.systemd:
-    name: alloy
-    enabled: false
-    state: stopped
-  failed_when: false
-
-- name: Remove leftover alloy package
-  ansible.builtin.apt:
-    name: alloy
-    state: absent
-
-- name: Remove leftover alloy config paths
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - /etc/alloy
-    - /etc/default/alloy
 
 - name: Install vector package
   ansible.builtin.apt:
@@ -89,14 +69,6 @@
     - /etc/vector/vector.toml
     - /etc/vector/agent.yaml
   notify: restart vector
-
-- name: Ensure vector.service.d drop-in directory exists
-  ansible.builtin.file:
-    path: /etc/systemd/system/vector.service.d
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
 
 - name: Deploy Vector memory cgroup drop-in
   ansible.builtin.copy:

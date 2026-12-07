@@ -39,33 +39,34 @@ lines.append("# HELP node_hardware_pci_driver_info Currently bound PCI driver fo
 lines.append("# TYPE node_hardware_pci_driver_info gauge")
 lines.append(f'node_hardware_pci_driver_info{{device="{IGPU_PCI_ID}",device_name="igpu",driver="{driver_name}"}} 1')
 
-# 2. rasdaemon SQLite stats
+# 2. rasdaemon SQLite stats. No memory-controller (EDAC) count: the RAM is
+# non-ECC, so there is no EDAC driver and mc_event never fills.
+# node_ras_db_up says whether the counts were read; 0 would otherwise look
+# like "no errors" (HardwareRasdaemonUnreadable).
 mce_cnt = 0
 aer_cnt = 0
-mc_cnt = 0
-if os.path.exists(RAS_DB):
-    try:
-        conn = sqlite3.connect(f"file:{RAS_DB}?mode=ro", uri=True)
-        cur = conn.cursor()
-        cur.execute("SELECT count(*) FROM mce_record")
-        mce_cnt = cur.fetchone()[0]
-        cur.execute("SELECT count(*) FROM aer_event")
-        aer_cnt = cur.fetchone()[0]
-        cur.execute("SELECT count(*) FROM mc_event")
-        mc_cnt = cur.fetchone()[0]
-        conn.close()
-    except Exception:
-        pass
+ras_db_up = 0
+try:
+    conn = sqlite3.connect(f"file:{RAS_DB}?mode=ro", uri=True)
+    cur = conn.cursor()
+    cur.execute("SELECT count(*) FROM mce_record")
+    mce_cnt = cur.fetchone()[0]
+    cur.execute("SELECT count(*) FROM aer_event")
+    aer_cnt = cur.fetchone()[0]
+    conn.close()
+    ras_db_up = 1
+except Exception as e:
+    print(f"rasdaemon database {RAS_DB}: {e}", file=sys.stderr)
 
+lines.append("# HELP node_ras_db_up 1 if rasdaemon's database was read")
+lines.append("# TYPE node_ras_db_up gauge")
+lines.append(f"node_ras_db_up {ras_db_up}")
 lines.append("# HELP node_ras_mce_records_total Machine Check Exceptions recorded by rasdaemon")
 lines.append("# TYPE node_ras_mce_records_total counter")
 lines.append(f"node_ras_mce_records_total {mce_cnt}")
 lines.append("# HELP node_ras_aer_events_total PCIe AER events recorded by rasdaemon")
 lines.append("# TYPE node_ras_aer_events_total counter")
 lines.append(f"node_ras_aer_events_total {aer_cnt}")
-lines.append("# HELP node_ras_mc_events_total Memory controller error events recorded by rasdaemon")
-lines.append("# TYPE node_ras_mc_events_total counter")
-lines.append(f"node_ras_mc_events_total {mc_cnt}")
 
 # 3. DMAR / IOMMU faults and PCIe AER errors from the kernel journal.
 # Read the full current boot from journald rather than the volatile dmesg ring

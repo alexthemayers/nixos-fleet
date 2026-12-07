@@ -43,8 +43,21 @@ let
     log {
       format filter {
         wrap json
+        # Caddy already hides Authorization and Cookie. These carry the
+        # GitLab runner token, CI job tokens, Jellyfin API keys, Vaultwarden
+        # and Immich share links. Vector redacts too (config/vector/).
         fields {
           request>headers>X-Blackbox-Token delete
+          request>headers>Runner-Token delete
+          request>headers>Job-Token delete
+          request>headers>Private-Token delete
+          request>uri query {
+            replace ApiKey REDACTED
+            replace apiKey REDACTED
+            replace api_key REDACTED
+            replace access_token REDACTED
+            replace key REDACTED
+          }
         }
       }
     }

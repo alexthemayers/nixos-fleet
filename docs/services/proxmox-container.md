@@ -24,7 +24,7 @@ Gotchas:
   (`roles/nixos_container`, `roles/firewall`).
 - Jellyfin, the arr apps, Immich and rustfin store absolute paths. The binds keep
   the old guests' `/mnt/nfs` paths; Jellyfin binds its state at the old `/config`.
-- Journal: a plain bind of the host's `/var/log/journal/<machine-id>`, not
-  `LinkJournal` (read-only under `PrivateUsers=no`). The host's Vector ships it.
+- Journal: a bind of the host's `/var/log/journal/<machine-id>`, not `LinkJournal`
+  (read-only under `PrivateUsers=no`). The host's Vector ships it as `container="proxmox"`.
 - `/dev/dri` keeps the host's gids: the container's `render`/`video` are
   pinned to them. NixOS won't renumber an existing group; edit `/etc/group`.

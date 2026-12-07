@@ -659,14 +659,14 @@ groups:
         for: "5m"
         labels:
           severity: "critical"
-      - alert: "HardwareMemoryControllerErrors"
+      - alert: "HardwareRasdaemonUnreadable"
         annotations:
-          description: "rasdaemon recorded {{ $value }} memory-controller error events in 1h. Suspect the IMC/DDR5. Test at JEDEC 5200 MT/s and check `ras-mc-ctl --summary`."
-          summary: "Memory controller (EDAC) errors on hypervisor"
-        expr: "increase(node_ras_mc_events_total[1h]) > 0"
-        for: "1m"
+          description: "hardware-telemetry cannot read /var/lib/rasdaemon/ras-mc_event.db, so HardwareMCEError and PCIeAERErrorsHigh read 0 whatever happens. `journalctl -u hardware-telemetry` has the error; check `systemctl status rasdaemon`."
+          summary: "rasdaemon's error counts are not being read"
+        expr: "node_ras_db_up{host=\"proxmox\"} == 0"
+        for: "30m"
         labels:
-          severity: "critical"
+          severity: "warning"
       - alert: "ProxmoxBoardSensorHot"
         annotations:
           description: "A Gigabyte board sensor is {{ $value | printf \"%.0f\" }}\u00b0C for 5m. Improve Mini-ITX case exhaust and VRM airflow."

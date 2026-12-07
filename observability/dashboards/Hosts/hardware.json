@@ -406,18 +406,18 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "node_ras_mc_events_total{host=\"proxmox\"}",
-     "legendFormat": "Memory controller events",
-     "refId": "C"
+     "expr": "node_hardware_dmar_faults_total{host=\"proxmox\"}",
+     "legendFormat": "DMAR/IOMMU faults (this boot)",
+     "refId": "D"
     },
     {
      "datasource": {
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "node_hardware_dmar_faults_total{host=\"proxmox\"}",
-     "legendFormat": "DMAR/IOMMU faults (this boot)",
-     "refId": "D"
+     "expr": "node_ras_db_up{host=\"proxmox\"} == 0",
+     "legendFormat": "rasdaemon DB unreadable",
+     "refId": "Z"
     }
    ],
    "id": 8

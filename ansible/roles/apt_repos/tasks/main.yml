@@ -122,15 +122,6 @@
       deb [signed-by=/usr/share/keyrings/datadog-archive-keyring.gpg] https://apt.vector.dev/ stable vector-0
   notify: update apt cache
 
-- name: Remove leftover Grafana APT repository (Alloy)
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - /etc/apt/sources.list.d/grafana.list
-    - /etc/apt/keyrings/grafana.gpg
-  notify: update apt cache
-
 - name: Deploy /etc/apt/sources.list.d/tailscale.list
   ansible.builtin.copy:
     dest: /etc/apt/sources.list.d/tailscale.list

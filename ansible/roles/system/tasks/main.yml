@@ -7,6 +7,59 @@
 # =============================================================================
 
 # ---------------------------------------------------------------------------
+# Account numbers
+# The proxmox container shares the host's UID/GID numbers (PrivateUsers=no):
+# a host account and a container account with the same number are one owner
+# to the kernel. NixOS uses static ids up to 327 and allocates 400-999, so the
+# host's own system accounts live in 328-399.
+# ---------------------------------------------------------------------------
+
+- name: Create /etc/sysusers.d
+  ansible.builtin.file:
+    path: /etc/sysusers.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Allocate new host system accounts from 328-399 (systemd-sysusers)
+  ansible.builtin.copy:
+    dest: /etc/sysusers.d/00-id-range.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/system): clear of the proxmox container's ids.
+      r - 328-399
+
+- name: Allocate new host system accounts from 328-399 (useradd)
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^#?\s*{{ item }}\s'
+    line: "{{ item }} {{ '328' if item.endswith('MIN') else '399' }}"
+  loop: [SYS_UID_MIN, SYS_UID_MAX, SYS_GID_MIN, SYS_GID_MAX]
+
+- name: Allocate new host system accounts from 328-399 (adduser)
+  ansible.builtin.lineinfile:
+    path: /etc/adduser.conf
+    regexp: '^#?\s*{{ item }}\s*='
+    line: "{{ item }}={{ '328' if item.startswith('FIRST') else '399' }}"
+  loop: [FIRST_SYSTEM_UID, LAST_SYSTEM_UID, FIRST_SYSTEM_GID, LAST_SYSTEM_GID]
+
+# These took numbers the container's accounts have (vector was immich's 996).
+- name: Move host accounts off the container's numbers
+  ansible.builtin.script:
+    cmd: renumber-account.sh {{ item.kind }} {{ item.name }} {{ item.id }}
+  register: renumber
+  changed_when: "'renumbered' in renumber.stdout"
+  loop:
+    - { kind: group, name: systemd-journal, id: 390 }
+    - { kind: group, name: clock, id: 391 }
+    - { kind: user, name: systemd-network, id: 392 }
+    - { kind: user, name: polkitd, id: 393 }
+    - { kind: user, name: vector, id: 394 }
+
+# ---------------------------------------------------------------------------
 # Hostname & /etc/hosts
 # ---------------------------------------------------------------------------
 
