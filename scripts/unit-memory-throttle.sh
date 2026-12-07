@@ -31,6 +31,8 @@ events() { awk -v k="$2" '$1 == k { print $2 }' "$1/memory.events"; }
   echo "# TYPE fleet_unit_memory_current_bytes gauge"
   echo "# HELP fleet_unit_memory_swap_bytes The unit's cgroup memory.swap.current"
   echo "# TYPE fleet_unit_memory_swap_bytes gauge"
+  echo "# HELP fleet_unit_memory_swapin_pages_total Pages the unit read back from swap (memory.stat pswpin)"
+  echo "# TYPE fleet_unit_memory_swapin_pages_total counter"
   # Units in their own slice (Immich: system-immich.slice) sit one level down.
   for dir in "$cg_dir"/*.service "$cg_dir"/*.slice/*.service; do
     [ -d "$dir" ] || continue
@@ -42,6 +44,7 @@ events() { awk -v k="$2" '$1 == k { print $2 }' "$1/memory.events"; }
     printf 'fleet_unit_memory_high_bytes{name="%s"} %s\n' "$name" "$high"
     printf 'fleet_unit_memory_current_bytes{name="%s"} %s\n' "$name" "$(cat "$dir/memory.current")"
     printf 'fleet_unit_memory_swap_bytes{name="%s"} %s\n' "$name" "$(cat "$dir/memory.swap.current" 2>/dev/null || echo 0)"
+    printf 'fleet_unit_memory_swapin_pages_total{name="%s"} %s\n' "$name" "$(awk '$1 == "pswpin" { print $2 }' "$dir/memory.stat")"
   done
 } > "$tmp"
 chmod 0644 "$tmp"

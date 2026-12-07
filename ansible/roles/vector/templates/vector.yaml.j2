@@ -2,7 +2,7 @@
 {% set loki_sink = lookup('file', vector_config_dir ~ '/loki-sink.json') | from_json
    | combine({'inputs': ['journal_remap'], 'endpoint': vector_loki_endpoint}) %}
 # Managed by Ansible. Do not edit. Pipeline source: config/vector/ (shared
-# with the NixOS hosts and the Debian guests).
+# with the NixOS hosts).
 data_dir: /var/lib/vector
 
 sources:

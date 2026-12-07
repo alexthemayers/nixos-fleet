@@ -10,8 +10,7 @@ Config for a homelab: one Proxmox box at home plus two small cloud VMs.
 | `xcloud-postgres` | Postgres, PgBouncer, Redis | this flake |
 | `gaming` | desktop | this flake |
 
-GitLab joins the container once nixpkgs has its version; the host later
-becomes bare-metal NixOS.
+The host may later become bare-metal NixOS.
 
 - Rules for agents (and humans): [AGENTS.md](AGENTS.md)
 - How to deploy: [docs/deployments.md](docs/deployments.md)

@@ -84,11 +84,7 @@ grub_cmdline: "quiet mce=1 intel_iommu=on iommu=pt module_blacklist=i915 xe.forc
 
 # Kernel modules to load at boot
 kernel_modules:
-  - vfio
-  - vfio_iommu_type1
-  - vfio_pci
   - coretemp
-# NOTE: vfio_virqfd intentionally omitted — merged into vfio in Linux 6.2+
 
 # ---------------------------------------------------------------------------
 # Networking

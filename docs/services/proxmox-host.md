@@ -10,12 +10,15 @@ included, was removed 2026-12), managed by `ansible/proxmox.yml`
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
   mirror: media, photos, documents), `ssd` (2× 1 TB mirror:
   GitLab, backups, container state). Sanoid snapshots every dataset
-  daily (7 kept); Debian's cron scrubs monthly. Grafana `fleet-zfs`;
+  daily (7 kept); Debian's cron scrubs monthly. Grafana `zfs`;
   alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
 - **Guests:** none. Every app is the [proxmox container](proxmox-container.md).
 - **Firewall:** `fleet_host` nftables: inbound only on `tailscale0`, LAN SSH
   and Tailscale's UDP 41639.
-- **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers.
+- **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers,
+  Tailscale client metrics on `:9251`.
+- **Upkeep:** `unattended-upgrades` installs Debian security updates nightly
+  (no reboots); `nix-gc.timer` collects the Nix store weekly (30 days).
 
 Gotchas:
 - Network changes are written, not applied: review, then `ifreload -a`.

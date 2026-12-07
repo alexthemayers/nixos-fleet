@@ -2,7 +2,7 @@
   host = "proxmox";
   port = 2586;
   module = "services/observability.nix";
-  dashboard = "fleet-ntfy.json";
+  dashboard = "Monitoring/alertmanager.json";
   edge = {
     domain = "ntfy.alexmayers.co.za";
     lbTryDuration = "5s";

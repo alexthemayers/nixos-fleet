@@ -212,7 +212,7 @@ cmd_verify() {
 
 	poll "$(cap 180)" 'node_hardware_pci_driver_bound{device_name="igpu"} = 1' prom_igpu_bound ||
 		die "node_hardware_pci_driver_bound for the iGPU is not 1"
-	echo "OK: hypervisor verified. Also look at the fleet-hardware dashboard."
+	echo "OK: hypervisor verified. Also look at the hardware dashboard."
 }
 
 [ "$#" -eq 1 ] || usage

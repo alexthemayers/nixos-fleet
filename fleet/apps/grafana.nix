@@ -2,7 +2,7 @@
   host = "proxmox";
   port = 3000;
   module = "services/observability.nix";
-  dashboard = "fleet-grafana.json";
+  dashboard = "Monitoring/grafana.json";
   edge = {
     domain = "grafana.alexmayers.co.za";
     rateLimit = "heavy";

@@ -1,5 +1,6 @@
-# backup-relay: xcloud-postgres and GitLab push their nightly backups here
-# over SSH (port 2222). Files land on the ssd/backup-relay dataset.
+# backup-relay: xcloud-postgres pushes its nightly dumps here over SSH (port
+# 2222); GitLab's backup copies its tarball in locally. Files land on the
+# ssd/backup-relay dataset.
 # docs/runbooks/restore-postgres.md
 { pkgs, ... }:
 {
@@ -9,8 +10,10 @@
     group = "backup-relay";
     home = "/mnt/nfs/backup-relay";
     shell = pkgs.bashInteractive; # rsync over SSH needs a shell
+    # xcloud-postgres may only rsync into postgres_backups, write-only: it
+    # can't read GitLab's backups or get a shell.
     openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJAdeXwPDMiXhIbG8y4RwEiuIcHKsk2N08DC6KA85qQ postgres@xcloud-postgres"
+      ''restrict,command="${pkgs.rrsync}/bin/rrsync -wo /mnt/nfs/backup-relay/postgres_backups" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJAdeXwPDMiXhIbG8y4RwEiuIcHKsk2N08DC6KA85qQ postgres@xcloud-postgres''
     ];
   };
   environment.systemPackages = [ pkgs.rsync ];

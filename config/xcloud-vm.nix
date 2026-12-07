@@ -19,8 +19,8 @@
   boot.kernelPackages = pkgs.linuxPackages_xanmod_latest;
   system.stateVersion = "25.11";
 
-  # Root SSH is key-only. Do not advertise 22 on the public NIC; CI and
-  # operators reach this VM over Tailscale. The provider console is the
+  # Root SSH is key-only. Do not advertise 22 on the public NIC; operators
+  # reach this VM over Tailscale. The provider console is the
   # out-of-band path if the tailnet is down.
   services.openssh.openFirewall = lib.mkForce false;
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 22 ];

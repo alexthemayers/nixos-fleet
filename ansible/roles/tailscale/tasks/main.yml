@@ -26,3 +26,17 @@
     name: tailscaled
     enabled: yes
     state: started
+
+- name: Install the Tailscale client metrics unit
+  ansible.builtin.copy:
+    src: tailscale-metrics.service
+    dest: /etc/systemd/system/tailscale-metrics.service
+    mode: "0644"
+
+- name: Serve Tailscale client metrics on :9251
+  ansible.builtin.systemd:
+    name: tailscale-metrics
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode

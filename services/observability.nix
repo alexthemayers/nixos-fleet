@@ -37,6 +37,22 @@ in
 
   # ---- Prometheus (:9090), 62 days local ----
   environment.etc."prometheus/rules.yaml".source = ../observability/rules.yaml;
+  # Blackbox targets come from fleet/apps (probe.public / probe.internal), so
+  # adding or removing an app changes its probe. Prometheus re-reads these.
+  # Each target carries `service` (the app's name) for Alertmanager's
+  # inhibit rules (observability/alertmanager.yml).
+  environment.etc."prometheus/probes-public.json".text = builtins.toJSON (
+    lib.mapAttrsToList (name: app: {
+      targets = [ "${app.edge.scheme}://${app.edge.domain}${app.probe.path}" ];
+      labels.service = name;
+    }) (lib.filterAttrs (_: app: app.probe.public && app.edge != null) config.fleet.apps)
+  );
+  environment.etc."prometheus/probes-internal.json".text = builtins.toJSON (
+    lib.mapAttrsToList (name: app: {
+      targets = [ "http://${app.host}:${toString app.port}" ];
+      labels.service = name;
+    }) (lib.filterAttrs (_: app: app.probe.internal) config.fleet.apps)
+  );
   services.prometheus = {
     enable = true;
     port = 9090;

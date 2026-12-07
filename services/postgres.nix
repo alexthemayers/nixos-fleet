@@ -7,7 +7,10 @@
 let
   # Postgres backups land on backup-relay in the proxmox container (the
   # ssd/backup-relay dataset). Retention is 30 days, applied there (services/backup-relay.nix).
-  backupTarget = "backup-relay@proxmox:/mnt/nfs/backup-relay/postgres_backups/";
+  # The key runs rrsync rooted at postgres_backups (services/backup-relay.nix):
+  # paths are relative to it, so "." is that directory ("./" and "/" are
+  # refused as unsafe).
+  backupTarget = "backup-relay@proxmox:.";
 in
 {
 

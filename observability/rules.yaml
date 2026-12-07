@@ -29,7 +29,7 @@ groups:
         annotations:
           description: "{{ $labels.instance }} has been down for 5 minutes"
           summary: "Target {{ $labels.job }} is down"
-        expr: "up{job!=\"blackbox_http\",instance!~\"m3pro.*\"} == 0"
+        expr: "label_replace(up{job!=\"blackbox_http\",instance!~\"m3pro.*\"} == 0, \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "5m"
         labels:
           severity: "critical"
@@ -59,6 +59,14 @@ groups:
         for: "10m"
         labels:
           severity: "warning"
+      - alert: "UnitSwapping"
+        annotations:
+          description: "{{ $labels.name }} on {{ $labels.host }} is reading {{ $value | printf \"%.0f\" }} pages/s back from swap: it is held at its MemoryHigh and the kernel pages it out and in (Immich, 2026-12-07). Raise its MemoryHigh/MemoryMax. Swap merely in use (fleet_unit_memory_swap_bytes) is harmless."
+          summary: "{{ $labels.name }} is swapping on {{ $labels.host }}"
+        expr: "rate(fleet_unit_memory_swapin_pages_total[10m]) > 300"
+        for: "15m"
+        labels:
+          severity: "warning"
       - alert: "UnitMemoryMetricStale"
         annotations:
           description: "{{ $labels.host }} has not rewritten unit-memory.prom for {{ $value | printf \"%.0f\" }}s. UnitMemoryThrottled is blind there. Check `systemctl status unit-memory-throttle.timer`."
@@ -69,7 +77,7 @@ groups:
           severity: "warning"
       - alert: "HostMemoryStalled"
         annotations:
-          description: "Tasks on {{ $labels.host }} waited for memory {{ $value | humanizePercentage }} of the last 30 minutes. A cgroup is probably throttled at MemoryHigh or reclaiming constantly. Find the unit with `UnitMemoryThrottled` and the fleet-unit-memory dashboard, then compare per-unit `memory.pressure` under /sys/fs/cgroup/system.slice (docs/services/observability.md)."
+          description: "Tasks on {{ $labels.host }} waited for memory {{ $value | humanizePercentage }} of the last 30 minutes. A cgroup is probably throttled at MemoryHigh or reclaiming constantly. Find the unit with `UnitMemoryThrottled` and the unit-memory dashboard, then compare per-unit `memory.pressure` under /sys/fs/cgroup/system.slice (docs/services/observability.md)."
           summary: "{{ $labels.host }} has been stalled on memory for 30 minutes"
         expr: "avg_over_time(rate(node_pressure_memory_waiting_seconds_total[5m])[30m:5m]) > 0.5"
         for: "15m"
@@ -203,6 +211,14 @@ groups:
         expr: "(node_nf_conntrack_entries / node_nf_conntrack_entries_limit) > 0.75"
         labels:
           severity: "warning"
+      - alert: "NodeFilesystemDeviceError"
+        annotations:
+          description: "node_exporter on {{ $labels.host }} cannot read {{ $labels.mountpoint }} ({{ $labels.device_error }}), so the filesystem space alerts are blind to it. The container volume did this until 2026-12-07: /var/lib/machines was closed to user prometheus (roles/nixos_container sets an ACL)."
+          summary: "{{ $labels.mountpoint }} on {{ $labels.host }} is not monitored"
+        expr: "node_filesystem_device_error{fstype!~\"tmpfs|ramfs|nfs.*\"} == 1"
+        for: "30m"
+        labels:
+          severity: "warning"
       - alert: "NodeTextFileCollectorScrapeError"
         annotations:
           description: "Node Exporter text file collector on {{ $labels.instance }} failed to scrape."
@@ -294,7 +310,7 @@ groups:
     rules:
       - alert: "HostSecurityUpdatesPending"
         annotations:
-          description: "{{ $labels.host }} has had {{ $value }} Debian security update(s) pending for 3 days. Guests apply these nightly: check unattended-upgrades on the host. On proxmox, patch out of band within 72 hours of the CVE (docs/runbooks/updates.md)."
+          description: "{{ $labels.host }} has had {{ $value }} Debian security update(s) pending for 3 days. unattended-upgrades applies them nightly, so it is failing or held: check `journalctl -u apt-daily-upgrade` and /var/log/unattended-upgrades/ (docs/runbooks/updates.md)."
           summary: "Security updates pending on {{ $labels.host }}"
         expr: "sum by (host) (apt_upgrades_pending{origin=~\".*security.*\"}) > 0"
         for: "3d"
@@ -476,14 +492,6 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
-      - alert: "TailscaleNodeThroughputLowLocal"
-        annotations:
-          description: "Active local speedtest throughput between {{ $labels.host }} and {{ $labels.target }} has dropped below 1 Gbps."
-          summary: "Low local LAN throughput on {{ $labels.host }} to {{ $labels.target }}"
-        expr: "(\n  (\n    node_network_throughput_iperf3_upload_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"} < 1000000000\n    or\n    node_network_throughput_iperf3_download_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"} < 1000000000\n  )\n  and\n  node_network_throughput_iperf3_test_failed == 0\n)\nand\n(time() - node_network_throughput_iperf3_last_run_timestamp < 7200)\n"
-        for: "30m"
-        labels:
-          severity: "warning"
       - alert: "TailscaleNodeThroughputLowWAN"
         annotations:
           description: "Active cross-site speedtest throughput between {{ $labels.host }} and {{ $labels.target }} has dropped below 100 Mbps."
@@ -589,8 +597,8 @@ groups:
           severity: "critical"
       - alert: "ProxmoxHostSwapping"
         annotations:
-          description: "Hypervisor is moving {{ $value | printf \"%.0f\" }} pages/sec in+out of swap. Physical RAM is exhausted; VM pages are going to disk, causing massive latency."
-          summary: "Proxmox hypervisor is heavily swapping guest memory"
+          description: "Hypervisor is moving {{ $value | printf \"%.0f\" }} pages/sec in+out of swap. Usually one unit stuck at its MemoryHigh is being pushed into swap, not the host running out (Immich, 2026-12-07): find it with `fleet_unit_memory_swap_bytes` (UnitSwapping, Grafana unit-memory) and raise its limit."
+          summary: "The Proxmox host is swapping heavily"
         expr: "(rate(node_vmstat_pswpin{host=\"proxmox\"}[5m]) + rate(node_vmstat_pswpout{host=\"proxmox\"}[5m])) > 100"
         for: "10m"
         labels:
@@ -646,7 +654,7 @@ groups:
           severity: "warning"
       - alert: "ProxmoxMemoryPressureHigh"
         annotations:
-          description: "Hypervisor memory is {{ $value | printf \"%.1f\" }}% used for 15m. Reduce VM RAM commit or ZFS ARC before it exhausts and swaps."
+          description: "Hypervisor memory is {{ $value | printf \"%.1f\" }}% used for 15m. Find the biggest units (Grafana unit-memory) or lower zfs_arc_max (ansible group_vars) before it exhausts and swaps."
           summary: "Proxmox hypervisor memory pressure high"
         expr: "(1 - (node_memory_MemAvailable_bytes{host=\"proxmox\"} / node_memory_MemTotal_bytes{host=\"proxmox\"})) * 100 > 95"
         for: "15m"
@@ -787,6 +795,7 @@ groups:
         expr: "sum(\n  increase(caddy_http_request_duration_seconds_count{exported_host=\"immich.alexmayers.co.za\",code=\"502\"}[5m])\n) > 10\n"
         for: "2m"
         labels:
+          service: "immich"
           severity: "warning"
   - name: "smartctl"
     rules:

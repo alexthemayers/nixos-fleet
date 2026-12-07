@@ -28,7 +28,7 @@ decision a future reader would find surprising.
 | Host and container (`nix flake update`) update by hand. | A host reboot takes everything down. |
 | The LAN router reboots only on request, via `make reboot-router`, one login attempt. | Three failed logins lock the account. |
 | Every Ansible download is checksum-pinned; collections are version-pinned. | A changed upstream file fails closed. |
-| `gaming` is not scraped or pinged; `m3pro` is excluded from packet-loss and target-down alerts. | Desktops sleep. |
+| `gaming` runs only Vector (no exporters, pings or iperf mesh) and is not scraped; `m3pro` is excluded from packet-loss and target-down alerts. | Desktops sleep. |
 | ntfy JSON `priority` is an integer; `click` only for absolute URLs. | ntfy rejects anything else. |
 | rustfin is tailnet-only (`:8097`) with Keycloak OIDC. | Not ready for the WAN. |
 | Smokeping exporter has `restartIfChanged = false`. | A `tailscaled` restart during a switch made it fail activation. |

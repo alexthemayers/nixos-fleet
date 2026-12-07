@@ -35,6 +35,22 @@
     mode: "0644"
   notify: Restart nix-daemon
 
+- name: Install the Nix garbage collection units
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [nix-gc.service, nix-gc.timer]
+  notify: Reload systemd
+
+- name: Collect Nix garbage weekly
+  ansible.builtin.systemd:
+    name: nix-gc.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode
+
 # The container can't set sysctls. qBittorrent's DHT socket dropped UDP on
 # the old guest until these went up (TailscaleNodeUDPBufferErrors).
 - name: Raise the default UDP socket buffers
@@ -63,6 +79,16 @@
     fstype: ext4
     opts: defaults,discard
     state: mounted
+
+# /var/lib/machines is 0700, so node_exporter (user prometheus) could not stat
+# the volume and ContainerStateDiskHigh never saw it. Traverse only.
+- name: Let node_exporter reach the container volume
+  ansible.posix.acl:
+    path: /var/lib/machines
+    entity: prometheus
+    etype: user
+    permissions: x
+    state: present
 
 - name: Make the container root and profile directories
   ansible.builtin.file:

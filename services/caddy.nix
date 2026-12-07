@@ -285,12 +285,16 @@ let
         else
           "";
       rateBlock = lib.optionalString (e.rateLimit != null) (rateLimitFor zone e.rateLimit);
+      # A handle, not a bare abort: Caddy runs `handle` before `abort`, so a
+      # bare abort never fired on the WAF-bypass vhosts' catch-all handle.
       adminBlock = lib.optionalString (e.adminCidrPath != null) ''
         @adminCidr {
           path ${e.adminCidrPath}
           not remote_ip 100.64.0.0/10
         }
-        abort @adminCidr
+        handle @adminCidr {
+          abort
+        }
       '';
       headers = if e.securityHeaders == "loose" then looseSecurityHeaders else securityHeaders;
       bypass = e.wafBypassPaths != [ ] || e.wafBypassWebsockets;
@@ -302,6 +306,7 @@ let
           if bypass then
             ''
               ${rateBlock}
+              ${adminBlock}
               ${lib.optionalString (e.wafBypassPaths != [ ]) ''
                 @bypassWafPaths path ${lib.concatStringsSep " " e.wafBypassPaths}
                 handle @bypassWafPaths {
@@ -345,20 +350,6 @@ let
     lib.mapAttrsToList mkEdgeVhost (lib.filterAttrs (_: app: app.edge != null) config.fleet.apps)
   );
 
-  udpApps = lib.filterAttrs (_: app: app.udp != null) config.fleet.apps;
-  layer4Config = lib.optionalString (udpApps != { }) ''
-    layer4 {
-      ${lib.concatStringsSep "\n" (
-        lib.mapAttrsToList (_: app: ''
-          udp/:${toString app.udp.listenPort} {
-            route {
-              proxy udp/${app.host}:${toString app.port}
-            }
-          }
-        '') udpApps
-      )}
-    }
-  '';
 in
 {
   config = lib.mkIf config.fleet.appOnThisHost.caddy {
@@ -389,8 +380,7 @@ in
     ];
     networking.firewall.allowedUDPPorts = [
       443 # quic
-    ]
-    ++ lib.mapAttrsToList (_: app: app.udp.listenPort) udpApps;
+    ];
     # Admin API stays on loopback (unauthenticated). Metrics are a separate HTTP
     # site on :2019, scraped over the tailnet (see the :2019 vhost below).
     networking.firewall.interfaces."tailscale0" = {
@@ -419,7 +409,6 @@ in
         metrics {
           per_host
         }
-        ${layer4Config}
       '';
 
       virtualHosts = {

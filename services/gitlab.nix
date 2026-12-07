@@ -94,6 +94,11 @@ in
         # Filesystem metadata, as on Omnibus.
         database.enabled = false;
         http.addr = ":5005";
+        # Prometheus metrics; tailnet only (the host's firewall).
+        http.debug = {
+          addr = ":5001";
+          prometheus.enabled = true;
+        };
       };
     };
 

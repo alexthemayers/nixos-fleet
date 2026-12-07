@@ -3,7 +3,7 @@
 Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
 `:9000`), one instance. Database `keycloak` on `xcloud-postgres`. Realm
 `master` is the live realm for every app's OIDC (Jellyfin, Grafana, GitLab,
-Vikunja, Actual, rustfin, oauth2-proxy, Proxmox).
+Vikunja, Actual, rustfin, oauth2-proxy).
 
 - **Admin console:** the edge refuses `/admin*` unless the source is
   `100.64.0.0/10`. From the laptop, pin `identity.alexmayers.co.za` to

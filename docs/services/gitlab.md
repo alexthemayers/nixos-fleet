@@ -20,5 +20,5 @@ Edge: `gitlab.alexmayers.co.za` → nginx `:8080` → Workhorse socket;
   kept 48 h in `state/backup`, copied to `/mnt/nfs/backup-relay/gitlab_backups`.
   Registry blobs are not in it; ZFS snapshots cover them. Restore:
   [restore-gitlab.md](../runbooks/restore-gitlab.md).
-- Metrics: `:8080/-/metrics` and Sidekiq on `:8082`. nixpkgs sets
+- Metrics: `:8080/-/metrics`, Sidekiq on `:8082`, registry on `:5001`. nixpkgs sets
   `sidekiq_exporter.enable`; GitLab reads `enabled`.

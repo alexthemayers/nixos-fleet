@@ -1,0 +1,10 @@
+# Managed by Ansible (roles/nixos_container).
+[Unit]
+Description=Weekly Nix store garbage collection
+
+[Timer]
+OnCalendar=Sun 04:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

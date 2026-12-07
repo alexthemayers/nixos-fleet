@@ -3,7 +3,7 @@
   <LogFileRetentionDays>3</LogFileRetentionDays>
   <IsStartupWizardCompleted>true</IsStartupWizardCompleted>
   <CachePath>/var/cache/jellyfin</CachePath>
-  <EnableMetrics>false</EnableMetrics>
+  <EnableMetrics>true</EnableMetrics>
   <EnableNormalizedItemByNameIds>true</EnableNormalizedItemByNameIds>
   <IsPortAuthorized>true</IsPortAuthorized>
   <QuickConnectAvailable>true</QuickConnectAvailable>
