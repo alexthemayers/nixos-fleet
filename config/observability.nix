@@ -9,31 +9,41 @@ let
   postgresLogs = config.services.postgresql.enable;
   # Shared with the Proxmox host (roles/vector) through config/vector/.
   # @host@ is the only per-host substitution. Both remaps put the Loki
-  # labels in .labels (loki-sink.json).
+  # labels in .labels, structured metadata in .meta and the line in .message
+  # (loki-sink.json).
   journalRemap = lib.replaceStrings [ "@host@" ] [ hostName ] (
     builtins.readFile ./vector/journal-remap.vrl
   );
   lokiSinkCommon = builtins.fromJSON (builtins.readFile ./vector/loki-sink.json);
+  # The line is Postgres's own JSON (jsonlog), as written.
   postgresRemap = ''
+    fields = {}
     parsed, err = parse_json(.message)
     if err == null && is_object(parsed) {
-      . = parsed
+      fields = object!(parsed)
     }
     # Postgres's own time, not when Vector read the file. log_timezone is
     # GMT; Vector's local zone is not, so spell the offset out.
-    ts, err = parse_timestamp(replace(string(.timestamp) ?? "", " GMT", " +0000"), "%Y-%m-%d %H:%M:%S%.3f %z")
-    .timestamp = if err == null { ts } else { now() }
-    severity = downcase(string(.error_severity) ?? "")
+    ts, err = parse_timestamp(replace(string(fields.timestamp) ?? "", " GMT", " +0000"), "%Y-%m-%d %H:%M:%S%.3f %z")
+    if err != null {
+      ts = now()
+    }
+    severity = downcase(string(fields.error_severity) ?? "")
     names = {
       "log": "info", "info": "info", "notice": "notice", "warning": "warning",
       "error": "error", "fatal": "critical", "panic": "critical",
     }
-    .level = "info"
+    level = "info"
     if starts_with(severity, "debug") {
-      .level = "debug"
+      level = "debug"
     }
-    .level = string(get(names, [severity]) ?? null) ?? .level
-    .labels = { "host": "${hostName}", "service": "postgres" }
+    level = string(get(names, [severity]) ?? null) ?? level
+    . = {
+      "timestamp": ts,
+      "labels": { "host": "${hostName}", "service": "postgres" },
+      "meta": { "level": level },
+      "message": string(.message) ?? "",
+    }
   '';
 in
 {

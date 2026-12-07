@@ -2,8 +2,9 @@
 # ansible/roles/vector). Each host fills in its name at "host" below.
 #
 # Loki labels: host, service, and container for the proxmox container's
-# lines on the Proxmox host (set in roles/vector). Everything else goes in
-# the JSON line, so the number of streams stays small.
+# lines on the Proxmox host (set in roles/vector). level, and unit or ident
+# where they add something, are structured metadata. The line is the app's
+# own output, nothing wrapped around it.
 
 # Loki rejects a line more than ~1h older than the newest in its stream. A
 # first start replays the journal (audit especially) and 400s the ingester:
@@ -50,6 +51,28 @@ message = replace(message, r'\b(gl(?:pat|rt|dt|cbt|ptt|ft|imt|oas|soat|agent|wt|
 message = replace(message, r'\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*', "REDACTED")
 message = replace(message, r'(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{16,}', "${1}REDACTED")
 
+# The line Loki stores is the app's own output: a JSON line as it was
+# written (unescaped, key order kept), logfmt turned into JSON, anything else
+# as plain text. Only lines that start like logfmt (time=, level=, …) and
+# hold three or more keys are logfmt; a sentence with a key=value in it
+# stays text.
+fields = {}
+is_structured = false
+if starts_with(message, "{") {
+  parsed, err = parse_json(message)
+  if err == null && is_object(parsed) {
+    fields = object!(parsed)
+    is_structured = true
+  }
+} else if match(message, r'^(?:time|ts|t|level|lvl)=') {
+  parsed, err = parse_logfmt(message)
+  if err == null && length(parsed) >= 3 {
+    fields = parsed
+    is_structured = true
+    message = encode_json(parsed)
+  }
+}
+
 # level: journald's priority, but a line written to stdout is always "info"
 # there. For those, use the level the app wrote into the line itself.
 levels = ["emergency", "alert", "critical", "error", "warning", "notice", "info", "debug"]
@@ -60,14 +83,12 @@ if perr == null && pri >= 0 && pri <= 7 {
 }
 if level == "info" {
   written = ""
-  if starts_with(message, "{") {
-    # JSON: Caddy, Grafana, Jellyfin, Loki, Prometheus (level); GitLab (severity).
-    parsed, err = parse_json(message)
-    if err == null && is_object(parsed) {
-      written = string(parsed.level) ?? string(parsed.severity) ?? ""
-    }
+  if is_structured {
+    # Caddy, Grafana, Jellyfin, Loki, Prometheus, the Go exporters (level);
+    # GitLab (severity).
+    written = string(fields.level) ?? string(fields.severity) ?? string(fields.lvl) ?? ""
   } else {
-    # logfmt (Go exporters, Gitaly, Vikunja): level=info.
+    # logfmt-ish lines that weren't parsed above: … level=warn …
     found, err = parse_regex(message, r'(?:^|\s)(?:level|lvl)="?(?P<l>[A-Za-z]+)')
     # Nest (Immich): [Nest] 1234  - 12/7/2026, 1:37:30 PM   ERROR [Ctx] …
     if err != null {
@@ -97,26 +118,25 @@ if level == "info" {
   level = string(get(names, [downcase(written)]) ?? null) ?? level
 }
 
-# labels becomes the Loki labels (loki-sink.json) and leaves the line.
+# labels become the Loki labels; meta becomes structured metadata (filter
+# with `| level="error"`, shown as fields in Grafana, not a stream). The
+# line itself is .message (loki-sink.json).
 labels = { "host": "@host@", "service": service }
 container = string(.container) ?? ""
 if container != "" {
   labels.container = container
 }
-
-event = {
-  "timestamp": ts,
-  "labels": labels,
-  "level": level,
-  "message": message,
-}
-if unit != "" {
-  event.unit = unit
+meta = { "level": level }
+if unit != "" && unit != service + ".service" {
+  meta.unit = unit
 }
 if ident != "" && ident != service {
-  event.ident = ident
+  meta.ident = ident
 }
-if exists(._PID) {
-  event.pid = ._PID
+
+. = {
+  "timestamp": ts,
+  "labels": labels,
+  "meta": meta,
+  "message": message,
 }
-. = event
