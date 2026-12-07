@@ -163,6 +163,14 @@
     state: link
     force: yes
 
+# nfs-common starts it with nfs-client.target; it serves pNFS block layouts,
+# which nothing here uses, and logs an error on every boot.
+- name: Mask nfs-blkmap
+  ansible.builtin.systemd:
+    name: nfs-blkmap.service
+    masked: true
+    state: stopped
+
 # ---------------------------------------------------------------------------
 # SSH Authorized Keys & server config
 # ---------------------------------------------------------------------------

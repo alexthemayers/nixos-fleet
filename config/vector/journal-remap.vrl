@@ -73,49 +73,99 @@ if starts_with(message, "{") {
   }
 }
 
-# level: journald's priority, but a line written to stdout is always "info"
-# there. For those, use the level the app wrote into the line itself.
-levels = ["emergency", "alert", "critical", "error", "warning", "notice", "info", "debug"]
-level = "info"
-pri, perr = to_int(string(.PRIORITY) ?? "")
-if perr == null && pri >= 0 && pri <= 7 {
-  level = get(levels, [pri]) ?? "info"
+# level: the level the app wrote into the line, when it wrote one. journald's
+# priority only says which stream a line came from: stdout is "info" and some
+# apps send everything to stderr ("error"). Lines without one (kernel,
+# systemd, sshd) keep the priority.
+written = ""
+if is_structured {
+  # Caddy, Grafana, Jellyfin, Loki, Prometheus, the Go exporters (level);
+  # GitLab (severity).
+  written = string(fields.level) ?? string(fields.severity) ?? string(fields.lvl) ?? ""
+} else {
+  # logfmt-ish lines that weren't parsed above: … level=warn …
+  found, err = parse_regex(message, r'(?:^|\s)(?:level|lvl)="?(?P<l>[A-Za-z]+)')
+  # Nest (Immich): [Nest] 1234  - 12/7/2026, 1:37:30 PM   ERROR [Ctx] …
+  if err != null {
+    found, err = parse_regex(message, r'^\[Nest\] \d+\s+- .*?\s(?P<l>ERROR|WARN|LOG|DEBUG|VERBOSE|FATAL)\s')
+  }
+  # NLog (*arr): [Warn] …; Tdarr: [2026-…] [ERROR] …
+  if err != null {
+    found, err = parse_regex(message, r'^(?:\[[^\]]*\d[^\]]*\] )?\[(?P<l>[A-Za-z]+)\]')
+  }
+  # ntfy, FlareSolverr, Immich ML: 2026/12/07 13:37:30 WARN …
+  if err != null {
+    found, err = parse_regex(message, r'^\S+ \S+ (?P<l>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b')
+  }
+  if err == null {
+    written = string(found.l) ?? ""
+  }
 }
-if level == "info" {
-  written = ""
-  if is_structured {
-    # Caddy, Grafana, Jellyfin, Loki, Prometheus, the Go exporters (level);
-    # GitLab (severity).
-    written = string(fields.level) ?? string(fields.severity) ?? string(fields.lvl) ?? ""
-  } else {
-    # logfmt-ish lines that weren't parsed above: … level=warn …
-    found, err = parse_regex(message, r'(?:^|\s)(?:level|lvl)="?(?P<l>[A-Za-z]+)')
-    # Nest (Immich): [Nest] 1234  - 12/7/2026, 1:37:30 PM   ERROR [Ctx] …
-    if err != null {
-      found, err = parse_regex(message, r'^\[Nest\] \d+\s+- .*?\s(?P<l>ERROR|WARN|LOG|DEBUG|VERBOSE|FATAL)\s')
+names = {
+  "trace": "debug", "trc": "debug", "debug": "debug", "dbg": "debug", "verbose": "debug", "vrb": "debug",
+  "info": "info", "information": "info", "inf": "info", "log": "info",
+  "notice": "notice",
+  "warn": "warning", "warning": "warning", "wrn": "warning",
+  "error": "error", "err": "error", "eror": "error",
+  "fatal": "critical", "ftl": "critical", "panic": "critical", "crit": "critical", "critical": "critical",
+  "alert": "alert", "emerg": "emergency", "emergency": "emergency",
+}
+level = string(get(names, [downcase(written)]) ?? null) ?? ""
+if level == "" {
+  levels = ["emergency", "alert", "critical", "error", "warning", "notice", "info", "debug"]
+  level = "info"
+  pri, perr = to_int(string(.PRIORITY) ?? "")
+  if perr == null && pri >= 0 && pri <= 7 {
+    level = get(levels, [pri]) ?? "info"
+  }
+}
+
+# Harmless lines that apps log as errors, lowered (never dropped) so an
+# error means something to read. A line matches when it has every text.
+lowered = [
+  # Caddy's WAF logs each rule it matched, at error: internet scanners it
+  # already handled.
+  {"service": "caddy", "text": ["Coraza: Warning."], "level": "warning"},
+  # Failed probes: Prometheus alerts on them (EndpointDown).
+  {"service": "blackbox-exporter", "text": ["Probe failed"], "level": "warning"},
+  {"service": "blackbox-exporter", "text": ["Error for HTTP request"], "level": "warning"},
+  {"service": "blackbox-exporter", "text": ["Invalid HTTP response status code"], "level": "warning"},
+  # Grafana stopping, and a panel plugin it bundles, at every start.
+  {"service": "grafana", "text": ["plugin process exited", "signal: terminated"], "level": "info"},
+  {"service": "grafana", "text": ["Core plugin expected to be loaded as external"], "level": "info"},
+  {"service": "grafana", "text": ["job cleanup controller failed", "context canceled"], "level": "info"},
+  # The UI asks for quota usage, which this Grafana doesn't serve (501).
+  {"service": "grafana", "text": ["Request Completed", "quotas.grafana.app"], "level": "info"},
+  # Grafana cancelled the query (dashboard refreshed or closed).
+  {"service": "loki", "text": ["context canceled"], "level": "info"},
+  {"service": "loki", "text": ["error notifying scheduler about finished query"], "level": "info"},
+  # Loki starting: its ring is empty until the ingester joins.
+  {"service": "loki", "text": ["empty ring"], "level": "info"},
+  # sshd stopping at shutdown ends unauthenticated connections.
+  {"service": "ssh", "text": ["mm_reap: preauth child terminated by signal 15"], "level": "info"},
+  {"service": "session", "text": ["mm_reap: preauth child terminated by signal 15"], "level": "info"},
+  # This machine has no CXL memory: rasdaemon finds no CXL trace events.
+  {"service": "rasdaemon", "text": ["Can't get traces from cxl:"], "level": "info"},
+  # Every boot on the Proxmox host: firmware bugs, the Bluetooth chip,
+  # i915 blocked on purpose (xe drives the iGPU), the BIOS's certificates.
+  {"service": "kernel", "text": ["ACPI BIOS Error (bug)"], "level": "warning"},
+  {"service": "kernel", "text": ["ACPI Error: Aborting method"], "level": "warning"},
+  {"service": "kernel", "text": ["Malformed MSFT vendor event"], "level": "warning"},
+  {"service": "kernel", "text": ["Module i915 is blacklisted"], "level": "warning"},
+  {"service": "kernel", "text": ["integrity: Problem loading X.509 certificate"], "level": "warning"},
+]
+for_each(lowered) -> |_i, rule| {
+  if rule.service == service {
+    hit = true
+    for_each(rule.text) -> |_j, t| {
+      if !contains(message, string(t) ?? "") {
+        hit = false
+      }
     }
-    # NLog (*arr): [Warn] …; Tdarr: [2026-…] [ERROR] …
-    if err != null {
-      found, err = parse_regex(message, r'^(?:\[[^\]]*\d[^\]]*\] )?\[(?P<l>[A-Za-z]+)\]')
-    }
-    # ntfy, FlareSolverr: 2026/12/07 13:37:30 WARN …
-    if err != null {
-      found, err = parse_regex(message, r'^\S+ \S+ (?P<l>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b')
-    }
-    if err == null {
-      written = string(found.l) ?? ""
+    if hit {
+      level = rule.level
     }
   }
-  names = {
-    "trace": "debug", "trc": "debug", "debug": "debug", "dbg": "debug", "verbose": "debug", "vrb": "debug",
-    "info": "info", "information": "info", "inf": "info", "log": "info",
-    "notice": "notice",
-    "warn": "warning", "warning": "warning", "wrn": "warning",
-    "error": "error", "err": "error", "eror": "error",
-    "fatal": "critical", "ftl": "critical", "panic": "critical", "crit": "critical", "critical": "critical",
-    "alert": "alert", "emerg": "emergency", "emergency": "emergency",
-  }
-  level = string(get(names, [downcase(written)]) ?? null) ?? level
 }
 
 # labels become the Loki labels; meta becomes structured metadata (filter
