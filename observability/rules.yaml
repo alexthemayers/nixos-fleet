@@ -500,6 +500,7 @@ groups:
         expr: "alertmanager_config_last_reload_successful == 0"
         for: "10m"
         labels:
+      # Extreme cases only: the 30-minute average peaked at 12% (2026-11/12).
           severity: "critical"
       - alert: "AlertmanagerNotificationsFailing"
         annotations:
@@ -516,6 +517,8 @@ groups:
           description: "{{ $labels.instance }}/{{ $labels.job }}/{{ $labels.handler }} is experiencing {{ $value | humanize }}% errors"
           runbook_url: "https://runbooks.prometheus-operator.dev/runbooks/grafana/grafanarequestsfailing"
           summary: "Grafana is returning 5xx on {{ $labels.instance }}"
+      # Extreme cases only: the xcloud hosts sit at 14-16% normally, the rest
+      # peaked at 2% (2026-11/12).
         expr: "100 * sum without (status_code) (instance_job_handler_statuscode:grafana_http_request_duration_seconds_count:rate5m{handler!~\"/api/datasources/proxy/:id.*|/api/ds/query|/api/tsdb/query\", status_code=~\"5..\"})\n/\nsum without (status_code) (instance_job_handler_statuscode:grafana_http_request_duration_seconds_count:rate5m{handler!~\"/api/datasources/proxy/:id.*|/api/ds/query|/api/tsdb/query\"})\n> 50\n"
         for: "5m"
         labels:
@@ -570,8 +573,8 @@ groups:
         annotations:
           description: "Packet loss between {{ $labels.host }} and {{ $labels.exported_host }} is at {{ $value | printf \"%.2f\" }}% over the last 5 minutes."
           summary: "High packet loss between {{ $labels.host }} and {{ $labels.exported_host }}"
-        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"gaming.*|m3pro.*\"}[5m])) * 100 > 2\n"
-        for: "5m"
+        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"gaming.*|m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"gaming.*|m3pro.*\"}[5m])) * 100 > 25\n"
+        for: "30m"
         labels:
           severity: "warning"
       - alert: "TailscaleNodeHighLatency"
@@ -586,8 +589,8 @@ groups:
         annotations:
           description: "TCP retransmission rate is {{ $value | printf \"%.2f\" }}% over the last 5 minutes, indicating potential packet drop."
           summary: "High TCP retransmission rate on {{ $labels.host }}"
-        expr: "((rate(node_netstat_Tcp_RetransSegs{host!~\"xcloud-.*\"}[5m]) / rate(node_netstat_Tcp_OutSegs[5m]) * 100 > 1.5) and (rate(node_netstat_Tcp_OutSegs[5m]) > 10)) or ((rate(node_netstat_Tcp_RetransSegs{host=~\"xcloud-.*\"}[5m]) / rate(node_netstat_Tcp_OutSegs[5m]) * 100 > 5) and (rate(node_netstat_Tcp_OutSegs[5m]) > 10))"
-        for: "15m"
+        expr: "((rate(node_netstat_Tcp_RetransSegs{host!~\"xcloud-.*\"}[5m]) / rate(node_netstat_Tcp_OutSegs[5m]) * 100 > 15) and (rate(node_netstat_Tcp_OutSegs[5m]) > 10)) or ((rate(node_netstat_Tcp_RetransSegs{host=~\"xcloud-.*\"}[5m]) / rate(node_netstat_Tcp_OutSegs[5m]) * 100 > 40) and (rate(node_netstat_Tcp_OutSegs[5m]) > 10))"
+        for: "1h"
         labels:
           severity: "warning"
       - alert: "TailscaleNodeUDPBufferErrors"
