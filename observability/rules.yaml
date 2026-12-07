@@ -611,6 +611,15 @@ groups:
         expr: "max_over_time(jellyfin_ffmpeg_failures_total[1h]) > 0"
         labels:
           severity: "warning"
+      - alert: "HermesEgressBlocked"
+        annotations:
+          description: "The host firewall dropped Hermes's connections to a private, tailnet or local address in the last hour: the agent tried to reach something inside. Destinations: journalctl -k -g hermes-egress-drop on the Proxmox host. Sessions: the Hermes dashboard."
+          summary: "Hermes tried to reach the internal network"
+        # Counted by the host's Vector (roles/vector) from the firewall's log
+        # (roles/firewall). The series goes a minute after the last drop.
+        expr: "max_over_time(hermes_egress_drops_total[1h]) > 0"
+        labels:
+          severity: "warning"
       - alert: "HardwareMCEError"
         annotations:
           description: "rasdaemon recorded {{ $value }} hardware MCE events. Check `ras-mc-ctl --summary` or dmesg."
