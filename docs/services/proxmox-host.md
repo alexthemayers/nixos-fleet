@@ -10,7 +10,8 @@ OpenID client key in `group_vars/all/vault.yml`).
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
   mirror: media, photos, documents), `ssd` (2× 1 TB mirror: VM 110's disk,
   GitLab, backups, container state). Sanoid snapshots every dataset
-  daily (7 kept); Debian's cron scrubs monthly. Alerts: `ZfsPool*`.
+  daily (7 kept); Debian's cron scrubs monthly. Grafana `fleet-zfs`;
+  alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
 - **Guests:** VM 110 (GitLab): root on `ssd-images`, its GitLab and registry
   images over NFS from this host. Everything else is the
   [proxmox container](proxmox-container.md).

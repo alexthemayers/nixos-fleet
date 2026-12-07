@@ -40,5 +40,5 @@ decision a future reader would find surprising.
 | Sanoid snapshots every dataset daily, 7 kept, media included. | Operator's call, 2026-12-06: undo for deletes; deleted media frees its space a week later. |
 | The container is deployed by `scripts/deploy-container.sh` on the host, not deploy-rs; it shares the host's Nix store. | No SSH or Nix daemon needed inside. |
 | GitLab stays on VM 110 until nixpkgs packages ≥19.6.2. | Never downgrade GitLab. |
-| ZFS pool fullness comes from `zpool list` via `hardware-telemetry.py`, not node-exporter filesystem metrics. | Debian's node-exporter skips `/mnt`, and a dataset's size excludes its children, so the pool roots read 0% full. |
+| ZFS pool, scrub, disk-error and dataset metrics come from `zpool`/`zfs` via `hardware-telemetry.py`, not node-exporter filesystem metrics. | Debian's node-exporter skips `/mnt`, and a dataset's size excludes its children, so the pool roots read 0% full. |
 | Decommissioned, do not recreate: Paperless, OpenArena, Luanti, the Nix builder VM, Coder, Garage/Mimir (zvol `ssd/garage-iscsi`), rpi4 and aarch64 NixOS, Attic, NixOS VMs 101–103 and 106. | Replaced or not worth the upkeep. |
