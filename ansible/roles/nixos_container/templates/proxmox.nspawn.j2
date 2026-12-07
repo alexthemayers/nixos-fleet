@@ -10,6 +10,9 @@ PrivateUsers=no
 # No LinkJournal: with PrivateUsers=no its idmapped mount is read-only to the
 # container's root, and the journal silently stayed in /run (2026-12-06).
 LinkJournal=no
+# NixOS owns /etc/localtime (time.timeZone). nspawn's default bind-mounts the
+# host's over it read-only, and every switch failed to replace it (exit 1).
+Timezone=off
 Environment=container=systemd-nspawn
 
 [Files]
