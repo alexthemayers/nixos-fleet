@@ -108,8 +108,10 @@ in
         # microservices (postgres.js, ~10 each) open more than 4 session
         # connections. At 8, upload bursts waited 120s then
         # query_wait_timeout, postgres.js logged CONNECTION_CLOSED, and
-        # immich-server exited (edge 502s). 16 fits under max_connections=70.
-        "immich" = "host=127.0.0.1 port=5433 pool_mode=session pool_size=16 max_db_connections=16";
+        # immich-server exited (edge 502s). 16 failed the same way during a
+        # 17k-file CLI upload (2026-12-07): 20 covers both processes and
+        # fits under max_connections=70.
+        "immich" = "host=127.0.0.1 port=5433 pool_mode=session pool_size=20 max_db_connections=20";
         "vikunja" = "host=127.0.0.1 port=5433 pool_mode=session pool_size=3 max_db_connections=3";
         "gitlab" = "host=127.0.0.1 port=5433 pool_size=8 max_db_connections=8";
         "keycloak" = "host=127.0.0.1 port=5433 pool_size=3 max_db_connections=3";
