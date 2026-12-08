@@ -17,6 +17,7 @@ ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>
   `ssh -A` is required: the host has no deploy key of its own.
 - The rsync copy has no `.git`, so it sees untracked files; a checkout eval
   does not (`git add` first).
+- Order: `xcloud-postgres`, container, `xcloud-caddy`: no app restarts mid-DB/proxy restart.
 - Rollback: [runbooks/rollback.md](runbooks/rollback.md).
 
 ## Ansible

@@ -11,6 +11,11 @@
   # StrictHostKeyChecking=yes instead of accept-new.
   programs.ssh.knownHostsFiles = [ ../ssh/fleet_known_hosts ];
 
+  # systemd retries a crashed unit after 100ms and gives up after 5 tries in
+  # 10s, so any dependency down for a second (Postgres, Caddy) failed it for
+  # good: Vikunja and oauth2-proxy on 2026-12-08. 5s retries never hit that.
+  systemd.settings.Manager.DefaultRestartSec = "5s";
+
   users.defaultUserShell = pkgs.zsh;
   programs = {
     starship = {
