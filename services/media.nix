@@ -58,7 +58,7 @@ in
     sonarr = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
     radarr = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
     prowlarr = limits "512M" "768M";
-    bazarr = lib.recursiveUpdate (limits "384M" "512M") writesMedia;
+    bazarr = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
     # Internet peers reach qBittorrent (router forward, roles/firewall), so it
     # may write only its state and the downloads folder.
     qbittorrent = lib.recursiveUpdate (limits "640M" "1G") (

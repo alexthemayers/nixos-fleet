@@ -64,8 +64,8 @@ in
   };
   systemd.services.prometheus = {
     restartTriggers = [ config.environment.etc."prometheus/rules.yaml".source ];
-    serviceConfig.MemoryHigh = "2G";
-    serviceConfig.MemoryMax = "2560M";
+    serviceConfig.MemoryHigh = "4G";
+    serviceConfig.MemoryMax = "5G";
   };
 
   # ---- Alertmanager (:9093) → webhook (:8095) → ntfy ----
@@ -117,8 +117,8 @@ in
     enable = true;
     configFile = ../observability/loki.yml;
   };
-  systemd.services.loki.serviceConfig.MemoryHigh = "640M";
-  systemd.services.loki.serviceConfig.MemoryMax = "768M";
+  systemd.services.loki.serviceConfig.MemoryHigh = "1280M";
+  systemd.services.loki.serviceConfig.MemoryMax = "1536M";
 
   # ---- Grafana (:3000). Its database is on xcloud-postgres. ----
   services.grafana = {
