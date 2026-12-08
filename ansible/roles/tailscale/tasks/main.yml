@@ -32,11 +32,12 @@
     src: tailscale-metrics.service
     dest: /etc/systemd/system/tailscale-metrics.service
     mode: "0644"
+  register: tailscale_metrics_unit
 
 - name: Serve Tailscale client metrics on :9251
   ansible.builtin.systemd:
     name: tailscale-metrics
     enabled: true
-    state: started
+    state: "{{ 'restarted' if tailscale_metrics_unit.changed else 'started' }}"
     daemon_reload: true
   when: not ansible_check_mode

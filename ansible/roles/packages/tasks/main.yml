@@ -53,6 +53,34 @@
     enabled: yes
     state: started
 
+# Both peak under 40M (2026-12-08).
+- name: Create drop-in directories for the memory caps
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    mode: "0755"
+  loop: [prometheus-node-exporter, iperf3]
+
+- name: Cap memory of the node exporter and iperf3
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item }}.service.d/memory.conf"
+    mode: "0644"
+    content: |
+      # Managed by Ansible — see ansible/roles/packages/
+      [Service]
+      MemoryHigh=64M
+      MemoryMax=128M
+  loop: [prometheus-node-exporter, iperf3]
+  register: memory_dropins
+
+- name: Restart units whose memory cap changed
+  ansible.builtin.systemd:
+    name: "{{ item.item }}"
+    state: restarted
+    daemon_reload: true
+  loop: "{{ memory_dropins.results | selectattr('changed') | list }}"
+  when: not ansible_check_mode
+
 - name: Perform full apt dist-upgrade
   ansible.builtin.apt:
     upgrade: dist

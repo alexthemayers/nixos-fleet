@@ -76,6 +76,8 @@ in
     checkConfig = false;
     extraFlags = [ "--cluster.listen-address=127.0.0.1:9094" ];
   };
+  systemd.services.alertmanager.serviceConfig.MemoryHigh = "128M";
+  systemd.services.alertmanager.serviceConfig.MemoryMax = "256M";
   sops.templates."alertmanager-ntfy.env".content = ''
     NTFY_PASSWORD=${secret "ntfy/alertmanager_password"}
   '';
@@ -92,6 +94,8 @@ in
       EnvironmentFile = config.sops.templates."alertmanager-ntfy.env".path;
       DynamicUser = true;
       Restart = "always";
+      MemoryHigh = "64M";
+      MemoryMax = "128M";
     };
   };
 
@@ -111,6 +115,8 @@ in
       enable-metrics = true;
     };
   };
+  systemd.services.ntfy-sh.serviceConfig.MemoryHigh = "192M";
+  systemd.services.ntfy-sh.serviceConfig.MemoryMax = "256M";
 
   # ---- Loki (:3100), 62 days local ----
   services.loki = {

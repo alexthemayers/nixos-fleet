@@ -186,6 +186,37 @@ in
   systemd.services.gitlab-backup.serviceConfig.ExecStartPost =
     "+${pkgs.bash}/bin/bash -c 'install -m 0600 -o backup-relay -g backup-relay \"$(ls -t /var/gitlab/state/backup/*_gitlab_backup.tar | head -1)\" /mnt/nfs/backup-relay/gitlab_backups/'";
 
+  # Caps from peaks on 2026-12-08: puma 3.3G, sidekiq 1.9G, gitaly 0.9G
+  # (mostly page cache), workhorse/registry/redis/nginx under 100M.
+  systemd.services.gitlab.serviceConfig = {
+    MemoryHigh = "4G";
+    MemoryMax = "5G";
+  };
+  systemd.services.gitlab-sidekiq.serviceConfig = {
+    MemoryHigh = "3G";
+    MemoryMax = "4G";
+  };
+  systemd.services.gitaly.serviceConfig = {
+    MemoryHigh = "1G";
+    MemoryMax = "1536M";
+  };
+  systemd.services.gitlab-workhorse.serviceConfig = {
+    MemoryHigh = "192M";
+    MemoryMax = "256M";
+  };
+  systemd.services.gitlab-container-registry.serviceConfig = {
+    MemoryHigh = "192M";
+    MemoryMax = "256M";
+  };
+  systemd.services.redis-gitlab.serviceConfig = {
+    MemoryHigh = "128M";
+    MemoryMax = "256M";
+  };
+  systemd.services.nginx.serviceConfig = {
+    MemoryHigh = "128M";
+    MemoryMax = "256M";
+  };
+
   # Workhorse listens only on a socket; xcloud-caddy needs TCP.
   services.nginx = {
     enable = true;

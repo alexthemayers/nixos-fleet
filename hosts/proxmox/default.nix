@@ -25,6 +25,8 @@
     port = 9559;
     extraFlags = [ "--systemd.collector.enable-restart-count" ];
   };
+  systemd.services.prometheus-systemd-exporter.serviceConfig.MemoryHigh = "64M";
+  systemd.services.prometheus-systemd-exporter.serviceConfig.MemoryMax = "128M";
 
   # The iperf3 mesh. The server on :5201 is the host's; the textfile directory
   # is bound in from the host (roles/nixos_container).

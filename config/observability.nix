@@ -60,6 +60,25 @@ in
     enable = true;
   };
 
+  # Exporters and iperf3 peak under 40M (2026-12-08). gaming turns some off:
+  # only cap units that exist, or the cap alone defines an empty unit.
+  systemd.services.iperf3 = lib.mkIf config.services.iperf3.enable {
+    serviceConfig.MemoryHigh = "64M";
+    serviceConfig.MemoryMax = "128M";
+  };
+  systemd.services.prometheus-node-exporter =
+    lib.mkIf config.services.prometheus.exporters.node.enable
+      {
+        serviceConfig.MemoryHigh = "64M";
+        serviceConfig.MemoryMax = "128M";
+      };
+  systemd.services.prometheus-systemd-exporter =
+    lib.mkIf config.services.prometheus.exporters.systemd.enable
+      {
+        serviceConfig.MemoryHigh = "64M";
+        serviceConfig.MemoryMax = "128M";
+      };
+
   services.prometheus.exporters = {
     node = {
       enable = true;
@@ -187,6 +206,8 @@ in
     restartIfChanged = false;
     serviceConfig.Restart = "always";
     serviceConfig.RestartSec = "10s";
+    serviceConfig.MemoryHigh = "64M";
+    serviceConfig.MemoryMax = "128M";
   };
 
 }

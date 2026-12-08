@@ -56,6 +56,10 @@
     serviceConfig.MemoryHigh = "8G";
     serviceConfig.MemoryMax = "10G";
   };
+  systemd.services.redis-immich.serviceConfig = {
+    MemoryHigh = "256M";
+    MemoryMax = "384M";
+  };
   systemd.services.immich-machine-learning = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/model-cache" ];
     serviceConfig.ReadWritePaths = [ "/mnt/nfs/immich/model-cache" ];

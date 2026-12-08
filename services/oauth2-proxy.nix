@@ -45,6 +45,9 @@ in
     };
 
     # https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc
+    systemd.services.oauth2-proxy.serviceConfig.MemoryHigh = "128M";
+    systemd.services.oauth2-proxy.serviceConfig.MemoryMax = "256M";
+
     services.oauth2-proxy = {
       enable = true;
       provider = "oidc";
