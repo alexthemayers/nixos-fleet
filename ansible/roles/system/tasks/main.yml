@@ -372,6 +372,31 @@
       SystemMaxUse=500M
   notify: restart journald
 
+# Same retry default as the NixOS hosts (config/basics.nix): 100ms retries
+# hit the start limit while a dependency restarted.
+- name: Make the systemd manager drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Retry crashed units after 5s, not 100ms
+  ansible.builtin.copy:
+    dest: /etc/systemd/system.conf.d/50-fleet.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible — see ansible/roles/system/
+      [Manager]
+      DefaultRestartSec=5s
+  register: manager_conf
+
+- name: Re-execute systemd to load the manager drop-in
+  ansible.builtin.systemd:
+    daemon_reexec: true
+  when: manager_conf.changed and not ansible_check_mode
+
 # ---------------------------------------------------------------------------
 # Chrony NTP
 # ---------------------------------------------------------------------------
