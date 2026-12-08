@@ -26,3 +26,13 @@ if machinectl status proxmox >/dev/null 2>&1; then
 else
   systemctl start systemd-nspawn@proxmox
 fi
+
+# switch-to-configuration succeeds even when a unit fails right after it
+# (Vikunja, 2026-12-08). Give restarts time, then report what is left.
+sleep 30
+bad=$(systemctl -M proxmox list-units --plain --no-legend --state=failed,auto-restart | awk '{print $1}')
+if [ -n "$bad" ]; then
+  echo "Failed or restarting in the container after the switch:" >&2
+  echo "$bad" >&2
+  exit 1
+fi
