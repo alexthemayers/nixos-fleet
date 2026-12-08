@@ -8,6 +8,7 @@
   imports = [
     (modulesPath + "/installer/scan/not-detected.nix")
     (modulesPath + "/profiles/qemu-guest.nix")
+    ../services/unit-memory-throttle.nix
   ];
 
   boot.loader.grub = {
