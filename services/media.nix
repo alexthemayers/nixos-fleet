@@ -74,15 +74,13 @@ in
       }
     );
     flaresolverr = lib.recursiveUpdate (limits "1G" "2G") { unitConfig.RequiresMountsFor = [ ]; };
-    tdarr-server = writesMedia // {
-      unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
-    };
+    tdarr-server = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
     # Night only (00:00-07:00, the timers below): a day of AV1 encodes held
     # the CPU at 92-98 C, the heat soak behind past hard resets
     # (docs/runbooks/proxmox-hardware-crash.md). A job cut off at 07:00 requeues.
-    tdarr-node-main = lib.recursiveUpdate writesMedia {
+    # Its cap is a guess: it was not running when the others were measured.
+    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "3G" "4G") writesMedia) {
       wantedBy = lib.mkForce [ ];
-      unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
       serviceConfig.SupplementaryGroups = [
         "media"
         "render" # /dev/dri for av1_qsv
