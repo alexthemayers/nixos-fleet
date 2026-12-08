@@ -47,6 +47,11 @@ in
     # https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc
     systemd.services.oauth2-proxy.serviceConfig.MemoryHigh = "64M";
     systemd.services.oauth2-proxy.serviceConfig.MemoryMax = "80M";
+    # OIDC discovery goes through Caddy on this host. Restarted together, it
+    # failed 5 times in a second, hit the start limit and rolled back the
+    # deploy (2026-12-08).
+    systemd.services.oauth2-proxy.after = [ "caddy.service" ];
+    systemd.services.oauth2-proxy.serviceConfig.RestartSec = "5s";
 
     services.oauth2-proxy = {
       enable = true;
