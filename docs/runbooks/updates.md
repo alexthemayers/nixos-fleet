@@ -3,7 +3,6 @@
 Updates are manual, after the 02:00/03:00 backups. Check first: `make updates-status`
 and the Grafana `updates` dashboard.
 
-> - Never `--tags packages` on the host playbook: it runs a full dist-upgrade.
 > - Don't reboot the host unless every DKMS module built for the new kernel
 >   (`CMD=dkms-gate`).
 

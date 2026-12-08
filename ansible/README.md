@@ -23,6 +23,5 @@ make deploy-proxmox-host                # apply
 cd ansible && ansible-playbook -i inventory/proxmox.ini proxmox.yml --tags <role>
 ```
 
-Never use `--tags packages` for a small change: it also runs the full
-dist-upgrade. Upgrades go through `make updates-proxmox`
+Upgrades go through `make updates-proxmox`
 ([updates.md](../docs/runbooks/updates.md)).
