@@ -52,8 +52,10 @@ in
       ];
       PrivateDevices = lib.mkForce false;
       # Below ~1.5 GiB, 4K HDR transcodes stalled; 3 GiB OOM'd HEVC decode.
-      MemoryHigh = "10G";
-      MemoryMax = "10G";
+      # Three 4K HDR QSV transcodes peak at 1.2G (2026-12-08); the rest of
+      # the cap is cache of the segments in /var/cache/jellyfin/transcodes.
+      MemoryHigh = "6G";
+      MemoryMax = "6G";
       # nixpkgs' TimeoutSec=15 is shorter than .NET's 30 s shutdown, which
       # waits for open client connections: it was killed at the 2026-12-07 reboot.
       TimeoutStopSec = 45;

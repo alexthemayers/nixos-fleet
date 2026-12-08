@@ -804,7 +804,7 @@
   },
   {
    "type": "timeseries",
-   "title": "RSS vs 1536M MemoryMax",
+   "title": "RSS vs 1280M MemoryMax",
    "gridPos": {
     "h": 8,
     "w": 12,
@@ -841,7 +841,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "process_resident_memory_bytes{job=\"loki\"} / 1610612736",
+     "expr": "process_resident_memory_bytes{job=\"loki\"} / 1342177280",
      "legendFormat": "{{instance}}",
      "refId": "A"
     }

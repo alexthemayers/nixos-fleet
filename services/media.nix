@@ -4,7 +4,7 @@
 # library's directories are setgid media. docs/services/media-automation.md
 { lib, pkgs, ... }:
 let
-  # Same caps as the old guest; the apps sat comfortably inside them.
+  # Caps: peak = 75% of MemoryHigh (docs/decisions.md).
   limits = high: max: {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
     serviceConfig.MemoryHigh = high;
@@ -55,13 +55,13 @@ in
   };
 
   systemd.services = {
-    sonarr = lib.recursiveUpdate (limits "1536M" "2G") writesMedia;
-    radarr = lib.recursiveUpdate (limits "1536M" "2G") writesMedia;
-    prowlarr = limits "512M" "768M";
-    bazarr = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
+    sonarr = lib.recursiveUpdate (limits "896M" "1152M") writesMedia;
+    radarr = lib.recursiveUpdate (limits "768M" "960M") writesMedia;
+    prowlarr = limits "384M" "480M";
+    bazarr = lib.recursiveUpdate (limits "512M" "640M") writesMedia;
     # Internet peers reach qBittorrent (router forward, roles/firewall), so it
     # may write only its state and the downloads folder.
-    qbittorrent = lib.recursiveUpdate (limits "1280M" "2G") (
+    qbittorrent = lib.recursiveUpdate (limits "704M" "896M") (
       lib.recursiveUpdate writesMedia {
         serviceConfig = {
           ProtectSystem = lib.mkForce "strict";
@@ -73,8 +73,8 @@ in
         };
       }
     );
-    flaresolverr = lib.recursiveUpdate (limits "1G" "2G") { unitConfig.RequiresMountsFor = [ ]; };
-    tdarr-server = lib.recursiveUpdate (limits "768M" "1G") writesMedia;
+    flaresolverr = lib.recursiveUpdate (limits "1152M" "1536M") { unitConfig.RequiresMountsFor = [ ]; };
+    tdarr-server = lib.recursiveUpdate (limits "544M" "704M") writesMedia;
     # Night only (00:00-07:00, the timers below): a day of AV1 encodes held
     # the CPU at 92-98 C, the heat soak behind past hard resets
     # (docs/runbooks/proxmox-hardware-crash.md). A job cut off at 07:00 requeues.

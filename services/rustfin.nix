@@ -64,8 +64,8 @@ in
       BindReadOnlyPaths = [ "/mnt/nfs/media/movies:/media" ];
       Restart = "always";
       RestartSec = "10s";
-      MemoryHigh = "1536M";
-      MemoryMax = "2G";
+      MemoryHigh = "96M";
+      MemoryMax = "128M";
     };
   };
 }
