@@ -52,7 +52,10 @@
 
   fleet.waitFor.postgres.vikunja.forServices = [ "vikunja.service" ];
   systemd.services.vikunja.serviceConfig = {
-    MemoryHigh = "192M";
-    MemoryMax = "384M";
+    MemoryHigh = "160M";
+    MemoryMax = "208M";
+    # waitFor only sees the port: while Postgres restarted, pgbouncer refused
+    # logins and the default 100ms retries hit the start limit (2026-12-08).
+    RestartSec = "5s";
   };
 }

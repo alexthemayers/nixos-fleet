@@ -97,7 +97,14 @@ in
         }
       ) redisExporters;
 
-      systemd.services = lib.mapAttrs' (
+      # maxmemory 16mb each; they peak under 10M.
+      systemd.services = {
+        redis-oauth2-proxy.serviceConfig.MemoryHigh = "32M";
+        redis-oauth2-proxy.serviceConfig.MemoryMax = "40M";
+        redis-vikunja.serviceConfig.MemoryHigh = "32M";
+        redis-vikunja.serviceConfig.MemoryMax = "40M";
+      }
+      // lib.mapAttrs' (
         name: spec:
         lib.nameValuePair (exporterUnit name) {
           description = "Prometheus redis exporter (${name})";
@@ -114,7 +121,8 @@ in
             ExecStart = "${lib.getExe pkgs.prometheus-redis-exporter} --web.listen-address 0.0.0.0:${toString spec.metricsPort}";
             Restart = "always";
             RestartSec = "10s";
-            MemoryMax = "32M";
+            MemoryHigh = "32M";
+            MemoryMax = "40M";
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateTmp = true;

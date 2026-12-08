@@ -53,6 +53,8 @@
       Restart = "always";
       RestartSec = "10s";
       Type = "simple";
+      MemoryHigh = "32M";
+      MemoryMax = "40M";
     };
   };
 

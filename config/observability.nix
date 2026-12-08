@@ -60,6 +60,25 @@ in
     enable = true;
   };
 
+  # Exporters and iperf3 peak under 40M (2026-12-08). gaming turns some off:
+  # only cap units that exist, or the cap alone defines an empty unit.
+  systemd.services.iperf3 = lib.mkIf config.services.iperf3.enable {
+    serviceConfig.MemoryHigh = "32M";
+    serviceConfig.MemoryMax = "40M";
+  };
+  systemd.services.prometheus-node-exporter =
+    lib.mkIf config.services.prometheus.exporters.node.enable
+      {
+        serviceConfig.MemoryHigh = "32M";
+        serviceConfig.MemoryMax = "40M";
+      };
+  systemd.services.prometheus-systemd-exporter =
+    lib.mkIf config.services.prometheus.exporters.systemd.enable
+      {
+        serviceConfig.MemoryHigh = "40M";
+        serviceConfig.MemoryMax = "56M";
+      };
+
   services.prometheus.exporters = {
     node = {
       enable = true;
@@ -154,8 +173,8 @@ in
     "network-online.target"
     "tailscaled.service"
   ];
-  systemd.services.vector.serviceConfig.MemoryMax = "256M";
-  systemd.services.vector.serviceConfig.MemoryHigh = "192M";
+  systemd.services.vector.serviceConfig.MemoryMax = "288M";
+  systemd.services.vector.serviceConfig.MemoryHigh = "208M";
 
   # nixpkgs exporter. It resolves every target once at startup and exits 1 on a
   # miss. A switch that bumps Tailscale restarts tailscaled, MagicDNS is
@@ -187,6 +206,8 @@ in
     restartIfChanged = false;
     serviceConfig.Restart = "always";
     serviceConfig.RestartSec = "10s";
+    serviceConfig.MemoryHigh = "32M";
+    serviceConfig.MemoryMax = "40M";
   };
 
 }

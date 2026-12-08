@@ -5,7 +5,7 @@ on the Proxmox host, never on the laptop or `gaming`; hosts substitute only
 from `cache.nixos.org`.
 
 ```bash
-rsync -az --delete --exclude='.git/' --exclude='result' --exclude='.direnv/' \
+rsync -az --delete --exclude='.git' --exclude='result' --exclude='.direnv/' \
   /Users/alex/code/nixos-fleet/ root@proxmox:/root/nixos-fleet-deploy/
 ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-container'
 ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>'
