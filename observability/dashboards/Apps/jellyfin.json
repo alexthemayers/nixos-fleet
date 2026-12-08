@@ -893,6 +893,551 @@
     "h": 8
    },
    "id": 17
+  },
+  {
+   "type": "row",
+   "title": "ffmpeg: transcodes, GPU engines, tdarr",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 63,
+    "w": 24,
+    "h": 1
+   },
+   "id": 18,
+   "panels": []
+  },
+  {
+   "type": "timeseries",
+   "title": "Playback by method",
+   "description": "Sessions playing something (Jellyfin /Sessions, scripts/media-telemetry.py). Transcode means ffmpeg re-encodes; DirectStream only remuxes.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (method) (jellyfin_playing_sessions)",
+     "legendFormat": "{{method}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 64,
+    "w": 12,
+    "h": 8
+   },
+   "id": 19
+  },
+  {
+   "type": "timeseries",
+   "title": "Why Jellyfin transcodes",
+   "description": "TranscodeReasons of running transcodes. A client that keeps showing up here can usually be set to direct play.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (reason) (jellyfin_transcode_reasons)",
+     "legendFormat": "{{reason}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 64,
+    "w": 12,
+    "h": 8
+   },
+   "id": 20
+  },
+  {
+   "type": "timeseries",
+   "title": "Running transcodes and frame rate",
+   "description": "Output codec (copy = passed through) and hardware acceleration (none = software: JellyfinTranscodeInSoftware).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (video, audio, hw) (jellyfin_transcodes)",
+     "legendFormat": "{{video}}/{{audio}} hw={{hw}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (video, hw) (jellyfin_transcode_framerate)",
+     "legendFormat": "fps {{video}} hw={{hw}}",
+     "refId": "B"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 72,
+    "w": 12,
+    "h": 8
+   },
+   "id": 21
+  },
+  {
+   "type": "timeseries",
+   "title": "GPU engine busy by unit",
+   "description": "Share of each engine's capacity (vcs has 2) per systemd unit (intel-gpu-telemetry). vcs decode/encode, ccs HDR tone-mapping, rcs render, vecs video enhance. A real-time 4K HDR to 1080p transcode is about 9% of vcs and 8% of ccs.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (unit, engine) (rate(intel_gpu_busy_seconds_total{host=\"proxmox\"}[$__rate_interval])) / on(engine) group_left max by (engine) (intel_gpu_engine_capacity{host=\"proxmox\"})",
+     "legendFormat": "{{unit}} {{engine}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 72,
+    "w": 12,
+    "h": 8
+   },
+   "id": 22
+  },
+  {
+   "type": "timeseries",
+   "title": "ffmpeg CPU by owner",
+   "description": "CPU cores used by ffmpeg/ffprobe, grouped by user (process exporter). A hardware transcode uses about 0.05 cores; several cores with an idle vcs is a software transcode.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (groupname) (rate(namedprocess_namegroup_cpu_seconds_total{groupname=~\"ff.*\"}[$__rate_interval]))",
+     "legendFormat": "{{groupname}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (groupname) (namedprocess_namegroup_num_procs{groupname=~\"ff.*\"})",
+     "legendFormat": "processes {{groupname}}",
+     "refId": "B"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 80,
+    "w": 12,
+    "h": 8
+   },
+   "id": 23
+  },
+  {
+   "type": "timeseries",
+   "title": "ffmpeg memory and GPU buffers",
+   "description": "Resident memory of ffmpeg/ffprobe per owner, and GPU buffers each unit holds in system RAM (about 430 MB per transcode; not in the unit's cgroup).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (groupname) (namedprocess_namegroup_memory_bytes{groupname=~\"ff.*\",memtype=\"resident\"})",
+     "legendFormat": "RSS {{groupname}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (unit) (intel_gpu_resident_bytes{host=\"proxmox\"})",
+     "legendFormat": "GPU buffers {{unit}}",
+     "refId": "B"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 80,
+    "w": 12,
+    "h": 8
+   },
+   "id": 24
+  },
+  {
+   "type": "timeseries",
+   "title": "tdarr queues",
+   "description": "Files per tdarr queue and state (scripts/media-telemetry.py). transcode/error growing fires TdarrTranscodeErrors.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (queue, state) (tdarr_queue_files)",
+     "legendFormat": "{{queue}} {{state}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 88,
+    "w": 12,
+    "h": 8
+   },
+   "id": 25
+  },
+  {
+   "type": "timeseries",
+   "title": "tdarr throughput",
+   "description": "Transcodes and health checks finished per hour, and running workers (the node runs 00:00-07:00).",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "increase(tdarr_transcodes_total[1h])",
+     "legendFormat": "transcodes/h",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "increase(tdarr_health_checks_total[1h])",
+     "legendFormat": "health checks/h",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(tdarr_workers)",
+     "legendFormat": "workers",
+     "refId": "C"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 88,
+    "w": 12,
+    "h": 8
+   },
+   "id": 26
+  },
+  {
+   "type": "logs",
+   "title": "Jellyfin ffmpeg logs",
+   "description": "Each transcode's ffmpeg command and output (FFmpeg.*.log in the container, shipped by the host's Vector). The file name is the ident field.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "options": {
+    "showTime": true,
+    "showLabels": false,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "prettifyLogMessage": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "{service=\"jellyfin-ffmpeg\"} !~ \"^\\\\s*(frame|size)=\"",
+     "refId": "A",
+     "queryType": "range",
+     "maxLines": 500
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 96,
+    "w": 24,
+    "h": 12
+   },
+   "id": 27
   }
  ],
  "refresh": "1m",
@@ -915,6 +1460,22 @@
     "name": "datasource",
     "options": [],
     "query": "prometheus",
+    "refresh": 1,
+    "regex": "",
+    "type": "datasource"
+   },
+   {
+    "current": {
+     "text": "Loki",
+     "value": "Loki"
+    },
+    "hide": 0,
+    "includeAll": false,
+    "label": "Logs",
+    "multi": false,
+    "name": "loki",
+    "options": [],
+    "query": "loki",
     "refresh": 1,
     "regex": "",
     "type": "datasource"
