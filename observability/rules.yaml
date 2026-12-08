@@ -1226,3 +1226,20 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
+      # tdarr's API (scripts/media-telemetry.py). Its node runs 00:00-07:00,
+      # so new errors show up in the morning and clear a day later.
+      - alert: "TdarrTranscodeErrors"
+        annotations:
+          description: "{{ $value | printf \"%.0f\" }} more file(s) in tdarr's transcode error table than a day ago. Open tdarr (:8265), Transcode errors, and read the job report; tdarr's journal is in Loki ({service=~\"tdarr.*\"})."
+          summary: "tdarr transcodes failed"
+        expr: "delta(tdarr_queue_files{queue=\"transcode\",state=\"error\"}[1d]) > 0"
+        labels:
+          severity: "warning"
+      - alert: "MediaTelemetryDown"
+        annotations:
+          description: "media-telemetry in the proxmox container cannot read {{ $labels.source }} for 15 minutes, so the Jellyfin playback or tdarr metrics are stale. `journalctl -M proxmox -u media-telemetry`; for jellyfin, the API key jellyfin/api_key (Jellyfin, Dashboard, API Keys)."
+          summary: "Media metrics from {{ $labels.source }} are missing"
+        expr: "media_telemetry_up == 0"
+        for: "15m"
+        labels:
+          severity: "warning"
