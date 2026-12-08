@@ -53,8 +53,8 @@ in
           "FLEET_IPERF3_BIN=${pkgs.iperf3}/bin/iperf3"
         ];
         ExecStart = "${pkgs.python3}/bin/python3 -u ${coordinator}";
-        MemoryHigh = "64M";
-        MemoryMax = "128M";
+        MemoryHigh = "40M";
+        MemoryMax = "56M";
       };
     };
   };

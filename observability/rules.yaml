@@ -1182,7 +1182,7 @@ groups:
         annotations:
           description: "{{ $value | humanizePercentage }} of the MemoryMax in services/observability.nix. The next step is a cgroup kill, a restart, and the loss of anything not yet flushed. Check LokiIngesterFlushBacklog first: a stalled disk is the usual way Loki grows."
           summary: "Loki RSS is near MemoryMax on {{ $labels.instance }}"
-        expr: "process_resident_memory_bytes{job=\"loki\"} / 1610612736 > 0.85"
+        expr: "process_resident_memory_bytes{job=\"loki\"} / 1342177280 > 0.85"
         for: "15m"
         labels:
           severity: "warning"

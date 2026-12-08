@@ -19,8 +19,8 @@ let
       DynamicUser = true;
       Restart = "always";
       RestartSec = "10s";
-      MemoryHigh = "128M";
-      MemoryMax = "256M";
+      MemoryHigh = "80M";
+      MemoryMax = "112M";
     };
   };
 in
@@ -64,8 +64,8 @@ in
   };
   systemd.services.prometheus = {
     restartTriggers = [ config.environment.etc."prometheus/rules.yaml".source ];
-    serviceConfig.MemoryHigh = "4G";
-    serviceConfig.MemoryMax = "5G";
+    serviceConfig.MemoryHigh = "2176M";
+    serviceConfig.MemoryMax = "2816M";
   };
 
   # ---- Alertmanager (:9093) → webhook (:8095) → ntfy ----
@@ -76,8 +76,8 @@ in
     checkConfig = false;
     extraFlags = [ "--cluster.listen-address=127.0.0.1:9094" ];
   };
-  systemd.services.alertmanager.serviceConfig.MemoryHigh = "128M";
-  systemd.services.alertmanager.serviceConfig.MemoryMax = "256M";
+  systemd.services.alertmanager.serviceConfig.MemoryHigh = "80M";
+  systemd.services.alertmanager.serviceConfig.MemoryMax = "112M";
   sops.templates."alertmanager-ntfy.env".content = ''
     NTFY_PASSWORD=${secret "ntfy/alertmanager_password"}
   '';
@@ -94,8 +94,8 @@ in
       EnvironmentFile = config.sops.templates."alertmanager-ntfy.env".path;
       DynamicUser = true;
       Restart = "always";
-      MemoryHigh = "64M";
-      MemoryMax = "128M";
+      MemoryHigh = "32M";
+      MemoryMax = "40M";
     };
   };
 
@@ -115,16 +115,16 @@ in
       enable-metrics = true;
     };
   };
-  systemd.services.ntfy-sh.serviceConfig.MemoryHigh = "192M";
-  systemd.services.ntfy-sh.serviceConfig.MemoryMax = "256M";
+  systemd.services.ntfy-sh.serviceConfig.MemoryHigh = "112M";
+  systemd.services.ntfy-sh.serviceConfig.MemoryMax = "144M";
 
   # ---- Loki (:3100), 62 days local ----
   services.loki = {
     enable = true;
     configFile = ../observability/loki.yml;
   };
-  systemd.services.loki.serviceConfig.MemoryHigh = "1280M";
-  systemd.services.loki.serviceConfig.MemoryMax = "1536M";
+  systemd.services.loki.serviceConfig.MemoryHigh = "1G";
+  systemd.services.loki.serviceConfig.MemoryMax = "1280M";
 
   # ---- Grafana (:3000). Its database is on xcloud-postgres. ----
   services.grafana = {
@@ -229,8 +229,8 @@ in
     };
   };
   fleet.waitFor.postgres.grafana.forServices = [ "grafana.service" ];
-  systemd.services.grafana.serviceConfig.MemoryHigh = "2G";
-  systemd.services.grafana.serviceConfig.MemoryMax = "2G";
+  systemd.services.grafana.serviceConfig.MemoryHigh = "1408M";
+  systemd.services.grafana.serviceConfig.MemoryMax = "1792M";
 
   # ---- Exporters ----
   # blackbox (:9115). The token lets probes past oauth2-proxy.

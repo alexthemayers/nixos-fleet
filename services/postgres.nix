@@ -458,11 +458,12 @@ in
   };
 
   # On a 1.9 GiB VM. Postgres peaked at 1.3G, all but 175M page cache
-  # (shared_buffers 128M); reclaim at 768M costs only cache. pgbouncer 30M.
-  systemd.services.postgresql.serviceConfig.MemoryHigh = "768M";
-  systemd.services.postgresql.serviceConfig.MemoryMax = "1G";
-  systemd.services.pgbouncer.serviceConfig.MemoryHigh = "64M";
-  systemd.services.pgbouncer.serviceConfig.MemoryMax = "128M";
+  # (shared_buffers 128M): 1G is what the VM has left after the other caps,
+  # not peak/0.75 like the rest; reclaim costs only cache. pgbouncer 30M.
+  systemd.services.postgresql.serviceConfig.MemoryHigh = "1G";
+  systemd.services.postgresql.serviceConfig.MemoryMax = "1280M";
+  systemd.services.pgbouncer.serviceConfig.MemoryHigh = "40M";
+  systemd.services.pgbouncer.serviceConfig.MemoryMax = "56M";
 
   # Vector is DynamicUser; journaldAccess already adds systemd-journal.
   # log_file_mode=0640 needs the postgres group to tail jsonlog.

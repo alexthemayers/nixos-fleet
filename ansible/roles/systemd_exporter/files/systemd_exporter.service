@@ -4,8 +4,8 @@ Description=Systemd Exporter
 [Service]
 User=nobody
 ExecStart=/usr/local/bin/systemd_exporter
-MemoryHigh=64M
-MemoryMax=128M
+MemoryHigh=48M
+MemoryMax=64M
 
 [Install]
 WantedBy=multi-user.target
