@@ -54,8 +54,5 @@
   systemd.services.vikunja.serviceConfig = {
     MemoryHigh = "160M";
     MemoryMax = "208M";
-    # waitFor only sees the port: while Postgres restarted, pgbouncer refused
-    # logins and the default 100ms retries hit the start limit (2026-12-08).
-    RestartSec = "5s";
   };
 }
