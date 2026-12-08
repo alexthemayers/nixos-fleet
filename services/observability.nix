@@ -223,8 +223,8 @@ in
     };
   };
   fleet.waitFor.postgres.grafana.forServices = [ "grafana.service" ];
-  systemd.services.grafana.serviceConfig.MemoryHigh = "1G";
-  systemd.services.grafana.serviceConfig.MemoryMax = "1G";
+  systemd.services.grafana.serviceConfig.MemoryHigh = "2G";
+  systemd.services.grafana.serviceConfig.MemoryMax = "2G";
 
   # ---- Exporters ----
   # blackbox (:9115). The token lets probes past oauth2-proxy.

@@ -52,7 +52,7 @@
 
   fleet.waitFor.postgres.vikunja.forServices = [ "vikunja.service" ];
   systemd.services.vikunja.serviceConfig = {
-    MemoryHigh = "192M";
-    MemoryMax = "384M";
+    MemoryHigh = "384M";
+    MemoryMax = "768M";
   };
 }
