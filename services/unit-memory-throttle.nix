@@ -1,5 +1,6 @@
-# Publishes memory.high throttling per unit (UnitMemoryThrottled). systemd
-# says "active" while a unit stuck at MemoryHigh serves nothing.
+# Publishes memory.high throttling and per-unit memory (UnitMemoryThrottled,
+# cap sizing). systemd says "active" while a unit stuck at MemoryHigh serves
+# nothing. The proxmox container and the cloud VMs; the host: roles/monitoring.
 { pkgs, ... }:
 {
   systemd.services.unit-memory-throttle = {
