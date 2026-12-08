@@ -44,6 +44,19 @@
       Environment=VECTOR_GRACEFUL_SHUTDOWN_LIMIT_SECS=10
   notify: restart vector
 
+# Jellyfin's per-transcode ffmpeg logs are 0600 under the container's 0700
+# /var/lib/jellyfin/log, past the 0700 /var/lib/machines; as for the node
+# exporter (roles/nixos_container), read past file permissions.
+- name: Let Vector read Jellyfin's ffmpeg logs in the container
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/vector.service.d/read-files.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/vector): read Jellyfin's ffmpeg logs.
+      [Service]
+      AmbientCapabilities=CAP_DAC_READ_SEARCH
+  notify: restart vector
+
 - name: Ensure /var/lib/vector directory exists
   ansible.builtin.file:
     path: /var/lib/vector

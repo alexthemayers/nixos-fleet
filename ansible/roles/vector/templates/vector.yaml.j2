@@ -16,6 +16,15 @@ sources:
     extra_args: ["--merge"]
   internal_metrics:
     type: internal_metrics
+  # Jellyfin writes each transcode's ffmpeg command and output to its own file,
+  # not the journal. Inode, not checksum: two logs of one film start alike.
+  jellyfin_ffmpeg_logs:
+    type: file
+    include:
+      - /var/lib/machines/proxmox/var/lib/jellyfin/log/FFmpeg.*.log
+    ignore_older_secs: 86400
+    fingerprint:
+      strategy: device_and_inode
 
 transforms:
   # --merge interleaves the container's journal with the host's: mark the
@@ -28,10 +37,24 @@ transforms:
       if (string(._MACHINE_ID) ?? "") != "{{ ansible_facts['machine_id'] }}" {
         .container = "proxmox"
       }
+  # Shaped like a container journal line so journal_remap labels and redacts
+  # it: service jellyfin-ffmpeg, the file name as the ident.
+  jellyfin_ffmpeg_lines:
+    type: remap
+    inputs:
+      - jellyfin_ffmpeg_logs
+    source: |
+      if strip_whitespace(string(.message) ?? "") == "" {
+        abort
+      }
+      .container = "proxmox"
+      ._SYSTEMD_UNIT = "jellyfin-ffmpeg.service"
+      .SYSLOG_IDENTIFIER = replace(string(.file) ?? "", r'^.*/', "")
   journal_remap:
     type: remap
     inputs:
       - journald_container
+      - jellyfin_ffmpeg_lines
     source: |
 {{ journal_remap | indent(6, true) }}
   # Jellyfin's failed transcodes (in the container's journal) as a counter for
