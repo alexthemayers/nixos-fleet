@@ -263,6 +263,13 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:8096"
+  # Process exporter (services/observability.nix): ffmpeg per Jellyfin/tdarr.
+  - job_name: "process"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9256"
   - job_name: "vikunja"
     metrics_path: "/api/v1/metrics"
     relabel_configs:

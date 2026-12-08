@@ -619,6 +619,16 @@ groups:
         expr: "max_over_time(jellyfin_ffmpeg_failures_total[1h]) > 0"
         labels:
           severity: "warning"
+      - alert: "JellyfinTranscodeInSoftware"
+        annotations:
+          description: "Jellyfin's ffmpeg used {{ $value | printf \"%.1f\" }} CPU cores for 10 minutes while Jellyfin barely used the GPU's video engine: a transcode fell back to software (no QSV for that codec, or the iGPU unavailable). Look at the session in the Jellyfin dashboard, its FFmpeg.Transcode log in Loki ({service=\"jellyfin-ffmpeg\"}), and `ls -ln /dev/dri` in the container."
+          summary: "A Jellyfin transcode is running on the CPU"
+        # Measured 2026-12-08: a real-time hardware 4K HDR -> 1080p transcode
+        # uses 0.05 cores (video engine 18% busy); a remux about 0.
+        expr: "sum(rate(namedprocess_namegroup_cpu_seconds_total{groupname=\"ffmpeg:jellyfin\"}[5m])) > 2 and on() (sum(rate(intel_gpu_busy_seconds_total{unit=\"jellyfin.service\",engine=\"vcs\"}[5m])) or vector(0)) < 0.02"
+        for: "10m"
+        labels:
+          severity: "warning"
       - alert: "HermesEgressBlocked"
         annotations:
           description: "The host firewall dropped Hermes's connections to a private, tailnet or local address in the last hour: the agent tried to reach something inside. Destinations: journalctl -k -g hermes-egress-drop on the Proxmox host. Sessions: the Hermes dashboard."
