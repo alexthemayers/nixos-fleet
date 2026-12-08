@@ -35,6 +35,6 @@
   fleet.waitFor.postgres.keycloak.forServices = [ "keycloak.service" ];
   systemd.services.keycloak.serviceConfig = {
     MemoryHigh = "1G";
-    MemoryMax = "1536M";
+    MemoryMax = "1280M";
   };
 }

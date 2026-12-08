@@ -19,7 +19,7 @@
 
   fleet.waitFor.postgres.vaultwarden.forServices = [ "vaultwarden.service" ];
   systemd.services.vaultwarden.serviceConfig = {
-    MemoryHigh = "128M";
-    MemoryMax = "256M";
+    MemoryHigh = "80M";
+    MemoryMax = "112M";
   };
 }

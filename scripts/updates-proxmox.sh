@@ -10,7 +10,7 @@
 #   ./scripts/updates-proxmox.sh verify
 #
 # Nothing here reboots or stops the container without CONFIRM=yes, and `upgrade` is
-# only ever `--tags apt_upgrade` (never a tag that includes the packages role).
+# only ever `--tags apt_upgrade` (its own play in ansible/proxmox.yml).
 # The whole fleet is down for 10 to 12 minutes while this runs. Halts on the
 # first failure: no rollback, no next step.
 # docs/runbooks/updates.md, docs/services/proxmox-host.md.

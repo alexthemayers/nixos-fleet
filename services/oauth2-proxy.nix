@@ -45,6 +45,11 @@ in
     };
 
     # https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc
+    systemd.services.oauth2-proxy.serviceConfig.MemoryHigh = "64M";
+    systemd.services.oauth2-proxy.serviceConfig.MemoryMax = "80M";
+    # OIDC discovery goes through Caddy on this host: start after it.
+    systemd.services.oauth2-proxy.after = [ "caddy.service" ];
+
     services.oauth2-proxy = {
       enable = true;
       provider = "oidc";

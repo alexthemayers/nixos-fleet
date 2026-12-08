@@ -80,3 +80,15 @@
 
     - role: firewall
       tags: firewall
+
+# Its own play: as a task in the packages role it also matched `--tags
+# packages`, so a small packages change ran a full dist-upgrade.
+- name: Full dist-upgrade (make updates-proxmox CMD=upgrade)
+  hosts: pve
+  become: true
+  tags: [never, apt_upgrade]
+  tasks:
+    - name: Perform full apt dist-upgrade
+      ansible.builtin.apt:
+        upgrade: dist
+        update_cache: true

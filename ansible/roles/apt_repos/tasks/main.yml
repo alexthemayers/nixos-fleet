@@ -52,6 +52,17 @@
     label: "{{ item.name }}"
   register: datadog_keys
 
+# apt.vector.dev switched to this key on 2026-12-08 (Vector 0.62.0 notes);
+# the old keys stay trusted. Signing subkey E49714E4...1ACBAD72.
+- name: Download the Vector package signing key
+  ansible.builtin.get_url:
+    url: https://install.datadoghq.com/vector/keys/vector-packages.asc
+    dest: /tmp/vector-packages.asc
+    checksum: "sha256:7d48a7cf9516a530f482194e08afca5e18f91a928c922c99e8f92f9abb699168"
+    owner: root
+    group: root
+    mode: "0644"
+
 # Always re-export. A leftover gnupg keybox (size > 0) is unreadable by
 # Debian trixie's sqv; `gpg --import --keyring` wrote that format once.
 - name: Import Datadog APT keys into the Vector keyring
@@ -62,7 +73,8 @@
     gpg --homedir "$tmpdir" --batch --import \
       /tmp/DATADOG_APT_KEY_CURRENT.public \
       /tmp/DATADOG_APT_KEY_C0962C7D.public \
-      /tmp/DATADOG_APT_KEY_F14F620E.public
+      /tmp/DATADOG_APT_KEY_F14F620E.public \
+      /tmp/vector-packages.asc
     gpg --homedir "$tmpdir" --batch --export \
       > /usr/share/keyrings/datadog-archive-keyring.gpg
     chmod 0644 /usr/share/keyrings/datadog-archive-keyring.gpg

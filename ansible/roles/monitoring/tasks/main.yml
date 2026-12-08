@@ -59,6 +59,50 @@
     name: hardware-telemetry.service
     state: started
 
+# Per-unit memory for the host's own units, as the container and VMs publish
+# theirs (services/unit-memory-throttle.nix). machine=host: the container
+# writes into the same textfile directory.
+- name: Deploy the unit memory script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/unit-memory-throttle.sh"
+    dest: /usr/local/bin/unit-memory-throttle
+    mode: "0755"
+
+- name: Deploy the unit memory units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: unit-memory-throttle.service
+      content: |
+        # Managed by Ansible — see ansible/roles/monitoring/
+        [Unit]
+        Description=Per-unit memory for the textfile collector
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/bin/unit-memory-throttle /var/lib/prometheus/node-exporter host
+    - name: unit-memory-throttle.timer
+      content: |
+        # Managed by Ansible — see ansible/roles/monitoring/
+        [Timer]
+        OnBootSec=1m
+        OnUnitActiveSec=30s
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Enable the unit memory timer
+  ansible.builtin.systemd:
+    name: unit-memory-throttle.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode
+
 # The iGPU belongs to the host since the container cutover (Jellyfin, Immich).
 - name: Deploy the Intel GPU telemetry script
   ansible.builtin.copy:

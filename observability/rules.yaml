@@ -331,6 +331,14 @@ groups:
         for: "1h"
         labels:
           severity: "warning"
+      - alert: "AptRepositoryFailing"
+        annotations:
+          description: "apt-get update on {{ $labels.host }} could not refresh {{ $value }} repository(ies). apt-daily still succeeds and the cache stays fresh, so HostAptCacheStale cannot see it; a rotated signing key does this (Vector, 2026-12-08). Run `apt-get update` on the host for the repository and error."
+          summary: "An apt repository is failing on {{ $labels.host }}"
+        expr: "apt_update_errors > 0"
+        for: "1h"
+        labels:
+          severity: "warning"
   - name: "prometheus"
     rules:
       - alert: "PrometheusBadConfig"
@@ -1132,7 +1140,7 @@ groups:
           severity: "warning"
       - alert: "LokiRetentionFailed"
         annotations:
-          description: "{{ $value | printf \"%.0f\" }} failed apply-retention runs in 1h. Nothing is expiring, so /var/lib/loki grows past the 62 day retention_period. Usually the same corrupt index file as LokiCompactorFailed."
+          description: "{{ $value | printf \"%.0f\" }} failed apply-retention runs in 1h. Nothing is expiring, so /var/lib/loki grows past the 62 day retention_period. Usually the same corrupt index file as LokiCompactorFailed. If Loki logs `failed to load chunk ... no such file`, a delete request is stuck on a chunk missing from disk (2026-12-08): with loki.service stopped, move that table (`table` in the log) out of /var/lib/loki/chunks/index, index_cache and index/multitenant. Its day of logs is lost."
           summary: "Loki retention is failing on {{ $labels.instance }}"
         expr: "increase(loki_compactor_apply_retention_operation_total{status=\"failure\"}[1h]) > 0"
         for: "15m"
@@ -1180,9 +1188,9 @@ groups:
           severity: "warning"
       - alert: "LokiMemoryNearLimit"
         annotations:
-          description: "{{ $value | humanizePercentage }} of the MemoryMax in services/loki.nix. The next step is a cgroup kill, a restart, and the loss of anything not yet flushed. Check LokiIngesterFlushBacklog first: a stalled disk is the usual way Loki grows."
+          description: "{{ $value | humanizePercentage }} of the MemoryMax in services/observability.nix. The next step is a cgroup kill, a restart, and the loss of anything not yet flushed. Check LokiIngesterFlushBacklog first: a stalled disk is the usual way Loki grows."
           summary: "Loki RSS is near MemoryMax on {{ $labels.instance }}"
-        expr: "process_resident_memory_bytes{job=\"loki\"} / 805306368 > 0.85"
+        expr: "process_resident_memory_bytes{job=\"loki\"} / 1342177280 > 0.85"
         for: "15m"
         labels:
           severity: "warning"
