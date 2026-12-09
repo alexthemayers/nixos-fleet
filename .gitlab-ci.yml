@@ -1,6 +1,10 @@
-# One job: `make ci`. Runs on the operator's own runner (any docker executor).
-# Deploys are manual (`make deploy*`); merging deploys nothing.
+# make ci, in an image that already has everything it needs.
+# ci-image: the image's tag is a hash of nix/ci-image.nix and flake.lock; if
+# the registry lacks it, build and push it (scripts/ci-image.sh). test: make
+# ci in that image. Deploys are manual (`make deploy*`); merging deploys
+# nothing.
 stages:
+  - image
   - test
 
 variables:
@@ -12,13 +16,24 @@ variables:
   NIXPKGS_ALLOW_UNFREE: "1"
   USER: root
 
-test:
-  stage: test
+ci-image:
+  stage: image
   image:
     name: nixos/nix:2.35.6
     entrypoint: [""]
   interruptible: true
   script:
-    - nix build .#ci-tools --out-link .ci-tools
-    - export PATH="$CI_PROJECT_DIR/.ci-tools/bin:$PATH"
+    - ./scripts/ci-image.sh
+  artifacts:
+    reports:
+      dotenv: ci-image.env
+
+test:
+  stage: test
+  needs: [ci-image]
+  image:
+    name: $CI_IMAGE
+    entrypoint: [""]
+  interruptible: true
+  script:
     - make ci
