@@ -292,12 +292,15 @@ groups:
         for: "30m"
         labels:
           severity: "warning"
+      # Tdarr's night run (00:00-07:00) holds the HDD mirror at 30-60% iowait;
+      # at > 20% for 10m this fired every night (2026-12-04 to 12-09). Over
+      # that week, > 50% for 1h fired only on the worst migration night.
       - alert: "NodeIOWaitHigh"
         annotations:
-          description: "I/O wait time on {{ $labels.instance }} is > 20% for 10 minutes. Storage is struggling to keep up with the workload."
+          description: "I/O wait time on {{ $labels.instance }} has been > 50% for an hour. Check `zpool status` (resilver, failing disk) and what is reading/writing (`iotop`)."
           summary: "High I/O wait on {{ $labels.instance }}."
-        expr: "avg by (instance) (rate(node_cpu_seconds_total{mode=\"iowait\"}[5m])) * 100 > 20"
-        for: "10m"
+        expr: "avg by (instance) (rate(node_cpu_seconds_total{mode=\"iowait\"}[5m])) * 100 > 50"
+        for: "1h"
         labels:
           severity: "warning"
       - alert: "NodeInterruptStorm"
@@ -1252,5 +1255,48 @@ groups:
           summary: "Media metrics from {{ $labels.source }} are missing"
         expr: "media_telemetry_up == 0"
         for: "15m"
+        labels:
+          severity: "warning"
+      # The apps' own health checks (indexer failures, download client, root
+      # folders). Update and beta-branch notices are noise; Allowed Hosts does
+      # not matter on a tailnet-only app.
+      - alert: "ArrHealthIssue"
+        annotations:
+          description: "{{ $labels.message }} ({{ $labels.source }}). System > Status in {{ $labels.job }}."
+          summary: "{{ $labels.job }} health check failing"
+        expr: "label_replace({__name__=~\"(sonarr|radarr|prowlarr)_system_health_issues\",source!~\"UpdateCheck|ServerSideNotificationService|AllowedHostsCheck\"} == 1, \"service\", \"$1\", \"job\", \"(.*)\")"
+        for: "6h"
+        labels:
+          severity: "warning"
+      # The daily search runs, but nothing it finds passes the profiles
+      # (2026-12-08: 2160p-only movies, anime on the English-only profile).
+      - alert: "ArrBacklogStuck"
+        annotations:
+          description: "{{ $labels.job }} has {{ $value }} missing and none came in for 7 days. Interactive Search on one shows the rejections: profile, language or no indexer that carries it. Grab by hand or unmonitor."
+          summary: "{{ $labels.job }} backlog has not shrunk in 7 days"
+        expr: "label_replace((sonarr_episode_missing_total > 0 and sonarr_episode_missing_total >= sonarr_episode_missing_total offset 7d) or (radarr_movie_missing_total > 0 and radarr_movie_missing_total >= radarr_movie_missing_total offset 7d), \"service\", \"$1\", \"job\", \"(.*)\")"
+        for: "1h"
+        labels:
+          severity: "warning"
+      # Sonarr and Radarr remove a torrent once imported, and qBittorrent stops
+      # seeding after a minute, so a finished torrent still there a day later
+      # is an import that failed. (exportarr's queue metric can't show this:
+      # it labels the whole queue with the last item's state.)
+      - alert: "ArrImportStuck"
+        annotations:
+          description: "\"{{ $labels.name }}\" finished downloading a day ago but was never imported. Activity > Queue in Sonarr/Radarr says why; Manual Import, or remove and blocklist it."
+          summary: "Finished download not imported"
+        expr: "label_replace((time() - qbittorrent_torrent_completed_on > 86400) and (qbittorrent_torrent_completed_on > 0), \"service\", \"$1\", \"job\", \"(.*)\")"
+        for: "15m"
+        labels:
+          severity: "warning"
+      # Firewalled = no incoming peers: the router's hand-set 41666 forward
+      # (docs/services/media-automation.md) is gone, or the bind IP changed.
+      - alert: "QbittorrentNotConnected"
+        annotations:
+          description: "qBittorrent reports {{ $labels.connection_status }}. Check the router forwards 41666 TCP/UDP to 192.168.3.100 and qBittorrent is bound to it."
+          summary: "qBittorrent is {{ $labels.connection_status }}"
+        expr: "label_replace(qbittorrent_transfer_connection_status{connection_status!=\"connected\"} == 1, \"service\", \"$1\", \"job\", \"(.*)\")"
+        for: "30m"
         labels:
           severity: "warning"

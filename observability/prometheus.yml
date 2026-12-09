@@ -270,6 +270,38 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:9256"
+  # The arr stack's exporters (services/media.nix) listen on loopback. Each
+  # scrape makes exportarr query the app's API, so once a minute is enough.
+  - job_name: "sonarr"
+    scrape_interval: "1m"
+    scrape_timeout: "50s"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9707"
+  - job_name: "radarr"
+    scrape_interval: "1m"
+    scrape_timeout: "50s"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9708"
+  - job_name: "prowlarr"
+    scrape_interval: "1m"
+    scrape_timeout: "50s"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9709"
+  - job_name: "qbittorrent"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:8090"
   - job_name: "vikunja"
     metrics_path: "/api/v1/metrics"
     relabel_configs:

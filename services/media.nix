@@ -15,6 +15,17 @@ let
     serviceConfig.SupplementaryGroups = [ "media" ];
     serviceConfig.UMask = lib.mkForce "0002";
   };
+  # exportarr on loopback :port for the app on :appPort.
+  exportarr = port: appPort: {
+    enable = true;
+    inherit port;
+    url = "http://127.0.0.1:${toString appPort}";
+    environment = {
+      INTERFACE = "127.0.0.1";
+      CONFIG = "%d/config.xml";
+      LOG_LEVEL = "warn"; # info logs every API call, dozens a minute
+    };
+  };
 in
 {
   users.groups.media = { };
@@ -153,5 +164,37 @@ in
   systemd.timers.arr-missing-search = {
     wantedBy = [ "timers.target" ];
     timerConfig.OnCalendar = "*-*-* 10:00:00";
+  };
+
+  # Metrics, loopback only; Prometheus is in this container (jobs sonarr,
+  # radarr, prowlarr, qbittorrent). exportarr takes the API key from the app's
+  # own config.xml, handed over as a credential: no copy in sops or the store.
+  services.prometheus.exporters = {
+    exportarr-sonarr = exportarr 9707 8989;
+    exportarr-radarr = exportarr 9708 7878;
+    exportarr-prowlarr = exportarr 9709 9696;
+  };
+  systemd.services.prometheus-exportarr-sonarr-exporter.serviceConfig.LoadCredential =
+    lib.mkForce "config.xml:/var/lib/sonarr/.config/NzbDrone/config.xml";
+  systemd.services.prometheus-exportarr-radarr-exporter.serviceConfig.LoadCredential =
+    lib.mkForce "config.xml:/var/lib/radarr/.config/Radarr/config.xml";
+  systemd.services.prometheus-exportarr-prowlarr-exporter.serviceConfig.LoadCredential =
+    lib.mkForce "config.xml:/var/lib/prowlarr/config.xml";
+  # qBittorrent skips the login for localhost, so no password is needed.
+  systemd.services.qbittorrent-exporter = {
+    wantedBy = [ "multi-user.target" ];
+    after = [ "qbittorrent.service" ];
+    environment = {
+      QBITTORRENT_BASE_URL = "http://127.0.0.1:8081";
+      EXPORTER_HOST = "127.0.0.1";
+      EXPORTER_PORT = "8090";
+    };
+    serviceConfig = {
+      ExecStart = lib.getExe pkgs.prometheus-qbittorrent-exporter;
+      DynamicUser = true;
+      Restart = "always";
+      MemoryHigh = "128M";
+      MemoryMax = "256M";
+    };
   };
 }
