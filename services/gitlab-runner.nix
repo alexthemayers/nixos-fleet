@@ -16,10 +16,13 @@ let
   # Only for CI. Under nspawn a rootless container can't mount its own /proc
   # (pidns host, as Hermes's --pid=host), create a keyring or set sysctls.
   # cgroupfs: the API service is a system unit with no user D-Bus. Podman
-  # then runs jobs without a cgroup of their own, in podman-ci's.
+  # then runs jobs without a cgroup of their own, in podman-ci's. netns pasta:
+  # the default bridge needs netavark to set ip_forward, and /proc/sys is
+  # read-only; the runner's volume-permission container ignores network_mode.
   containersConf = pkgs.writeText "gitlab-runner-containers.conf" ''
     [containers]
     pidns = "host"
+    netns = "pasta"
     keyring = false
     default_sysctls = []
 

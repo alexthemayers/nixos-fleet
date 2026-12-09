@@ -23,7 +23,8 @@ Gotchas (nspawn, as for Hermes):
   the container's PID namespace (`pidns = "host"` in the CI-only
   containers.conf). Jobs can see the container's process list.
 - No keyring, no default sysctls; cgroupfs, since `podman-ci` has no user
-  D-Bus. Jobs use `pasta` networking: the bridge needs netavark to set
-  `ip_forward`, and `/proc/sys` is read-only.
+  D-Bus. All containers use `pasta` (`netns`, not just `network_mode`: the
+  runner's volume-permission container ignores that): the bridge needs
+  netavark to set `ip_forward`, and `/proc/sys` is read-only.
 - Changing `registrationFlags` re-registers and unregisters the old entry:
   stop `gitlab-runner` and delete its `config.toml` first, as above.
