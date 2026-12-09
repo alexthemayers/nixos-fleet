@@ -113,6 +113,17 @@ groups:
           severity: "critical"
   - name: "node-exporter"
     rules:
+      # These write every 15-30s. A script that dies leaves its last file in
+      # place, so its metrics look fine while frozen: intel-gpu-telemetry
+      # failed every run for 25 minutes on 2026-12-09 and nothing fired.
+      - alert: "TextfileMetricsStale"
+        annotations:
+          description: "{{ $labels.file }} on {{ $labels.host }} was last written {{ $value | humanizeDuration }} ago, so its metrics are frozen. The script that writes it is failing: intel-gpu.prom is intel-gpu-telemetry (host), media.prom media-telemetry, unit-memory*.prom unit-memory-throttle (`systemctl status`, or `-M proxmox` for the container's)."
+          summary: "A textfile collector on {{ $labels.host }} stopped updating"
+        expr: "time() - node_textfile_mtime_seconds{file=~\".*/(intel-gpu|media|unit-memory(-host)?)\\\\.prom\"} > 300"
+        for: "5m"
+        labels:
+          severity: "warning"
       - alert: "NodeFilesystemSpaceFillingUp"
         annotations:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left and is filling up."
@@ -617,6 +628,16 @@ groups:
         # Counted by the host's Vector (roles/vector). Its exporter drops the
         # series a minute after the last failure, so look back an hour.
         expr: "max_over_time(jellyfin_ffmpeg_failures_total[1h]) > 0"
+        labels:
+          severity: "warning"
+      - alert: "JellyfinTranscodeInSoftware"
+        annotations:
+          description: "Jellyfin's ffmpeg used {{ $value | printf \"%.1f\" }} CPU cores for 10 minutes while Jellyfin barely used the GPU's video engine: a transcode fell back to software (no QSV for that codec, or the iGPU unavailable). Look at the session in the Jellyfin dashboard, its FFmpeg.Transcode log in Loki ({service=\"jellyfin-ffmpeg\"}), and `ls -ln /dev/dri` in the container."
+          summary: "A Jellyfin transcode is running on the CPU"
+        # Measured 2026-12-08: a real-time hardware 4K HDR -> 1080p transcode
+        # uses 0.05 cores (video engine 18% busy); a remux about 0.
+        expr: "sum(rate(namedprocess_namegroup_cpu_seconds_total{groupname=\"ffmpeg-hls:jellyfin\"}[5m])) > 2 and on() (sum(rate(intel_gpu_busy_seconds_total{unit=\"jellyfin.service\",engine=\"vcs\"}[5m])) or vector(0)) < 0.02"
+        for: "10m"
         labels:
           severity: "warning"
       - alert: "HermesEgressBlocked"
@@ -1213,6 +1234,23 @@ groups:
           description: "/var/lib/machines/proxmox has only {{ printf \"%.1f\" $value }}% free. Check `du -sh /var/lib/*` in the container and grow the LV (`lvextend -r`)."
           summary: "The proxmox container's state volume is above 65% used"
         expr: "(node_filesystem_avail_bytes{host=\"proxmox\",mountpoint=\"/var/lib/machines/proxmox\"} / node_filesystem_size_bytes{host=\"proxmox\",mountpoint=\"/var/lib/machines/proxmox\"} * 100) < 35"
+        for: "15m"
+        labels:
+          severity: "warning"
+      # tdarr's API (scripts/media-telemetry.py). Its node runs 00:00-07:00,
+      # so new errors show up in the morning and clear a day later.
+      - alert: "TdarrTranscodeErrors"
+        annotations:
+          description: "{{ $value | printf \"%.0f\" }} more file(s) in tdarr's transcode error table than a day ago. Open tdarr (:8265), Transcode errors, and read the job report; tdarr's journal is in Loki ({service=~\"tdarr.*\"})."
+          summary: "tdarr transcodes failed"
+        expr: "delta(tdarr_queue_files{queue=\"transcode\",state=\"error\"}[1d]) > 0"
+        labels:
+          severity: "warning"
+      - alert: "MediaTelemetryDown"
+        annotations:
+          description: "media-telemetry in the proxmox container cannot read {{ $labels.source }} for 15 minutes, so the Jellyfin playback or tdarr metrics are stale. `journalctl -M proxmox -u media-telemetry`; for jellyfin, the API key jellyfin/api_key (Jellyfin, Dashboard, API Keys)."
+          summary: "Media metrics from {{ $labels.source }} are missing"
+        expr: "media_telemetry_up == 0"
         for: "15m"
         labels:
           severity: "warning"

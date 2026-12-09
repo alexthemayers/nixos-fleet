@@ -28,5 +28,6 @@ Gotchas:
 - The database holds paths from the old guest (`/config/...`,
   `/mnt/nfs/jellyfin/config/...`). The unit binds `/var/lib/jellyfin` at both.
 - A `MemoryHigh` below ~1.5 GiB throttled 4K HDR transcodes.
+- `jellyfin/api_key` (media-telemetry) is made in Jellyfin, API Keys: remake it after a DB restore.
 - `KnownProxies` is rendered at start from `xcloud-caddy`'s address.
 - `/metrics` answers local addresses only: Prometheus uses `127.0.0.1:8096`.

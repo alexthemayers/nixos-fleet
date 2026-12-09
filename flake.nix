@@ -199,6 +199,7 @@
             ./services/backup-relay.nix
             ./services/state-backup.nix
             ./services/unit-memory-throttle.nix
+            ./services/media-telemetry.nix
           ]
           ++ fleetAppModules "proxmox"
         );
