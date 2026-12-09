@@ -6,7 +6,7 @@ CI for `nix/nixos-fleet` (`.gitlab-ci.yml`: one `make ci` job) in the
 - One job at a time, Docker executor against rootless Podman: `podman-ci`
   serves the Docker API as user `gitlab-runner` (uid 2001, subuids
   365536-431071) on `/run/user/2001/podman/podman.sock`. Jobs run in the
-  `podman-ci` cgroup (`MemoryMax` 8G): crun can't give each its own.
+  `podman-ci` cgroup (`MemoryMax` 12.5G): crun can't give each its own.
 - Project runner id 4, made in GitLab (untagged jobs, locked to this
   project, 1 h timeout). Its `glrt-` token and URL are sops
   `gitlab-runner/env`. To replace it: make a new project runner (Settings,

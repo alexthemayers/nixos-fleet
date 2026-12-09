@@ -83,10 +83,10 @@ in
       Delegate = true;
       Restart = "always";
       # Every job runs in this cgroup (crun can't make one per job here), so
-      # this is the job's limit too: one at a time; nix flake check is the
-      # big one.
-      MemoryHigh = "7G";
-      MemoryMax = "8G";
+      # this is the job's limit too: one at a time. make ci peaked at 7.37G
+      # (page cache included), 75% of MemoryHigh (docs/decisions.md).
+      MemoryHigh = "10G";
+      MemoryMax = "12800M";
     };
   };
 
