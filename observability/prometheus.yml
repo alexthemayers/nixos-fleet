@@ -263,6 +263,13 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:8096"
+  # GitLab CI runner (services/gitlab-runner.nix); TargetDown covers it.
+  - job_name: "gitlab-runner"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9252"
   # Process exporter (services/observability.nix): ffmpeg per Jellyfin/tdarr.
   - job_name: "process"
     static_configs:

@@ -1,0 +1,125 @@
+# GitLab CI runner: Docker-executor jobs in rootless Podman, one at a time,
+# as the gitlab-runner user. podman-ci serves the Docker API on that user's
+# socket. docs/services/gitlab-runner.md
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  # Shared with the Proxmox host (PrivateUsers=no): free on both sides, and
+  # the subuid range follows Hermes's 300000-365535.
+  uid = 2001;
+  runtimeDir = "/run/user/${toString uid}";
+  socket = "${runtimeDir}/podman/podman.sock";
+  # Only for CI. Under nspawn a rootless container can't mount its own /proc
+  # (pidns host, as Hermes's --pid=host), create a keyring or set sysctls.
+  # cgroupfs: the API service is a system unit with no user D-Bus, and its
+  # delegated cgroup is where the jobs' memory limit lands.
+  containersConf = pkgs.writeText "gitlab-runner-containers.conf" ''
+    [containers]
+    pidns = "host"
+    keyring = false
+    default_sysctls = []
+
+    [engine]
+    cgroup_manager = "cgroupfs"
+    events_logger = "file"
+  '';
+in
+{
+  # CI_SERVER_URL and CI_SERVER_TOKEN (glrt-…): the project runner made for
+  # nix/nixos-fleet in GitLab, Settings, CI/CD, Runners.
+  sops.secrets."gitlab-runner/env" = {
+    owner = "gitlab-runner";
+    restartUnits = [ "gitlab-runner.service" ];
+  };
+
+  users.users.gitlab-runner = {
+    isSystemUser = true;
+    inherit uid;
+    group = "gitlab-runner";
+    home = "/var/lib/gitlab-runner";
+    createHome = true;
+    # Keeps /run/user/2001, where rootless Podman keeps its runtime state.
+    linger = true;
+    subUidRanges = [
+      {
+        startUid = 365536;
+        count = 65536;
+      }
+    ];
+    subGidRanges = [
+      {
+        startGid = 365536;
+        count = 65536;
+      }
+    ];
+  };
+  users.groups.gitlab-runner.gid = uid;
+
+  systemd.services.podman-ci = {
+    description = "Podman API for GitLab CI jobs (rootless)";
+    wantedBy = [ "multi-user.target" ];
+    requires = [ "user-runtime-dir@${toString uid}.service" ];
+    after = [ "user-runtime-dir@${toString uid}.service" ];
+    # newuidmap/newgidmap are setuid wrappers.
+    path = [
+      "/run/wrappers"
+      pkgs.podman
+    ];
+    environment = {
+      XDG_RUNTIME_DIR = runtimeDir;
+      CONTAINERS_CONF_OVERRIDE = "${containersConf}";
+    };
+    serviceConfig = {
+      User = "gitlab-runner";
+      Group = "gitlab-runner";
+      ExecStart = "${pkgs.podman}/bin/podman system service --time=0 unix://${socket}";
+      Delegate = true;
+      Restart = "always";
+      # Every job container lives in this cgroup. One job at a time, capped
+      # at 6G itself (runner registration below); nix flake check is the
+      # big one.
+      MemoryHigh = "7G";
+      MemoryMax = "8G";
+    };
+  };
+
+  services.gitlab-runner = {
+    enable = true;
+    settings = {
+      concurrent = 1;
+      listen_address = "127.0.0.1:9252";
+    };
+    services.fleet = {
+      authenticationTokenConfigFile = config.sops.secrets."gitlab-runner/env".path;
+      executor = "docker";
+      # For a job without image:; .gitlab-ci.yml names the same one.
+      dockerImage = "docker.io/nixos/nix:2.35.6";
+      limit = 1;
+      # The runner talks to GitLab in this container; jobs, in their own
+      # network namespace, clone over the public URL (its git paths skip
+      # Caddy's WAF).
+      cloneUrl = "https://gitlab.alexmayers.co.za";
+      registrationFlags = [
+        "--docker-host"
+        "unix://${socket}"
+        "--docker-memory"
+        "6g"
+      ];
+    };
+  };
+  systemd.services.gitlab-runner = {
+    requires = [ "podman-ci.service" ];
+    after = [ "podman-ci.service" ];
+    serviceConfig = {
+      DynamicUser = lib.mkForce false;
+      User = "gitlab-runner";
+      Group = "gitlab-runner";
+      MemoryHigh = "256M";
+      MemoryMax = "384M";
+    };
+  };
+}
