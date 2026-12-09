@@ -87,6 +87,10 @@ in
     };
   };
 
+  # The module turns on rootful Docker for a docker executor (mkDefault): the
+  # executor talks to podman-ci instead, and Docker fails under nspawn anyway.
+  virtualisation.docker.enable = false;
+
   services.gitlab-runner = {
     enable = true;
     settings = {
