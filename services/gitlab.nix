@@ -182,6 +182,10 @@ in
     '';
   };
 
+  # Keep the last-trigger stamp across a reboot: without it BackupTimerStale
+  # fires on a healthy backup (config/eval-guards.nix).
+  systemd.timers.gitlab-backup.timerConfig.Persistent = true;
+
   # Off-host copy: the backup relay.
   systemd.services.gitlab-backup.serviceConfig.ExecStartPost =
     "+${pkgs.bash}/bin/bash -c 'install -m 0600 -o backup-relay -g backup-relay \"$(ls -t /var/gitlab/state/backup/*_gitlab_backup.tar | head -1)\" /mnt/nfs/backup-relay/gitlab_backups/'";

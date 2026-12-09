@@ -112,5 +112,15 @@ in
         fire on a healthy backup on 2026-11-08.
       '';
     }
+    {
+      assertion =
+        !config.services.gitlab.enable
+        || (config.systemd.timers.gitlab-backup.timerConfig.Persistent or false) == true;
+      message = ''
+        systemd.timers.gitlab-backup must set Persistent = true
+        (services/gitlab.nix). Without it every reboot made BackupTimerStale
+        fire on a healthy backup until the next 03:00 run (2026-12-07).
+      '';
+    }
   ];
 }
