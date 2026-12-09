@@ -110,15 +110,14 @@ in
       # network namespace, clone over the public URL (its git paths skip
       # Caddy's WAF).
       cloneUrl = "https://gitlab.alexmayers.co.za";
-      # pasta: the default bridge needs netavark to set ip_forward, and
-      # /proc/sys is read-only under nspawn. No cache volume: CI uses none,
-      # and it costs a helper container per job.
+      # No network_mode: netns in containersConf gives every container pasta,
+      # and with network_mode set the runner also attaches the job to that
+      # network, which Podman refuses outside bridge mode. No cache volume:
+      # CI uses none.
       dockerDisableCache = true;
       registrationFlags = [
         "--docker-host"
         "unix://${socket}"
-        "--docker-network-mode"
-        "pasta"
       ];
     };
   };
