@@ -86,8 +86,8 @@ in
       # Every job runs in this cgroup (crun can't make one per job here), so
       # this is the job's limit too: one at a time. make ci peaked at 7.37G
       # (page cache included), 75% of MemoryHigh (docs/decisions.md).
-      MemoryHigh = "10G";
-      MemoryMax = "12800M";
+      MemoryHigh = "10368M";
+      MemoryMax = "13056M";
     };
   };
 
@@ -137,8 +137,8 @@ in
       Group = "gitlab-runner";
       # config.toml holds the runner token; StateDirectory defaults to 0755.
       StateDirectoryMode = "0700";
-      MemoryHigh = "256M";
-      MemoryMax = "384M";
+      MemoryHigh = "144M";
+      MemoryMax = "192M";
     };
   };
 }

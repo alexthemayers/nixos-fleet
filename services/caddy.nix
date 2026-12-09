@@ -383,8 +383,8 @@ in
     systemd.services.caddy.serviceConfig.EnvironmentFile = [ config.sops.templates."caddy-env".path ];
     systemd.services.caddy.wants = [ "network-online.target" ];
     # Peaked at 394M (102M its own) on a 1.9 GiB VM.
-    systemd.services.caddy.serviceConfig.MemoryHigh = "544M";
-    systemd.services.caddy.serviceConfig.MemoryMax = "704M";
+    systemd.services.caddy.serviceConfig.MemoryHigh = "320M";
+    systemd.services.caddy.serviceConfig.MemoryMax = "416M";
     systemd.services.caddy.after = [
       "network-online.target"
       "tailscaled.service"

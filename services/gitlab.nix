@@ -189,32 +189,32 @@ in
   # Caps from peaks on 2026-12-08: puma 3.3G, sidekiq 1.9G, gitaly 0.9G
   # (mostly page cache), workhorse/registry/redis/nginx under 100M.
   systemd.services.gitlab.serviceConfig = {
-    MemoryHigh = "4608M";
-    MemoryMax = "5888M";
+    MemoryHigh = "4352M";
+    MemoryMax = "5504M";
   };
   systemd.services.gitlab-sidekiq.serviceConfig = {
-    MemoryHigh = "2560M";
-    MemoryMax = "3200M";
+    MemoryHigh = "2688M";
+    MemoryMax = "3456M";
   };
   systemd.services.gitaly.serviceConfig = {
-    MemoryHigh = "1152M";
-    MemoryMax = "1536M";
+    MemoryHigh = "928M";
+    MemoryMax = "1280M";
   };
   systemd.services.gitlab-workhorse.serviceConfig = {
-    MemoryHigh = "128M";
-    MemoryMax = "160M";
+    MemoryHigh = "112M";
+    MemoryMax = "144M";
   };
   systemd.services.gitlab-container-registry.serviceConfig = {
-    MemoryHigh = "96M";
-    MemoryMax = "128M";
+    MemoryHigh = "112M";
+    MemoryMax = "144M";
   };
   systemd.services.redis-gitlab.serviceConfig = {
-    MemoryHigh = "40M";
-    MemoryMax = "56M";
+    MemoryHigh = "32M";
+    MemoryMax = "40M";
   };
   systemd.services.nginx.serviceConfig = {
-    MemoryHigh = "40M";
-    MemoryMax = "56M";
+    MemoryHigh = "24M";
+    MemoryMax = "32M";
   };
 
   # Workhorse listens only on a socket; xcloud-caddy needs TCP.

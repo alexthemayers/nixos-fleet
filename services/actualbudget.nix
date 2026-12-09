@@ -24,7 +24,7 @@
 
   systemd.services.actual.serviceConfig = {
     EnvironmentFile = config.sops.templates."actual.env".path;
-    MemoryHigh = "160M";
-    MemoryMax = "208M";
+    MemoryHigh = "176M";
+    MemoryMax = "224M";
   };
 }

@@ -121,8 +121,8 @@ in
             ExecStart = "${lib.getExe pkgs.prometheus-redis-exporter} --web.listen-address 0.0.0.0:${toString spec.metricsPort}";
             Restart = "always";
             RestartSec = "10s";
-            MemoryHigh = "32M";
-            MemoryMax = "40M";
+            MemoryHigh = "24M";
+            MemoryMax = "32M";
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateTmp = true;

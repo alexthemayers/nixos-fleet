@@ -66,13 +66,13 @@ in
   };
 
   systemd.services = {
-    sonarr = lib.recursiveUpdate (limits "896M" "1152M") writesMedia;
+    sonarr = lib.recursiveUpdate (limits "1152M" "1536M") writesMedia;
     radarr = lib.recursiveUpdate (limits "768M" "960M") writesMedia;
-    prowlarr = limits "384M" "480M";
+    prowlarr = limits "352M" "448M";
     bazarr = lib.recursiveUpdate (limits "512M" "640M") writesMedia;
     # Internet peers reach qBittorrent (router forward, roles/firewall), so it
     # may write only its state and the downloads folder.
-    qbittorrent = lib.recursiveUpdate (limits "704M" "896M") (
+    qbittorrent = lib.recursiveUpdate (limits "672M" "864M") (
       lib.recursiveUpdate writesMedia {
         serviceConfig = {
           ProtectSystem = lib.mkForce "strict";
@@ -84,13 +84,13 @@ in
         };
       }
     );
-    flaresolverr = lib.recursiveUpdate (limits "1152M" "1536M") { unitConfig.RequiresMountsFor = [ ]; };
-    tdarr-server = lib.recursiveUpdate (limits "544M" "704M") writesMedia;
+    flaresolverr = lib.recursiveUpdate (limits "1024M" "1280M") { unitConfig.RequiresMountsFor = [ ]; };
+    tdarr-server = lib.recursiveUpdate (limits "416M" "544M") writesMedia;
     # Night only (00:00-07:00, the timers below): a day of AV1 encodes held
     # the CPU at 92-98 C, the heat soak behind past hard resets
     # (docs/runbooks/proxmox-hardware-crash.md). A job cut off at 07:00 requeues.
-    # Its cap is a guess: it was not running when the others were measured.
-    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "3G" "4G") writesMedia) {
+    # Peak 744M over a week of night runs (2026-12-09).
+    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "1024M" "1280M") writesMedia) {
       wantedBy = lib.mkForce [ ];
       serviceConfig.SupplementaryGroups = [
         "media"
@@ -193,8 +193,8 @@ in
       ExecStart = lib.getExe pkgs.prometheus-qbittorrent-exporter;
       DynamicUser = true;
       Restart = "always";
-      MemoryHigh = "128M";
-      MemoryMax = "256M";
+      MemoryHigh = "24M";
+      MemoryMax = "32M";
     };
   };
 }

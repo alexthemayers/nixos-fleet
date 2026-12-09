@@ -11,6 +11,6 @@
 
   systemd.services.prometheus-postgres-exporter.serviceConfig.MemoryHigh = "32M";
   systemd.services.prometheus-postgres-exporter.serviceConfig.MemoryMax = "40M";
-  systemd.services.prometheus-pgbouncer-exporter.serviceConfig.MemoryHigh = "32M";
-  systemd.services.prometheus-pgbouncer-exporter.serviceConfig.MemoryMax = "40M";
+  systemd.services.prometheus-pgbouncer-exporter.serviceConfig.MemoryHigh = "24M";
+  systemd.services.prometheus-pgbouncer-exporter.serviceConfig.MemoryMax = "32M";
 }

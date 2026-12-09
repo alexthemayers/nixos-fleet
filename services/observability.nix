@@ -94,9 +94,8 @@ in
       }
     ];
   };
-  # Not yet measured: 75% of MemoryHigh is about 48M.
-  systemd.services.prometheus-process-exporter.serviceConfig.MemoryHigh = "64M";
-  systemd.services.prometheus-process-exporter.serviceConfig.MemoryMax = "80M";
+  systemd.services.prometheus-process-exporter.serviceConfig.MemoryHigh = "40M";
+  systemd.services.prometheus-process-exporter.serviceConfig.MemoryMax = "56M";
 
   # ---- Alertmanager (:9093) → webhook (:8095) → ntfy ----
   services.prometheus.alertmanager = {
@@ -124,8 +123,8 @@ in
       EnvironmentFile = config.sops.templates."alertmanager-ntfy.env".path;
       DynamicUser = true;
       Restart = "always";
-      MemoryHigh = "32M";
-      MemoryMax = "40M";
+      MemoryHigh = "24M";
+      MemoryMax = "32M";
     };
   };
 
@@ -145,16 +144,16 @@ in
       enable-metrics = true;
     };
   };
-  systemd.services.ntfy-sh.serviceConfig.MemoryHigh = "112M";
-  systemd.services.ntfy-sh.serviceConfig.MemoryMax = "144M";
+  systemd.services.ntfy-sh.serviceConfig.MemoryHigh = "96M";
+  systemd.services.ntfy-sh.serviceConfig.MemoryMax = "128M";
 
   # ---- Loki (:3100), 62 days local ----
   services.loki = {
     enable = true;
     configFile = ../observability/loki.yml;
   };
-  systemd.services.loki.serviceConfig.MemoryHigh = "1G";
-  systemd.services.loki.serviceConfig.MemoryMax = "1280M";
+  systemd.services.loki.serviceConfig.MemoryHigh = "1408M";
+  systemd.services.loki.serviceConfig.MemoryMax = "1792M";
 
   # ---- Grafana (:3000). Its database is on xcloud-postgres. ----
   services.grafana = {
@@ -259,8 +258,8 @@ in
     };
   };
   fleet.waitFor.postgres.grafana.forServices = [ "grafana.service" ];
-  systemd.services.grafana.serviceConfig.MemoryHigh = "1408M";
-  systemd.services.grafana.serviceConfig.MemoryMax = "1792M";
+  systemd.services.grafana.serviceConfig.MemoryHigh = "1536M";
+  systemd.services.grafana.serviceConfig.MemoryMax = "1920M";
 
   # ---- Exporters ----
   # blackbox (:9115). The token lets probes past oauth2-proxy.
