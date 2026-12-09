@@ -292,12 +292,15 @@ groups:
         for: "30m"
         labels:
           severity: "warning"
+      # Tdarr's night run (00:00-07:00) holds the HDD mirror at 30-60% iowait;
+      # at > 20% for 10m this fired every night (2026-12-04 to 12-09). Over
+      # that week, > 50% for 1h fired only on the worst migration night.
       - alert: "NodeIOWaitHigh"
         annotations:
-          description: "I/O wait time on {{ $labels.instance }} is > 20% for 10 minutes. Storage is struggling to keep up with the workload."
+          description: "I/O wait time on {{ $labels.instance }} has been > 50% for an hour. Check `zpool status` (resilver, failing disk) and what is reading/writing (`iotop`)."
           summary: "High I/O wait on {{ $labels.instance }}."
-        expr: "avg by (instance) (rate(node_cpu_seconds_total{mode=\"iowait\"}[5m])) * 100 > 20"
-        for: "10m"
+        expr: "avg by (instance) (rate(node_cpu_seconds_total{mode=\"iowait\"}[5m])) * 100 > 50"
+        for: "1h"
         labels:
           severity: "warning"
       - alert: "NodeInterruptStorm"
