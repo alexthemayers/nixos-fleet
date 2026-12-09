@@ -18,8 +18,8 @@ Gotchas:
 - Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr;
   removed 2026-12-07. A disabled indexer makes Prowlarr answer 429.
 - English only: `Not English` scores -10000, except in `Ultra-HD (anime)` and
-  `Anime (SD era)` (long anime), which score `French subs` -10000 instead. Put every
-  non-English original on one (untagged = original language). Radarr takes 1080p.
+  `Anime (SD era)` (long anime); they score `Foreign subs` (FR/IT tags) -10000.
+  Put every non-English original on one (untagged = original). Radarr takes 1080p.
 - Netflix numbers One Piece's seasons unlike TVDB, so its packs never import:
   custom format `Netflix` scores -10000 in both anime profiles. (A release
   profile with `NF` as a must-not-contain term let a pack through, 2026-12-09.)
