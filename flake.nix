@@ -103,23 +103,9 @@
       packages = forAllSystems (
         pkgs:
         nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (import ./packages/gitlab pkgs)
-        // {
-          # Tools the GitLab CI job adds on top of the nixos/nix image.
-          ci-tools = pkgs.symlinkJoin {
-            name = "ci-tools";
-            paths = [
-              pkgs.ansible
-              pkgs.ansible-lint
-              pkgs.bash
-              pkgs.coreutils
-              pkgs.findutils
-              pkgs.git
-              pkgs.gnugrep
-              pkgs.gnumake
-              pkgs.gnused
-              pkgs.shellcheck
-            ];
-          };
+        // nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
+          # The CI job's image (.gitlab-ci.yml, scripts/ci-image.sh).
+          ci-image = import ./nix/ci-image.nix { inherit pkgs inputs; };
         }
       );
       devShells = forAllSystems (pkgs: {

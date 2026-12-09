@@ -83,10 +83,18 @@ in
     ];
   };
 
-  systemd.services.podman-hermes.preStart = ''
-    install -d -m 700 /var/lib/hermes/data
-    install -m 600 ${configFile} /var/lib/hermes/data/config.yaml
-  '';
+  systemd.services.podman-hermes = {
+    preStart = ''
+      install -d -m 700 /var/lib/hermes/data
+      install -m 600 ${configFile} /var/lib/hermes/data/config.yaml
+    '';
+    # The dashboard has no init (--pid=host) and dies on SIGTERM: podman
+    # exits 143 on every clean stop.
+    serviceConfig.SuccessExitStatus = [ 143 ];
+    # Rootless: hermes's user manager owns the container's cgroup. Stop
+    # before it at shutdown, or it kills the container under podman.
+    after = [ "user@2000.service" ];
+  };
 
   # Numbers are shared with the Proxmox host (PrivateUsers=no): 2000 and
   # 300000-365535 are unused on both sides. roles/firewall matches uid 2000.

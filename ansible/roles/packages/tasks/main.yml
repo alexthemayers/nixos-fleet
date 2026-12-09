@@ -53,7 +53,7 @@
     enabled: yes
     state: started
 
-# Both peak under 40M (2026-12-08).
+# Node exporter peaks at 30M, iperf3 at 4M (2026-12-09).
 - name: Create drop-in directories for the memory caps
   ansible.builtin.file:
     path: "/etc/systemd/system/{{ item }}.service.d"
@@ -68,8 +68,8 @@
     content: |
       # Managed by Ansible — see ansible/roles/packages/
       [Service]
-      MemoryHigh=48M
-      MemoryMax=64M
+      MemoryHigh=40M
+      MemoryMax=56M
   loop: [prometheus-node-exporter, iperf3]
   register: memory_dropins
 

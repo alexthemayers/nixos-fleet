@@ -32,8 +32,9 @@ let
   '';
 in
 {
-  # CI_SERVER_URL and CI_SERVER_TOKEN (glrt-…): the project runner made for
-  # nix/nixos-fleet in GitLab, Settings, CI/CD, Runners.
+  # CI_SERVER_URL (http://gitlab.ci.internal:8080) and CI_SERVER_TOKEN
+  # (glrt-…): the project runner made for nix/nixos-fleet in GitLab, Settings,
+  # CI/CD, Runners.
   sops.secrets."gitlab-runner/env" = {
     owner = "gitlab-runner";
     restartUnits = [ "gitlab-runner.service" ];
@@ -85,14 +86,21 @@ in
       # Every job runs in this cgroup (crun can't make one per job here), so
       # this is the job's limit too: one at a time. make ci peaked at 7.37G
       # (page cache included), 75% of MemoryHigh (docs/decisions.md).
-      MemoryHigh = "10G";
-      MemoryMax = "12800M";
+      MemoryHigh = "10368M";
+      MemoryMax = "13056M";
     };
   };
 
   # The module turns on rootful Docker for a docker executor (mkDefault): the
   # executor talks to podman-ci instead, and Docker fails under nspawn anyway.
   virtualisation.docker.enable = false;
+
+  # One name for GitLab from both sides. The runner hands its URL to the
+  # helper container that uploads artifacts, where 127.0.0.1 is the
+  # container's own: here the name is loopback; in a job container
+  # dockerExtraHosts (listed first in its /etc/hosts) makes it 169.254.1.2,
+  # pasta's address for this container.
+  networking.hosts."127.0.0.1" = [ "gitlab.ci.internal" ];
 
   services.gitlab-runner = {
     enable = true;
@@ -106,9 +114,8 @@ in
       # For a job without image:; .gitlab-ci.yml names the same one.
       dockerImage = "docker.io/nixos/nix:2.35.6";
       limit = 1;
-      # The runner talks to GitLab in this container; jobs, in their own
-      # network namespace, clone over the public URL (its git paths skip
-      # Caddy's WAF).
+      dockerExtraHosts = [ "gitlab.ci.internal:169.254.1.2" ];
+      # Jobs clone over the public URL (its git paths skip Caddy's WAF).
       cloneUrl = "https://gitlab.alexmayers.co.za";
       # No network_mode: netns in containersConf gives every container pasta,
       # and with network_mode set the runner also attaches the job to that
@@ -123,15 +130,22 @@ in
   };
   systemd.services.gitlab-runner = {
     requires = [ "podman-ci.service" ];
-    after = [ "podman-ci.service" ];
+    # Stop before GitLab: an aborted job's trace goes to nginx/workhorse, and
+    # with them gone the runner retries until its shutdown timeout and fails.
+    after = [
+      "podman-ci.service"
+      "nginx.service"
+      "gitlab-workhorse.service"
+      "gitlab.service"
+    ];
     serviceConfig = {
       DynamicUser = lib.mkForce false;
       User = "gitlab-runner";
       Group = "gitlab-runner";
       # config.toml holds the runner token; StateDirectory defaults to 0755.
       StateDirectoryMode = "0700";
-      MemoryHigh = "256M";
-      MemoryMax = "384M";
+      MemoryHigh = "144M";
+      MemoryMax = "192M";
     };
   };
 }

@@ -386,7 +386,7 @@ in
   # Persistent keeps the last-trigger stamp across a reboot. Without it the
   # timer reads 0 after boot and BackupTimerStale fires on a healthy backup
   # (it did on 2026-11-08, after the kernel reboot). It also runs a dump the
-  # host slept through. gitlab-backup.timer already sets it.
+  # host slept through. services/gitlab.nix sets it for gitlab-backup.timer.
   systemd.timers.postgresqlBackup.timerConfig.Persistent = true;
   systemd.services.postgresqlBackup = {
     environment.PGPORT = "5433";
@@ -462,8 +462,8 @@ in
   # not peak/0.75 like the rest; reclaim costs only cache. pgbouncer 30M.
   systemd.services.postgresql.serviceConfig.MemoryHigh = "1G";
   systemd.services.postgresql.serviceConfig.MemoryMax = "1280M";
-  systemd.services.pgbouncer.serviceConfig.MemoryHigh = "40M";
-  systemd.services.pgbouncer.serviceConfig.MemoryMax = "56M";
+  systemd.services.pgbouncer.serviceConfig.MemoryHigh = "16M";
+  systemd.services.pgbouncer.serviceConfig.MemoryMax = "24M";
 
   # Vector is DynamicUser; journaldAccess already adds systemd-journal.
   # log_file_mode=0640 needs the postgres group to tail jsonlog.

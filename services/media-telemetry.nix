@@ -18,8 +18,8 @@
       SupplementaryGroups = [ "node-exporter" ];
       ReadWritePaths = [ "/var/lib/prometheus-node-exporter" ];
       LoadCredential = [ "jellyfin-api-key:${config.sops.secrets."jellyfin/api_key".path}" ];
-      MemoryHigh = "64M";
-      MemoryMax = "80M";
+      MemoryHigh = "24M";
+      MemoryMax = "32M";
     };
   };
   systemd.timers.media-telemetry = {

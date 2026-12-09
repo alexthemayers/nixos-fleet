@@ -49,8 +49,8 @@ NIX_SSHOPTS="-o UserKnownHostsFile=${FLEET_KNOWN_HOSTS} -o GlobalKnownHostsFile=
 export NIX_SSHOPTS
 SSH_OPTS="-o UserKnownHostsFile=${FLEET_KNOWN_HOSTS} -o GlobalKnownHostsFile=${FLEET_KNOWN_HOSTS} -o StrictHostKeyChecking=yes -o ControlMaster=auto -o ControlPath=~/.ssh/deploy-%C -o ControlPersist=10m"
 
-# Short name of this machine. GitLab's nixos/nix + ci-tools image has
-# coreutils `uname` but no hostname(1); empty/mismatch means SSH to $HOST.
+# Short name of this machine. The CI image (nix/ci-image.nix) has coreutils
+# `uname` but no hostname(1); empty/mismatch means SSH to $HOST.
 local_name=$(uname -n 2>/dev/null || true)
 local_name=${local_name%%.*}
 

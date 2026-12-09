@@ -53,17 +53,17 @@
     serviceConfig.ReadWritePaths = [ "/mnt/nfs/immich/photos" ];
     # At 2 GiB thumbnail jobs held it at MemoryHigh and pushed ~1 GiB into
     # the host's swap (2026-12-07); below 2 GiB the API stalled for hours.
-    serviceConfig.MemoryHigh = "7G";
-    serviceConfig.MemoryMax = "8960M";
+    serviceConfig.MemoryHigh = "4G";
+    serviceConfig.MemoryMax = "5G";
   };
   systemd.services.redis-immich.serviceConfig = {
-    MemoryHigh = "176M";
-    MemoryMax = "224M";
+    MemoryHigh = "56M";
+    MemoryMax = "80M";
   };
   systemd.services.immich-machine-learning = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/model-cache" ];
     serviceConfig.ReadWritePaths = [ "/mnt/nfs/immich/model-cache" ];
-    serviceConfig.MemoryHigh = "2432M";
-    serviceConfig.MemoryMax = "3G";
+    serviceConfig.MemoryHigh = "1792M";
+    serviceConfig.MemoryMax = "2304M";
   };
 }

@@ -1,7 +1,7 @@
 # GitLab runner
 
-CI for `nix/nixos-fleet` (`.gitlab-ci.yml`: one `make ci` job) in the
-[proxmox container](proxmox-container.md). Module: `services/gitlab-runner.nix`.
+CI for `nix/nixos-fleet` (`.gitlab-ci.yml`; its image: `nix/ci-image.nix`) in
+the [proxmox container](proxmox-container.md). Module: `services/gitlab-runner.nix`.
 
 - One job at a time, Docker executor against rootless Podman: `podman-ci`
   serves the Docker API as user `gitlab-runner` (uid 2001, subuids
@@ -13,10 +13,10 @@ CI for `nix/nixos-fleet` (`.gitlab-ci.yml`: one `make ci` job) in the
   CI/CD, Runners), put its token there, delete
   `/var/lib/gitlab-runner/.gitlab-runner/config.toml`, restart
   `gitlab-runner`.
-- The runner talks to GitLab on `127.0.0.1:8080`; jobs clone over the public
-  URL. State: `/var/lib/gitlab-runner` (images and job volumes under
-  `.local/share/containers`); disposable.
-- Metrics: `127.0.0.1:9252`, job `gitlab-runner`.
+- GitLab is `http://gitlab.ci.internal:8080`: loopback for the runner,
+  `169.254.1.2` (pasta's way back here) in jobs, whose helper uploads
+  artifacts. Jobs clone over the public URL. State, disposable:
+  `/var/lib/gitlab-runner`. Metrics: `127.0.0.1:9252`, job `gitlab-runner`.
 
 Gotchas (nspawn, as for Hermes):
 - A rootless container can't mount its own `/proc` here: CI containers share
