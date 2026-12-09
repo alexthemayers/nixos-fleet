@@ -5,8 +5,8 @@ CI for `nix/nixos-fleet` (`.gitlab-ci.yml`: one `make ci` job) in the
 
 - One job at a time, Docker executor against rootless Podman: `podman-ci`
   serves the Docker API as user `gitlab-runner` (uid 2001, subuids
-  365536-431071) on `/run/user/2001/podman/podman.sock`. Jobs get 6G; the
-  `podman-ci` cgroup holds them all (`MemoryMax` 8G).
+  365536-431071) on `/run/user/2001/podman/podman.sock`. Jobs run in the
+  `podman-ci` cgroup (`MemoryMax` 8G): crun can't give each its own.
 - Project runner id 4, made in GitLab (untagged jobs, locked to this
   project, 1 h timeout). Its `glrt-` token and URL are sops
   `gitlab-runner/env`. To replace it: make a new project runner (Settings,
@@ -23,6 +23,7 @@ Gotchas (nspawn, as for Hermes):
   the container's PID namespace (`pidns = "host"` in the CI-only
   containers.conf). Jobs can see the container's process list.
 - No keyring, no default sysctls; cgroupfs, since `podman-ci` has no user
-  D-Bus.
-- There was no runner from 2026-12-07 (VM 110 retired) to 2026-12-09: no
-  pipeline ran in between.
+  D-Bus. Jobs use `pasta` networking: the bridge needs netavark to set
+  `ip_forward`, and `/proc/sys` is read-only.
+- Changing `registrationFlags` re-registers and unregisters the old entry:
+  stop `gitlab-runner` and delete its `config.toml` first, as above.

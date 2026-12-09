@@ -15,8 +15,8 @@ let
   socket = "${runtimeDir}/podman/podman.sock";
   # Only for CI. Under nspawn a rootless container can't mount its own /proc
   # (pidns host, as Hermes's --pid=host), create a keyring or set sysctls.
-  # cgroupfs: the API service is a system unit with no user D-Bus, and its
-  # delegated cgroup is where the jobs' memory limit lands.
+  # cgroupfs: the API service is a system unit with no user D-Bus. Podman
+  # then runs jobs without a cgroup of their own, in podman-ci's.
   containersConf = pkgs.writeText "gitlab-runner-containers.conf" ''
     [containers]
     pidns = "host"
@@ -79,8 +79,8 @@ in
       ExecStart = "${pkgs.podman}/bin/podman system service --time=0 unix://${socket}";
       Delegate = true;
       Restart = "always";
-      # Every job container lives in this cgroup. One job at a time, capped
-      # at 6G itself (runner registration below); nix flake check is the
+      # Every job runs in this cgroup (crun can't make one per job here), so
+      # this is the job's limit too: one at a time; nix flake check is the
       # big one.
       MemoryHigh = "7G";
       MemoryMax = "8G";
@@ -107,11 +107,15 @@ in
       # network namespace, clone over the public URL (its git paths skip
       # Caddy's WAF).
       cloneUrl = "https://gitlab.alexmayers.co.za";
+      # pasta: the default bridge needs netavark to set ip_forward, and
+      # /proc/sys is read-only under nspawn. No cache volume: CI uses none,
+      # and it costs a helper container per job.
+      dockerDisableCache = true;
       registrationFlags = [
         "--docker-host"
         "unix://${socket}"
-        "--docker-memory"
-        "6g"
+        "--docker-network-mode"
+        "pasta"
       ];
     };
   };
@@ -122,6 +126,8 @@ in
       DynamicUser = lib.mkForce false;
       User = "gitlab-runner";
       Group = "gitlab-runner";
+      # config.toml holds the runner token; StateDirectory defaults to 0755.
+      StateDirectoryMode = "0700";
       MemoryHigh = "256M";
       MemoryMax = "384M";
     };
