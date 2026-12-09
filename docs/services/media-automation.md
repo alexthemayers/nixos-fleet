@@ -21,10 +21,10 @@ Gotchas:
   `Anime (SD era)` (long anime), which score `French subs` -10000 instead. Put every
   non-English original on one (untagged = original language). Radarr takes 1080p.
 - Netflix numbers One Piece's seasons unlike TVDB, so its packs never import:
-  Sonarr tag `no-netflix` (release profile rejects `NF`) goes on such shows.
+  custom format `Netflix` scores -10000 in both anime profiles. (A release
+  profile with `NF` as a must-not-contain term let a pack through, 2026-12-09.)
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
 - Tdarr: state `/var/lib/tdarr`, cache `/mnt/nfs/media/.tdarr-cache`. Each original
   is copied to `arr-stack/tdarr/backup` first; tmpfiles deletes copies after
   2 days (snapshots keep them a week more).
-- `arr-stack/tdarr` must stay `tdarr:media`: owned by the old guest's uid,
-  every job failed on `mkdir` of the backup folder (2026-12-07).
+- `arr-stack/tdarr` must stay `tdarr:media`: the old guest's uid broke every job.
