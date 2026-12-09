@@ -22,3 +22,6 @@ Edge: `gitlab.alexmayers.co.za` → nginx `:8080` → Workhorse socket;
   [restore-gitlab.md](../runbooks/restore-gitlab.md).
 - Metrics: `:8080/-/metrics`, Sidekiq on `:8082`, registry on `:5001`. nixpkgs sets
   `sidekiq_exporter.enable`; GitLab reads `enabled`.
+- API reads (glab, MR reviews): project token `fleet-api-read`, read_api, expires
+  2027-12-09 (the instance maximum is 365 days), in sops as `gitlab/api_read_token`:
+  `sops -d --extract '["gitlab"]["api_read_token"]' secrets/proxmox/secrets.yaml | glab auth login --hostname gitlab.alexmayers.co.za --stdin`

@@ -200,6 +200,7 @@
             ./services/state-backup.nix
             ./services/unit-memory-throttle.nix
             ./services/media-telemetry.nix
+            ./services/gitlab-runner.nix
           ]
           ++ fleetAppModules "proxmox"
         );
