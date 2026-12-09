@@ -20,10 +20,12 @@ unit_engine_time() {
   touch "$state/clients" "$state/totals" "$state/caps"
   local now
   now=$(date +%s.%N)
-  find /proc/[0-9]*/fd -lname '/dev/dri/*' 2>/dev/null | while read -r link; do
+  # Processes exit while this runs (its own children too): find, grep and awk
+  # then fail, and under set -e that would stop the whole file (2026-12-09).
+  { find /proc/[0-9]*/fd -lname '/dev/dri/*' 2>/dev/null || true; } | while read -r link; do
     pid=${link#/proc/}
     pid=${pid%%/*}
-    unit=$(grep -oE '[^/]+\.service' "/proc/$pid/cgroup" 2>/dev/null | tail -1)
+    unit=$(grep -oE '[^/]+\.service' "/proc/$pid/cgroup" 2>/dev/null | tail -1 || true)
     awk -v unit="${unit:-none}" '
       $1 == "drm-client-id:" { id = $2 }
       $1 ~ /^drm-cycles-/ { e = substr($1, 12); sub(":", "", e); busy[e] = $2 }
@@ -34,7 +36,7 @@ unit_engine_time() {
         if (id == "") exit
         print "R", id, unit, res + 0
         for (e in busy) print "C", id, unit, e, busy[e], clock[e]
-      }' "/proc/$pid/fdinfo/${link##*/}" 2>/dev/null
+      }' "/proc/$pid/fdinfo/${link##*/}" 2>/dev/null || true
   done > "$state/current"
   awk -v now="$now" -v st="$state" '
     FILENAME == st "/clients" { prev[$1 SUBSEP $2] = $3 " " $4 " " $5; next }

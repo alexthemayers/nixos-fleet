@@ -70,12 +70,21 @@ in
 
   # ---- ffmpeg per process (:9256, loopback) ----
   # CPU, memory and count of Jellyfin's and tdarr's ffmpeg/ffprobe, grouped by
-  # user: ffmpeg:jellyfin, ffmpeg:tdarr. High CPU with the GPU's video engine
-  # idle is a software fallback (JellyfinTranscodeInSoftware).
+  # user: ffmpeg-hls:jellyfin (playback), ffmpeg:jellyfin (scheduled tasks),
+  # ffmpeg:tdarr. Playback on the CPU with the GPU's video engine idle is a
+  # software fallback (JellyfinTranscodeInSoftware).
   services.prometheus.exporters.process = {
     enable = true;
     listenAddress = "127.0.0.1";
+    # First match wins. Jellyfin's playback transcodes write HLS; its
+    # scheduled trickplay and chapter-image jobs run ffmpeg too, and can hold
+    # cores for minutes in software at night: keep them apart.
     settings.process_names = [
+      {
+        name = "ffmpeg-hls:{{.Username}}";
+        comm = [ "ffmpeg" ];
+        cmdline = [ "-f hls" ];
+      }
       {
         name = "{{.Comm}}:{{.Username}}";
         comm = [

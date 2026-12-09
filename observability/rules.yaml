@@ -113,6 +113,17 @@ groups:
           severity: "critical"
   - name: "node-exporter"
     rules:
+      # These write every 15-30s. A script that dies leaves its last file in
+      # place, so its metrics look fine while frozen: intel-gpu-telemetry
+      # failed every run for 25 minutes on 2026-12-09 and nothing fired.
+      - alert: "TextfileMetricsStale"
+        annotations:
+          description: "{{ $labels.file }} on {{ $labels.host }} was last written {{ $value | humanizeDuration }} ago, so its metrics are frozen. The script that writes it is failing: intel-gpu.prom is intel-gpu-telemetry (host), media.prom media-telemetry, unit-memory*.prom unit-memory-throttle (`systemctl status`, or `-M proxmox` for the container's)."
+          summary: "A textfile collector on {{ $labels.host }} stopped updating"
+        expr: "time() - node_textfile_mtime_seconds{file=~\".*/(intel-gpu|media|unit-memory(-host)?)\\\\.prom\"} > 300"
+        for: "5m"
+        labels:
+          severity: "warning"
       - alert: "NodeFilesystemSpaceFillingUp"
         annotations:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left and is filling up."
@@ -625,7 +636,7 @@ groups:
           summary: "A Jellyfin transcode is running on the CPU"
         # Measured 2026-12-08: a real-time hardware 4K HDR -> 1080p transcode
         # uses 0.05 cores (video engine 18% busy); a remux about 0.
-        expr: "sum(rate(namedprocess_namegroup_cpu_seconds_total{groupname=\"ffmpeg:jellyfin\"}[5m])) > 2 and on() (sum(rate(intel_gpu_busy_seconds_total{unit=\"jellyfin.service\",engine=\"vcs\"}[5m])) or vector(0)) < 0.02"
+        expr: "sum(rate(namedprocess_namegroup_cpu_seconds_total{groupname=\"ffmpeg-hls:jellyfin\"}[5m])) > 2 and on() (sum(rate(intel_gpu_busy_seconds_total{unit=\"jellyfin.service\",engine=\"vcs\"}[5m])) or vector(0)) < 0.02"
         for: "10m"
         labels:
           severity: "warning"
