@@ -130,7 +130,14 @@ in
   };
   systemd.services.gitlab-runner = {
     requires = [ "podman-ci.service" ];
-    after = [ "podman-ci.service" ];
+    # Stop before GitLab: an aborted job's trace goes to nginx/workhorse, and
+    # with them gone the runner retries until its shutdown timeout and fails.
+    after = [
+      "podman-ci.service"
+      "nginx.service"
+      "gitlab-workhorse.service"
+      "gitlab.service"
+    ];
     serviceConfig = {
       DynamicUser = lib.mkForce false;
       User = "gitlab-runner";
