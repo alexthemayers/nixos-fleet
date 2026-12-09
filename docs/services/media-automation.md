@@ -7,7 +7,7 @@ Module: `services/media.nix`. Config and SQLite are local in
 
 | App | Port | Does |
 |---|---|---|
-| Prowlarr | 9696 | Public indexers, synced by tag: `tv` to Sonarr, `movies` to Radarr |
+| Prowlarr | 9696 | Public indexers, synced by tag: `tv` to Sonarr, `movies` to Radarr. Nyaa (anime) has both |
 | FlareSolverr | 8191 | Cloudflare challenges for Prowlarr |
 | Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog |
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand) |
@@ -17,14 +17,14 @@ Module: `services/media.nix`. Config and SQLite are local in
 Gotchas:
 - Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr;
   removed 2026-12-07. A disabled indexer makes Prowlarr answer 429.
-- English only: custom format `Not English` scores -10000 in every profile but
-  `Ultra-HD (anime)`. Untagged releases count as the show's original language.
-  Give new anime that profile.
-- qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`),
-  or `TailscaleNodeUDPBufferErrors` fires.
-- Tdarr's state is `/var/lib/tdarr`; its transcode cache is
-  `/mnt/nfs/media/.tdarr-cache`. The flow copies each original to
-  `/mnt/nfs/media/arr-stack/tdarr/backup` before replacing it; tmpfiles deletes
-  copies older than 2 days (snapshots keep them a week more).
+- English only: `Not English` scores -10000, except in `Ultra-HD (anime)` and
+  `Anime (SD era)` (long anime), which score `French subs` -10000 instead. Put every
+  non-English original on one (untagged = original language). Radarr takes 1080p.
+- Netflix numbers One Piece's seasons unlike TVDB, so its packs never import:
+  Sonarr tag `no-netflix` (release profile rejects `NF`) goes on such shows.
+- qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
+- Tdarr: state `/var/lib/tdarr`, cache `/mnt/nfs/media/.tdarr-cache`. Each original
+  is copied to `arr-stack/tdarr/backup` first; tmpfiles deletes copies after
+  2 days (snapshots keep them a week more).
 - `arr-stack/tdarr` must stay `tdarr:media`: owned by the old guest's uid,
   every job failed on `mkdir` of the backup folder (2026-12-07).
