@@ -171,6 +171,27 @@
     mode: "0644"
   notify: Reload systemd
 
+# ZFS's I/O buffers are kernel memory no cgroup limits; Tdarr's reads grew
+# them to 70 GiB and swapped the apps out (2026-12-11). Reclaim elsewhere
+# first. On the slice: a child can't be protected beyond its parent, and
+# memory_recursiveprot hands it down to the container, the slice's only unit.
+# The container's peak that day was 25 GiB, page cache included.
+- name: Make the machine slice drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/machine.slice.d
+    state: directory
+    mode: "0755"
+
+- name: Protect the container's memory
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/machine.slice.d/fleet.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/nixos_container).
+      [Slice]
+      MemoryLow=24G
+  notify: Reload systemd
+
 # Started at boot. The first start is scripts/deploy-container.sh's.
 - name: Start the container at boot
   ansible.builtin.systemd:

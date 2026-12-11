@@ -107,6 +107,8 @@ tailscaled_port: "41639"
 # cache. 40 GiB leaves room for the apps (~22 GiB), Postgres (4 GiB shared
 # buffers) and the CI runner (12.5 GiB cap) in 94 GiB.
 zfs_arc_max_bytes: 42949672960  # 40 GiB
+# Headroom for ZFS's I/O buffers, which burst outside the ARC (decisions.md).
+zfs_arc_sys_free_bytes: 8589934592  # 8 GiB
 
 # Datasets this repo creates or tunes (roles/zfs). Older ones came from TrueNAS.
 zfs_datasets:

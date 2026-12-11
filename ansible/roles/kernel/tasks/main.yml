@@ -121,8 +121,9 @@
       # Managed by Ansible — do not edit manually. See ansible/roles/kernel/
       # Limit ZFS ARC maximum size to {{ zfs_arc_max_bytes }} bytes.
       # Without this cap, ZFS ARC can consume most available RAM, leaving
-      # too little for the container and the host.
-      options zfs zfs_arc_max={{ zfs_arc_max_bytes }}
+      # too little for the container and the host. The ARC also shrinks
+      # while less than {{ zfs_arc_sys_free_bytes }} bytes are free.
+      options zfs zfs_arc_max={{ zfs_arc_max_bytes }} zfs_arc_sys_free={{ zfs_arc_sys_free_bytes }}
   notify: update-initramfs
 
 # ---------------------------------------------------------------------------
