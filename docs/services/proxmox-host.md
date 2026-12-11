@@ -12,7 +12,7 @@ included, was removed 2026-12), managed by `ansible/proxmox.yml`
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
   mirror: media, photos, documents), `ssd` (2× 1 TB mirror:
   Postgres, GitLab, backups, container state, Immich thumbnails, Tdarr's
-  cache). ARC capped at 40 GiB. Sanoid snapshots every dataset but
+  cache). ARC capped at 40 GiB and keeps 8 GiB free. Sanoid snapshots every dataset but
   `ssd/tdarr-cache` daily at 23:30 (7 kept); Debian's cron scrubs monthly. Grafana `zfs`;
   alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
 - **NFS:** `media`, `documents` and `code` exported (v3/v4) to the
