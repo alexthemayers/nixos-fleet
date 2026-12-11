@@ -1,18 +1,18 @@
 # GitLab runner
 
-CI for `nix/nixos-fleet` (`.gitlab-ci.yml`; its image: `nix/ci-image.nix`) in
-the [proxmox container](proxmox-container.md). Module: `services/gitlab-runner.nix`.
+CI for every project, in the [proxmox container](proxmox-container.md).
+Module: `services/gitlab-runner.nix`. The bazzite desktop's project runner
+(id 3) takes jobs too while it is awake.
 
 - One job at a time, Docker executor against rootless Podman: `podman-ci`
   serves the Docker API as user `gitlab-runner` (uid 2001, subuids
   365536-431071) on `/run/user/2001/podman/podman.sock`. Jobs run in the
   `podman-ci` cgroup (`MemoryMax` 12.5G): crun can't give each its own.
-- Project runner id 4, made in GitLab (untagged jobs, locked to this
-  project, 1 h timeout). Its `glrt-` token and URL are sops
-  `gitlab-runner/env`. To replace it: make a new project runner (Settings,
-  CI/CD, Runners), put its token there, delete
-  `/var/lib/gitlab-runner/.gitlab-runner/config.toml`, restart
-  `gitlab-runner`.
+- Instance runner id 5 (Admin area; untagged, every project, 1 h timeout).
+  Token and URL: sops `gitlab-runner/env`. To replace it: put a new instance
+  runner's token there, delete `/var/lib/gitlab-runner/.gitlab-runner/config.toml`,
+  restart `gitlab-runner`. Job caches: `/var/lib/gitlab-runner-cache`
+  (`ssd/gitlab-runner-cache`, not snapshotted, safe to empty).
 - GitLab is `http://gitlab.ci.internal:8080`: loopback for the runner,
   `169.254.1.2` (pasta's way back here) in jobs, whose helper uploads
   artifacts. Jobs clone over the public URL. State, disposable:
