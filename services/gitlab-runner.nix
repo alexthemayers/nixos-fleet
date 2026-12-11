@@ -1,6 +1,6 @@
-# GitLab CI runner: Docker-executor jobs in rootless Podman, one at a time,
-# as the gitlab-runner user. podman-ci serves the Docker API on that user's
-# socket. docs/services/gitlab-runner.md
+# GitLab CI runner for every project (an instance runner): Docker-executor
+# jobs in rootless Podman, one at a time, as the gitlab-runner user. podman-ci
+# serves the Docker API on that user's socket. docs/services/gitlab-runner.md
 {
   config,
   lib,
@@ -12,6 +12,7 @@ let
   # the subuid range follows Hermes's 300000-365535.
   uid = 2001;
   runtimeDir = "/run/user/${toString uid}";
+  cacheDir = "/var/lib/gitlab-runner-cache";
   socket = "${runtimeDir}/podman/podman.sock";
   # Only for CI. Under nspawn a rootless container can't mount its own /proc
   # (pidns host, as Hermes's --pid=host), create a keyring or set sysctls.
@@ -33,8 +34,7 @@ let
 in
 {
   # CI_SERVER_URL (http://gitlab.ci.internal:8080) and CI_SERVER_TOKEN
-  # (glrt-…): the project runner made for nix/nixos-fleet in GitLab, Settings,
-  # CI/CD, Runners.
+  # (glrt-…): instance runner 5, made in GitLab's Admin area, CI/CD, Runners.
   sops.secrets."gitlab-runner/env" = {
     owner = "gitlab-runner";
     restartUnits = [ "gitlab-runner.service" ];
@@ -119,16 +119,21 @@ in
       cloneUrl = "https://gitlab.alexmayers.co.za";
       # No network_mode: netns in containersConf gives every container pasta,
       # and with network_mode set the runner also attaches the job to that
-      # network, which Podman refuses outside bridge mode. No cache volume:
-      # CI uses none.
-      dockerDisableCache = true;
+      # network, which Podman refuses outside bridge mode.
+      # Jobs' cache: blocks (rustfin's cargo trees) live per project under
+      # this directory, the ssd/gitlab-runner-cache dataset bound in.
       registrationFlags = [
         "--docker-host"
         "unix://${socket}"
+        "--docker-cache-dir"
+        cacheDir
       ];
     };
   };
+  systemd.tmpfiles.rules = [ "d ${cacheDir} 0700 gitlab-runner gitlab-runner -" ];
+
   systemd.services.gitlab-runner = {
+    unitConfig.RequiresMountsFor = [ cacheDir ];
     requires = [ "podman-ci.service" ];
     # Stop before GitLab: an aborted job's trace goes to nginx/workhorse, and
     # with them gone the runner retries until its shutdown timeout and fails.
