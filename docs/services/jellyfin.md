@@ -16,7 +16,8 @@ Runs in the [proxmox container](proxmox-container.md) on `:8096` with the iGPU
 - **SSO:** SSO-Auth plugin, Keycloak `roles` claim (`jellyfin:read`, admin =
   group `jellyfin admin`). Users have `InvalidAuthProvider`, so password
   login always fails; sign in with SSO or Quick Connect. The web login page
-  hides the password form (`config/branding.xml` CustomCss). A user left on
+  hides the password form (`config/branding.xml` CustomCss) and is skipped
+  once per tab by a script in a patched jellyfin-web (`default.nix`). A user left on
   `DefaultAuthenticationProvider` with no password logs in with an empty one. New SSO users exist only on the server until merged:
   `ssh -p 2222 root@proxmox cat /var/lib/jellyfin/plugins/configurations/SSO-Auth.xml | scripts/merge_jellyfin_sso_links.py services/jellyfin/plugins/configurations/SSO-Auth.xml -`,
   then commit.

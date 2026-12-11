@@ -26,6 +26,9 @@
     };
     settings = {
       service.enableregistration = false;
+      # Off so the login page goes straight to Keycloak (the frontend only
+      # auto-redirects with one OIDC provider and no local/LDAP login).
+      auth.local.enabled = false;
       auth.openid = {
         enabled = true;
         providers.keycloak = {

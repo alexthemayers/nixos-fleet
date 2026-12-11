@@ -17,4 +17,6 @@ Gotchas:
   ([proxmox-container.md](proxmox-container.md)).
 - Immich's edge has no health check (see [caddy.md](caddy.md)).
 - Vaultwarden `/admin` is tailnet-only at the edge; there is no failover.
+- Vikunja has no local login, so `/login` jumps to Keycloak; right after a
+  logout it shows the page instead. CalDAV clients need an API token.
 - rustfin's Keycloak client must allow the redirect `http://proxmox:8097/*`.
