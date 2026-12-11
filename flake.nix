@@ -50,7 +50,7 @@
       ];
 
       # remoteBuild = true makes the *target* evaluate and build its own closure.
-      # On the 1 GiB postgres VM that OOM-killed nix-daemon, so every node
+      # On a 1 GiB cloud VM that OOM-killed nix-daemon, so every node
       # builds on the deployer instead. Deploy-host.sh sets remoteBuild =
       # false for the cloud VMs for the same reason.
       # fastConnection = true: nix copy from this builder store. The target
@@ -149,18 +149,6 @@
         deploy-rs.lib.${system}.deployChecks { nodes = nodesForSystem; }
       );
       nixosConfigurations = {
-        xcloud-postgres = mkSystem (
-          commonModules
-          ++ [
-            disko.nixosModules.disko
-            ./config/xcloud-vm.nix
-            ./hosts/xcloud-postgres/disk-config.nix
-            ./hosts/xcloud-postgres/configuration.nix
-            ./services/postgres.nix
-          ]
-          ++ fleetAppModules "xcloud-postgres"
-        );
-
         xcloud-caddy = mkSystem (
           commonModules
           ++ [
@@ -209,10 +197,6 @@
       deploy.nodes = {
         xcloud-caddy = mkNode {
           hostname = "xcloud-caddy";
-          remoteBuild = false;
-        };
-        xcloud-postgres = mkNode {
-          hostname = "xcloud-postgres";
           remoteBuild = false;
         };
         gaming = mkNode {

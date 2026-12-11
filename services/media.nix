@@ -42,7 +42,9 @@ in
   };
 
   # Web UI :8265, server :8266. State restored from the old guest (2026-12-06).
-  # The Fleet AV1 flow re-encodes Movies in place on the iGPU (av1_qsv).
+  # The Fleet AV1 flow re-encodes Movies in place on the iGPU (av1_qsv). Its
+  # cache is ssd/tdarr-cache at /mnt/nfs/tdarr-cache (the library setting
+  # lives in Tdarr's database): encodes and health checks stay off the HDDs.
   # Tdarr is unfree; the container allows only these.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
@@ -57,7 +59,8 @@ in
     nodes.main = {
       startPaused = false;
       workers = {
-        transcodeGPU = 1;
+        # The iGPU has two video engines; one worker left one idle.
+        transcodeGPU = 2;
         transcodeCPU = 0;
         healthcheckGPU = 1;
         healthcheckCPU = 1;
@@ -85,13 +88,26 @@ in
       }
     );
     flaresolverr = lib.recursiveUpdate (limits "1024M" "1280M") { unitConfig.RequiresMountsFor = [ ]; };
-    tdarr-server = lib.recursiveUpdate (limits "416M" "544M") writesMedia;
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "416M" "544M") writesMedia) {
+      unitConfig.RequiresMountsFor = [
+        "/mnt/nfs/media"
+        "/mnt/nfs/tdarr-cache"
+      ];
+      # The module's sandbox allows only the library.
+      serviceConfig.ReadWritePaths = [ "/mnt/nfs/tdarr-cache" ];
+    };
     # Night only (00:00-07:00, the timers below): a day of AV1 encodes held
     # the CPU at 92-98 C, the heat soak behind past hard resets
     # (docs/runbooks/proxmox-hardware-crash.md). A job cut off at 07:00 requeues.
-    # Peak 744M over a week of night runs (2026-12-09).
-    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "1024M" "1280M") writesMedia) {
+    # Peak 744M over a week of night runs with one worker (2026-12-09); the
+    # second worker's ffmpeg needs room until a new peak is measured.
+    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "1536M" "2048M") writesMedia) {
       wantedBy = lib.mkForce [ ];
+      unitConfig.RequiresMountsFor = [
+        "/mnt/nfs/media"
+        "/mnt/nfs/tdarr-cache"
+      ];
+      serviceConfig.ReadWritePaths = [ "/mnt/nfs/tdarr-cache" ];
       serviceConfig.SupplementaryGroups = [
         "media"
         "render" # /dev/dri for av1_qsv
@@ -107,9 +123,9 @@ in
       serviceConfig.ExecStart = "${pkgs.systemd}/bin/systemctl stop tdarr-node-main.service";
     };
   };
-  # The flow copies each original here before replacing it. Kept 2 days;
-  # sanoid's daily snapshots hold them a week longer.
-  systemd.tmpfiles.rules = [ "e /mnt/nfs/media/arr-stack/tdarr/backup - - - 2d" ];
+  # The flow replaces originals in place; hdd/media's daily snapshot, taken
+  # at 23:30 before the 00:00 run, keeps each one for 7 days.
+  systemd.tmpfiles.rules = [ "d /mnt/nfs/tdarr-cache 0775 tdarr media -" ];
   systemd.timers.tdarr-night-start = {
     wantedBy = [ "timers.target" ];
     timerConfig.OnCalendar = "*-*-* 00:00:00";

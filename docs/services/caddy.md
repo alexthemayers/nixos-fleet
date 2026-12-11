@@ -4,15 +4,17 @@ Module: `services/caddy.nix`, `services/oauth2-proxy.nix`. Every vhost is
 generated from `fleet/apps/*.nix` (`host`, `port`, `edge`).
 Moving an app = change its `host`, deploy `xcloud-caddy`.
 
-- TLS terminates here; upstreams are `<magicdns-host>:<port>` over the
-  tailnet.
-- Coraza WAF in DetectionOnly. Git smart HTTP skips it; the registry vhost
-  sets `edge.waf = false` (layer uploads stalled in the scan); `read_body` is
-  1 h for big layers.
+- TLS terminates here. Apps in the proxmox container are dialled at
+  `proxmox:<port + 10000>`, the container's compressing Caddy
+  (`services/compress-proxy.nix`); other upstreams at `<host>:<port>`.
+- Responses are compressed twice over: `encode zstd gzip` here for the
+  client, and in the container for the tailnet leg. Binary types pass through.
+- No WAF. `read_body` is 1 h for big registry layers.
 - oauth2-proxy (`:4180`, callback `auth.alexmayers.co.za`) is opt-in per vhost:
   Grafana (hybrid, plus a Bearer `/api/*` bypass), Prometheus (group
-  `grafana admin`), budget. Sessions live in
-  Redis on `xcloud-postgres:6379`. Cookie domain `.alexmayers.co.za`.
+  `grafana admin`), budget. Sessions live in a
+  local Redis (`127.0.0.1:6379`, `services/redis.nix`). Cookie domain
+  `.alexmayers.co.za`.
 - `/admin*` on `identity` and `vaultwarden` is refused unless the source is
   `100.64.0.0/10`.
 - Rate limits per client IP; Vaultwarden's token endpoint is 100/min.
@@ -24,3 +26,6 @@ Gotchas:
   502 everything while `immich-server` restarts.
 - Caddy exports no `caddy_tls_*`; 5xx is on
   `caddy_http_request_duration_seconds_count{code}`.
+- The container's Caddy passes the edge's `X-Forwarded-For` through, so apps
+  see the client, but from `127.0.0.1`: an app's trusted-proxy list needs it
+  (Hermes, Jellyfin `KnownProxies`).

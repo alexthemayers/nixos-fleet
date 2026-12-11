@@ -1,8 +1,8 @@
 # GitLab CE in the proxmox container, from our copy of nixpkgs' packages
 # (packages/gitlab, bumped with `make update-gitlab`).
 # State: /var/gitlab/state (repos, uploads, artifacts) and the registry's
-# blobs, both bound from the host's ssd pool. Database on xcloud-postgres
-# through PgBouncer. docs/services/gitlab.md
+# blobs, both bound from the host's ssd pool. Database in this container
+# (services/postgres.nix). docs/services/gitlab.md
 {
   config,
   lib,
@@ -30,7 +30,6 @@ in
     "gitlab/active_record/primary"
     "gitlab/active_record/deterministic"
     "gitlab/active_record/salt"
-    "gitlab/db_password"
   ] secret;
 
   services.gitlab = {
@@ -40,17 +39,10 @@ in
     https = true;
     statePath = "/var/gitlab/state";
 
+    # Local socket, peer auth; the database is services/postgres.nix's.
     databaseCreateLocally = false;
-    databaseHost = "xcloud-postgres";
     databaseName = "gitlab";
     databaseUsername = "gitlab";
-    databasePasswordFile = secretPath "gitlab/db_password";
-    databasePool = 5;
-    # PgBouncer runs the gitlab pool in transaction mode.
-    extraDatabaseConfig = {
-      port = 5432;
-      prepared_statements = false;
-    };
 
     initialRootEmail = "a.mayers102@gmail.com";
     initialRootPasswordFile = secretPath "gitlab/root_password";

@@ -1,9 +1,9 @@
-# Keycloak, the IdP for every app. Database `keycloak` on xcloud-postgres.
+# Keycloak, the IdP for every app. Database `keycloak` in this container
+# (127.0.0.1: its JDBC driver has no Unix socket).
 # HTTP :7777 behind xcloud-caddy; health and metrics on :9000.
 # docs/services/keycloak.md
 { config, pkgs, ... }:
 {
-  sops.secrets."postgres/keycloak_password" = { };
 
   services.keycloak = {
     enable = true;
@@ -11,7 +11,7 @@
     themes.fleet = pkgs.runCommand "keycloak-theme-fleet" { } "cp -r ${./keycloak-theme} $out";
     database = {
       type = "postgresql";
-      host = "xcloud-postgres";
+      host = "127.0.0.1";
       port = 5432;
       name = "keycloak";
       username = "keycloak";
@@ -32,7 +32,8 @@
     };
   };
 
-  fleet.waitFor.postgres.keycloak.forServices = [ "keycloak.service" ];
+  systemd.services.keycloak.after = [ "postgresql.target" ];
+  systemd.services.keycloak.requires = [ "postgresql.target" ];
   systemd.services.keycloak.serviceConfig = {
     MemoryHigh = "896M";
     MemoryMax = "1152M";

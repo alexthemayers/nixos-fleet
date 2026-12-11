@@ -3,6 +3,11 @@
 # this is everything that runs inside. docs/services/proxmox-container.md
 { lib, pkgs, ... }:
 {
+  imports = [
+    ../../services/compress-proxy.nix
+    ../../services/postgres.nix
+  ];
+
   boot.isContainer = true;
   networking.hostName = "proxmox";
   # The host's nftables table guards both (ansible/roles/firewall).

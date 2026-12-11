@@ -1,13 +1,11 @@
-# Vaultwarden. Database on xcloud-postgres; attachments and keys in
-# /var/lib/vaultwarden. /admin is tailnet-only at the edge.
-{ config, ... }:
+# Vaultwarden. Database in this container (socket, peer auth); attachments
+# and keys in /var/lib/vaultwarden. /admin is tailnet-only at the edge.
+{ ... }:
 {
-  sops.secrets."vaultwarden/env".owner = "vaultwarden"; # DATABASE_URL
-
   services.vaultwarden = {
     enable = true;
     dbBackend = "postgresql";
-    environmentFile = config.sops.secrets."vaultwarden/env".path;
+    configurePostgres = true;
     config = {
       DOMAIN = "https://vaultwarden.alexmayers.co.za";
       ROCKET_ADDRESS = "0.0.0.0";
@@ -17,7 +15,6 @@
     };
   };
 
-  fleet.waitFor.postgres.vaultwarden.forServices = [ "vaultwarden.service" ];
   systemd.services.vaultwarden.serviceConfig = {
     MemoryHigh = "80M";
     MemoryMax = "112M";

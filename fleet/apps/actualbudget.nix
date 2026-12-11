@@ -8,7 +8,6 @@
     rateLimitZone = "budget";
     auth = "forward";
     allowedGroups = [ "actual user" ];
-    waf = false;
   };
   probe.public = true;
 }

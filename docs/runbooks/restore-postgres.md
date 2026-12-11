@@ -1,22 +1,23 @@
-# Restore PostgreSQL (`xcloud-postgres`)
+# Restore PostgreSQL (proxmox container)
 
-Not drill-tested. Expect about an hour of downtime.
+Not drill-tested. Expect about half an hour of downtime.
 
-> - Restore through Postgres on **5433**. Port 5432 is PgBouncer and cannot
->   run a restore.
 > - This does not restore app files (Immich photos etc.) or GitLab;
 >   for GitLab, pick one source for its database: this dump or
 >   [restore-gitlab.md](restore-gitlab.md), not both.
+> - A bad last hour is quicker to undo from a snapshot:
+>   `/mnt/ssd/postgres/.zfs/snapshot/` (daily) with Postgres stopped.
 
-Dumps: daily at 02:00, zstd, rsynced to `backup-relay@proxmox:2222`
-(`/mnt/ssd/backup-relay/postgres_backups/` on the host, 30 days), then deleted
-locally. Target is `backupTarget` in `services/postgres.nix`.
+Dumps: daily at 02:00, `all_<timestamp>.sql.zstd` in
+`/mnt/nfs/backup-relay/postgres_backups/` in the container
+(`/mnt/ssd/backup-relay/postgres_backups/` on the host), 30 days.
 
-1. Stop the writers: Keycloak, GitLab, Grafana, Immich, Vikunja,
-   Vaultwarden, rustfin.
-2. Copy `all_<timestamp>.sql.zstd` onto `xcloud-postgres`.
-3. Stop PgBouncer, then Postgres. Move `/var/lib/postgresql/17` aside.
-4. Start Postgres only (it comes up empty).
-5. `zstd -d -c all_<timestamp>.sql.zstd | psql -p 5433 -d postgres`
-6. Run `systemctl start postgresql-custom-setup` so role passwords match sops.
-7. Start PgBouncer, then the apps. Check one login per app.
+1. In the container, stop the writers: `keycloak`, `gitlab.target`,
+   `grafana`, `immich-server`, `vikunja`, `vaultwarden`, `rustfin`.
+2. Stop `postgresql`. Move `/var/lib/postgresql/17` aside.
+3. `systemctl start postgresql` alone: it comes up empty and makes the app
+   roles and databases.
+4. `zstd -d -c all_<timestamp>.sql.zstd | sudo -u postgres psql -d postgres`
+   (errors that a role or database already exists are expected).
+5. `systemctl restart postgresql-setup` (Keycloak's password, Immich's
+   extensions), then start the apps. Check one login per app.

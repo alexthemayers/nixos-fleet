@@ -85,13 +85,15 @@ grub_cmdline: "quiet mce=1 intel_iommu=on iommu=pt module_blacklist=i915 xe.forc
 # Kernel modules to load at boot
 kernel_modules:
   - coretemp
+  - tcp_bbr  # loaded before sysctl sets bbr (roles/system)
 
 # ---------------------------------------------------------------------------
 # Networking
 # ---------------------------------------------------------------------------
 network_bridge_address: "192.168.3.100/24"
 network_bridge_gateway: "192.168.3.1"
-network_mtu: 9000
+# The router has no jumbo frames (an 8972-byte ping to it fails).
+network_mtu: 1500
 
 # ---------------------------------------------------------------------------
 # Tailscale
@@ -101,8 +103,22 @@ tailscaled_port: "41639"
 # ---------------------------------------------------------------------------
 # ZFS
 # ---------------------------------------------------------------------------
-# The pools moved from TrueNAS (32 GiB VM) to the host: the ARC is their only cache.
-zfs_arc_max_bytes: 25769803776  # 24 GiB
+# The pools moved from TrueNAS (32 GiB VM) to the host: the ARC is their only
+# cache. 40 GiB leaves room for the apps (~22 GiB), Postgres (4 GiB shared
+# buffers) and the CI runner (12.5 GiB cap) in 94 GiB.
+zfs_arc_max_bytes: 42949672960  # 40 GiB
+
+# Datasets this repo creates or tunes (roles/zfs). Older ones came from TrueNAS.
+zfs_datasets:
+  # AV1 films, mostly read start to end: big records, fewer seeks.
+  - { name: hdd/media, recordsize: 1M }
+  # Postgres pages are 8K.
+  - { name: ssd/postgres, recordsize: 16K }
+  # Tdarr's working files: off the HDDs, never snapshotted (sanoid.conf).
+  - { name: ssd/tdarr-cache, recordsize: 1M }
+  # Immich's thumbnails and transcodes: random reads off the HDDs.
+  - { name: ssd/immich/thumbs, recordsize: 128K }
+  - { name: ssd/immich/encoded-video, recordsize: 1M }
 
 # ---------------------------------------------------------------------------
 # D-Bus
@@ -146,6 +162,10 @@ container_state_size: 120g
 container_binds:
   - { src: /mnt/hdd/media, path: /mnt/nfs/media }
   - { src: /mnt/hdd/photos, path: /mnt/nfs/immich/photos }
+  - { src: /mnt/ssd/immich/thumbs, path: /mnt/nfs/immich/photos/thumbs }
+  - { src: /mnt/ssd/immich/encoded-video, path: /mnt/nfs/immich/photos/encoded-video }
+  - { src: /mnt/ssd/tdarr-cache, path: /mnt/nfs/tdarr-cache }
+  - { src: /mnt/ssd/postgres, path: /var/lib/postgresql }
   - { src: /mnt/ssd/immich/model-cache, path: /mnt/nfs/immich/model-cache }
   - { src: /mnt/ssd/backup-relay, path: /mnt/nfs/backup-relay }
   - { src: /mnt/ssd/proxmox-state, path: /mnt/nfs/proxmox-state }

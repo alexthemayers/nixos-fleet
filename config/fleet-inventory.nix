@@ -38,7 +38,6 @@ in
     fleet.inventory = {
       nixosHosts = [
         "xcloud-caddy"
-        "xcloud-postgres"
         "gaming"
       ];
 
@@ -53,9 +52,6 @@ in
           tailscalePort = 41642;
         };
         xcloud-caddy = {
-          tailscalePort = 41642;
-        };
-        xcloud-postgres = {
           tailscalePort = 41642;
         };
       };

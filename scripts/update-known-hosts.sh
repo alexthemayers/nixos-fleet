@@ -13,7 +13,6 @@ OUT="ssh/fleet_known_hosts"
 
 HOSTS=(
   xcloud-caddy
-  xcloud-postgres
   "[proxmox]:2222"
   gaming
 )

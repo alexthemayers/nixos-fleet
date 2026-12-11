@@ -9,11 +9,6 @@ let
 in
 {
   config = lib.mkIf config.fleet.appOnThisHost.oauth2-proxy {
-    fleet.waitForHost.oauth2-proxy-redis = {
-      host = "xcloud-postgres";
-      port = 6379;
-      forServices = [ "oauth2-proxy.service" ];
-    };
     # Issuer is Keycloak on the Debian applications guest.
     fleet.waitForHost.oauth2-proxy-keycloak = {
       host = "proxmox";
@@ -47,8 +42,13 @@ in
     # https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc
     systemd.services.oauth2-proxy.serviceConfig.MemoryHigh = "16M";
     systemd.services.oauth2-proxy.serviceConfig.MemoryMax = "24M";
-    # OIDC discovery goes through Caddy on this host: start after it.
-    systemd.services.oauth2-proxy.after = [ "caddy.service" ];
+    # OIDC discovery goes through Caddy on this host: start after it. The
+    # session store is the local Redis (services/redis.nix).
+    systemd.services.oauth2-proxy.after = [
+      "caddy.service"
+      "redis-oauth2-proxy.service"
+    ];
+    systemd.services.oauth2-proxy.requires = [ "redis-oauth2-proxy.service" ];
 
     services.oauth2-proxy = {
       enable = true;
@@ -90,7 +90,7 @@ in
         backend-logout-url = "https://identity.alexmayers.co.za/realms/master/protocol/openid-connect/logout?client_id=oauth2-proxy&post_logout_redirect_uri=${app.edge.scheme}://${app.edge.domain}/oauth2/sign_in";
 
         session-store-type = "redis";
-        redis-connection-url = "redis://xcloud-postgres:6379";
+        redis-connection-url = "redis://127.0.0.1:6379";
 
         metrics-address = "0.0.0.0:44180";
 

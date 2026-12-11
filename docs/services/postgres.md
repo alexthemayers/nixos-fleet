@@ -1,30 +1,29 @@
-# PostgreSQL, PgBouncer, Redis (`xcloud-postgres`)
+# PostgreSQL (proxmox container)
 
-`services/postgres.nix`, `services/redis.nix`. 1 GiB RAM; data on `/dev/vdb`.
+`services/postgres.nix`. PostgreSQL 17, one cluster for every app. Moved here
+from the cloud VM `xcloud-postgres` on 2026-12-11: the apps were 21 ms away
+from it, and GitLab makes ~60 queries a request.
 
-- **Ports:** PgBouncer `5432` (what apps use, tailnet only); Postgres `5433`
-  (local and admin). Restores and `psql` admin go to 5433.
-- **Pooling:** transaction mode by default. Session mode with explicit
-  `pool_size` for Immich (16), rustfin (10) and Vikunja (3). Vikunja's own
-  `maxopenconnections` must stay ≤ its pool, or it crash-loops at
-  `query_wait_timeout`. GitLab's advisory-lock release can fail through
-  transaction mode ([updates.md](../runbooks/updates.md)).
-- **Auth:** PgBouncer `auth_query` on `pg_shadow` (scram). Role passwords are
-  set from sops by `postgresql-custom-setup`, which also creates Immich's
-  `vector`/`vchord` extensions.
-- **Redis:** two instances, one per consumer, password + `allkeys-lru`:
-  `6379` oauth2-proxy sessions, `6380` Vikunja.
-- **Backups:** 02:00 `zstd` dumps, rsynced to `backup-relay@proxmox:2222`
-  (`ssd/backup-relay/postgres_backups`, write-only `rrsync`), checksum-verified,
-  then deleted locally. Restore: [restore-postgres.md](../runbooks/restore-postgres.md).
+- **Data:** host dataset `ssd/postgres` (recordsize 16K), bound in at
+  `/var/lib/postgresql`. ZFS never tears a page, so `full_page_writes` is off.
+- **Access:** Unix socket with peer auth (no passwords) for GitLab, Grafana,
+  Immich, Vaultwarden, Vikunja and rustfin. Keycloak's JDBC driver has no
+  socket support: it uses `127.0.0.1:5432` with `postgres/keycloak_password`,
+  which `postgresql-setup` writes to the role on every start. No PgBouncer.
+- **Databases:** `ensureDatabases` here; Immich's (and its `vector`/`vchord`
+  extensions, reindexed on a vchord bump) come from `services.immich.database`,
+  Vaultwarden's from `configurePostgres`.
+- **Backups:** `postgresqlBackup` at 02:00, zstd, straight to
+  `/mnt/nfs/backup-relay/postgres_backups` (`ssd/backup-relay`, 30 days, plus
+  sanoid's snapshots). Same box as the data: there is no offsite copy.
+  Restore: [restore-postgres.md](../runbooks/restore-postgres.md).
+- **Monitoring:** exporter `proxmox:9187`; Grafana `Data/postgres`.
 
 Gotchas:
-- A client that dies with `unsupported startup parameter` needs that
-  parameter in PgBouncer's `ignore_startup_parameters`.
-- `idle_transaction_timeout` must stay 0: a timeout killed Immich's
-  advisory-lock sessions.
 - **Collation drift** after a glibc bump (`PostgresCollationVersionMismatch`):
   in each database, run `REINDEX INDEX CONCURRENTLY` on every index whose
   `indcollation` includes 100 (`indrelid >= 16384`), check
   `select count(*) from pg_index where not indisvalid` is 0, then
   `ALTER DATABASE "<db>" REFRESH COLLATION VERSION`.
+- The cluster carries roles from the cloud era (passwords, `pgbouncer_exporter`).
+  They are unused and harmless.

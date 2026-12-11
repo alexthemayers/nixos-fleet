@@ -115,7 +115,7 @@ in
       dockerImage = "docker.io/nixos/nix:2.35.6";
       limit = 1;
       dockerExtraHosts = [ "gitlab.ci.internal:169.254.1.2" ];
-      # Jobs clone over the public URL (its git paths skip Caddy's WAF).
+      # Jobs clone over the public URL.
       cloneUrl = "https://gitlab.alexmayers.co.za";
       # No network_mode: netns in containersConf gives every container pasta,
       # and with network_mode set the runner also attaches the job to that

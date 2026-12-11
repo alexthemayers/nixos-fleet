@@ -77,30 +77,6 @@ in
       '';
     }
     {
-      # pgbouncer rejects any startup parameter it is not told to ignore, and
-      # the client then exits at once. Vikunja's pgx sends these three.
-      assertion =
-        !config.services.pgbouncer.enable
-        || (
-          let
-            ignored = lib.splitString "," (
-              config.services.pgbouncer.settings.pgbouncer.ignore_startup_parameters or ""
-            );
-          in
-          lib.all (p: lib.elem p ignored) [
-            "extra_float_digits"
-            "search_path"
-            "default_transaction_isolation"
-          ]
-        );
-      message = ''
-        services.pgbouncer.settings.pgbouncer.ignore_startup_parameters must
-        list extra_float_digits, search_path and default_transaction_isolation
-        (services/postgres.nix). A missing one crash-loops the client that
-        sends it (Vikunja 2.8.0 on 2026-11-08).
-      '';
-    }
-    {
       # A timer without Persistent loses its last-trigger stamp on reboot, so
       # BackupTimerStale reads 0 and pages on a healthy backup.
       assertion =

@@ -91,29 +91,6 @@ let
           on /api/* so the upstream (Grafana) can authenticate the token.
         '';
       };
-      waf = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Coraza DetectionOnly on this vhost.";
-      };
-      wafExtraDirectives = lib.mkOption {
-        type = lib.types.lines;
-        default = "";
-        description = "Extra Coraza SecRule lines (Grafana, GitLab).";
-      };
-      wafBypassPaths = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = ''
-          Caddy path matchers that skip Coraza. A trailing * is a prefix.
-          A leading * is a suffix and matches across slashes.
-        '';
-      };
-      wafBypassWebsockets = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Skip Coraza on Connection/Upgrade websocket handshakes.";
-      };
       adminCidrPath = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
@@ -335,11 +312,6 @@ in
         prometheusEdge = cfg.prometheus.edge;
         prometheusUngated =
           prometheusEdge != null && (prometheusEdge.auth != "forward" || prometheusEdge.allowedGroups == [ ]);
-        gitSmartHttp = [
-          "*/git-receive-pack"
-          "*/git-upload-pack"
-          "*/info/refs"
-        ];
       in
       [
         {
@@ -427,15 +399,6 @@ in
             Prometheus has no login of its own. fleet.apps.prometheus.edge.auth
             must be "forward" and edge.allowedGroups must name a Keycloak group
             (docs/decisions.md).
-          '';
-        }
-        {
-          assertion = lib.all (p: lib.elem p cfg.gitlab.edge.wafBypassPaths) gitSmartHttp;
-          message = ''
-            Git smart HTTP must skip Coraza. A pack stalls in ProcessRequestBody
-            even with SecRuleEngine DetectionOnly (docs/decisions.md).
-            fleet.apps.gitlab.edge.wafBypassPaths needs:
-            ${lib.concatStringsSep " " gitSmartHttp}
           '';
         }
       ];

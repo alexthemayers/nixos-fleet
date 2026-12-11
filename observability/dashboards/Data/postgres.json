@@ -2,7 +2,7 @@
  "annotations": {
   "list": []
  },
- "description": "The shared database server on xcloud-postgres.",
+ "description": "PostgreSQL in the proxmox container.",
  "editable": false,
  "fiscalYearStartMonth": 0,
  "graphTooltip": 1,
@@ -57,12 +57,12 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) (ALERTS{alertname=~\"Postgres(TooManyConnections|DeadlocksDetected|LowCacheHitRatio)|PgBouncer.*\"})",
+     "expr": "count by (alertname, alertstate) (ALERTS{alertname=~\"Postgres(TooManyConnections|DeadlocksDetected|LowCacheHitRatio)\"})",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
    ],
-   "description": "Alerts matching Postgres(TooManyConnections|DeadlocksDetected|LowCacheHitRatio)|PgBouncer.*.",
+   "description": "Alerts matching Postgres(TooManyConnections|DeadlocksDetected|LowCacheHitRatio).",
    "gridPos": {
     "x": 0,
     "y": 0,
@@ -138,61 +138,6 @@
     "h": 4
    },
    "id": 3
-  },
-  {
-   "type": "stat",
-   "title": "PgBouncer up",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "red",
-        "value": null
-       },
-       {
-        "color": "green",
-        "value": 1
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ]
-    },
-    "colorMode": "background",
-    "graphMode": "none",
-    "textMode": "value_and_name",
-    "justifyMode": "auto"
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "pgbouncer_up",
-     "legendFormat": "",
-     "refId": "A"
-    }
-   ],
-   "gridPos": {
-    "x": 4,
-    "y": 5,
-    "w": 4,
-    "h": 4
-   },
-   "id": 4
   },
   {
    "type": "stat",
@@ -1039,373 +984,12 @@
     "h": 8
    },
    "id": 20
-  },
-  {
-   "type": "row",
-   "title": "PgBouncer (:5432)",
-   "collapsed": false,
-   "panels": [],
-   "gridPos": {
-    "x": 0,
-    "y": 58,
-    "w": 24,
-    "h": 1
-   },
-   "id": 21
-  },
-  {
-   "type": "timeseries",
-   "title": "Clients active / waiting by pool",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum by (database) (pgbouncer_pools_client_active_connections{job=\"postgres_pgbouncer\"})",
-     "legendFormat": "{{database}} active",
-     "refId": "A"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum by (database) (pgbouncer_pools_client_waiting_connections{job=\"postgres_pgbouncer\"}) > 0",
-     "legendFormat": "{{database}} waiting",
-     "refId": "B"
-    }
-   ],
-   "gridPos": {
-    "x": 0,
-    "y": 59,
-    "w": 12,
-    "h": 8
-   },
-   "id": 22
-  },
-  {
-   "type": "timeseries",
-   "title": "Longest client wait",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s",
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "max by (database) (pgbouncer_pools_client_maxwait_seconds{job=\"postgres_pgbouncer\"})",
-     "legendFormat": "{{database}}",
-     "refId": "A"
-    }
-   ],
-   "gridPos": {
-    "x": 12,
-    "y": 59,
-    "w": 12,
-    "h": 8
-   },
-   "id": 23
-  },
-  {
-   "type": "timeseries",
-   "title": "Server connections by pool",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum by (database) (pgbouncer_pools_server_active_connections{job=\"postgres_pgbouncer\"})",
-     "legendFormat": "{{database}} active",
-     "refId": "A"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum by (database) (pgbouncer_pools_server_idle_connections{job=\"postgres_pgbouncer\"})",
-     "legendFormat": "{{database}} idle",
-     "refId": "B"
-    }
-   ],
-   "gridPos": {
-    "x": 0,
-    "y": 67,
-    "w": 12,
-    "h": 8
-   },
-   "id": 24
-  },
-  {
-   "type": "timeseries",
-   "title": "Pool use vs size",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percent",
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "100 * sum by (database) (pgbouncer_pools_server_active_connections + pgbouncer_pools_server_idle_connections + pgbouncer_pools_server_used_connections) / on (database) max by (database) (pgbouncer_databases_pool_size > 0)",
-     "legendFormat": "{{database}}",
-     "refId": "A"
-    }
-   ],
-   "description": "PgBouncerPoolNearCapacity fires near 100%.",
-   "gridPos": {
-    "x": 12,
-    "y": 67,
-    "w": 12,
-    "h": 8
-   },
-   "id": 25
-  },
-  {
-   "type": "timeseries",
-   "title": "Queries by pool",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "ops",
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 30,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "normal"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum by (database) (rate(pgbouncer_stats_totals_queries_pooled_total[$__rate_interval])) > 0",
-     "legendFormat": "{{database}}",
-     "refId": "A"
-    }
-   ],
-   "gridPos": {
-    "x": 0,
-    "y": 75,
-    "w": 12,
-    "h": 8
-   },
-   "id": 26
-  },
-  {
-   "type": "timeseries",
-   "title": "Average query time",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "s",
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum by (database) (rate(pgbouncer_stats_totals_queries_duration_seconds_total[$__rate_interval])) / sum by (database) (rate(pgbouncer_stats_totals_queries_pooled_total[$__rate_interval]) > 0)",
-     "legendFormat": "{{database}}",
-     "refId": "A"
-    }
-   ],
-   "gridPos": {
-    "x": 12,
-    "y": 75,
-    "w": 12,
-    "h": 8
-   },
-   "id": 27
   }
  ],
  "refresh": "1m",
  "schemaVersion": 39,
  "tags": [
-  "postgres",
-  "pgbouncer"
+  "postgres"
  ],
  "templating": {
   "list": [
@@ -1433,7 +1017,7 @@
  },
  "timepicker": {},
  "timezone": "browser",
- "title": "PostgreSQL and PgBouncer",
+ "title": "PostgreSQL",
  "uid": "postgres",
  "version": 1
 }

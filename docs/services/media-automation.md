@@ -24,7 +24,8 @@ Gotchas:
   custom format `Netflix` scores -10000 in both anime profiles. (A release
   profile with `NF` as a must-not-contain term let a pack through, 2026-12-09.)
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
-- Tdarr: state `/var/lib/tdarr`, cache `/mnt/nfs/media/.tdarr-cache`. Each original
-  is copied to `arr-stack/tdarr/backup` first; tmpfiles deletes copies after
-  2 days (snapshots keep them a week more).
+- Tdarr: state `/var/lib/tdarr`, cache `/mnt/nfs/tdarr-cache` (`ssd/tdarr-cache`,
+  never snapshotted). Both set in Tdarr's database (library and flow), not
+  the repo. Originals are replaced in place: hdd/media's 23:30 snapshot keeps
+  each for 7 days. Two GPU workers, one per iGPU video engine.
 - `arr-stack/tdarr` must stay `tdarr:media`: the old guest's uid broke every job.

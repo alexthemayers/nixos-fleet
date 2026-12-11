@@ -101,17 +101,7 @@ scrape_configs:
         target_label: "host"
     static_configs:
       - targets:
-          - "xcloud-postgres:9187"
-  - job_name: "postgres_pgbouncer"
-    relabel_configs:
-      - regex: "([^:]+):.*"
-        replacement: "$1"
-        source_labels:
-          - "__address__"
-        target_label: "host"
-    static_configs:
-      - targets:
-          - "xcloud-postgres:9127"
+          - "proxmox:9187"
   - job_name: "systemd exporter"
     metric_relabel_configs:
       - action: "drop"
@@ -127,7 +117,6 @@ scrape_configs:
     static_configs:
       - targets:
           - "xcloud-caddy:9558"
-          - "xcloud-postgres:9558"
           - "proxmox:9558"
           - "proxmox:9559"
   - job_name: "node exporter"
@@ -145,7 +134,6 @@ scrape_configs:
     static_configs:
       - targets:
           - "xcloud-caddy:9100"
-          - "xcloud-postgres:9100"
           - "m3pro:9100"
           - "proxmox:9100"
   - job_name: "tailscale exporter"
@@ -171,10 +159,6 @@ scrape_configs:
         targets:
           - "xcloud-caddy:9251"
       - labels:
-          tailscale_machine: "xcloud-postgres"
-        targets:
-          - "xcloud-postgres:9251"
-      - labels:
           tailscale_machine: "proxmox"
         targets:
           - "proxmox:9251"
@@ -189,7 +173,6 @@ scrape_configs:
     static_configs:
       - targets:
           - "xcloud-caddy:9374"
-          - "xcloud-postgres:9374"
   - job_name: "keycloak"
     relabel_configs:
       - regex: "([^:]+):.*"
@@ -350,7 +333,6 @@ scrape_configs:
     static_configs:
       - targets:
           - "xcloud-caddy:9598"
-          - "xcloud-postgres:9598"
           - "proxmox:9598"
   - job_name: "loki"
     relabel_configs:
@@ -383,8 +365,4 @@ scrape_configs:
       - labels:
           redis_instance: "oauth2-proxy"
         targets:
-          - "xcloud-postgres:9121"
-      - labels:
-          redis_instance: "vikunja"
-        targets:
-          - "xcloud-postgres:9122"
+          - "xcloud-caddy:9121"
