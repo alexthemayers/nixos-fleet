@@ -125,7 +125,9 @@ in
   };
   # The flow replaces originals in place; hdd/media's daily snapshot, taken
   # at 23:30 before the 00:00 run, keeps each one for 7 days.
-  systemd.tmpfiles.rules = [ "d /mnt/nfs/tdarr-cache 0775 tdarr media -" ];
+  # Setgid media: Tdarr can't chown (it runs as tdarr), so its outputs take
+  # the library's group from the directory instead.
+  systemd.tmpfiles.rules = [ "d /mnt/nfs/tdarr-cache 2775 tdarr media -" ];
   systemd.timers.tdarr-night-start = {
     wantedBy = [ "timers.target" ];
     timerConfig.OnCalendar = "*-*-* 00:00:00";
