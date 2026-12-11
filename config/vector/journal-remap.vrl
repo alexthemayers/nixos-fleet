@@ -123,9 +123,6 @@ if level == "" {
 # Harmless lines that apps log as errors, lowered (never dropped) so an
 # error means something to read. A line matches when it has every text.
 lowered = [
-  # Caddy's WAF logs each rule it matched, at error: internet scanners it
-  # already handled.
-  {"service": "caddy", "text": ["Coraza: Warning."], "level": "warning"},
   # Failed probes: Prometheus alerts on them (EndpointDown).
   {"service": "blackbox-exporter", "text": ["Probe failed"], "level": "warning"},
   {"service": "blackbox-exporter", "text": ["Error for HTTP request"], "level": "warning"},

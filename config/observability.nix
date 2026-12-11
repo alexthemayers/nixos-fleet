@@ -6,7 +6,6 @@
 }:
 let
   hostName = config.networking.hostName;
-  postgresLogs = config.services.postgresql.enable;
   # Shared with the Proxmox host (roles/vector) through config/vector/.
   # @host@ is the only per-host substitution. Both remaps put the Loki
   # labels in .labels, structured metadata in .meta and the line in .message
@@ -15,36 +14,6 @@ let
     builtins.readFile ./vector/journal-remap.vrl
   );
   lokiSinkCommon = builtins.fromJSON (builtins.readFile ./vector/loki-sink.json);
-  # The line is Postgres's own JSON (jsonlog), as written.
-  postgresRemap = ''
-    fields = {}
-    parsed, err = parse_json(.message)
-    if err == null && is_object(parsed) {
-      fields = object!(parsed)
-    }
-    # Postgres's own time, not when Vector read the file. log_timezone is
-    # GMT; Vector's local zone is not, so spell the offset out.
-    ts, err = parse_timestamp(replace(string(fields.timestamp) ?? "", " GMT", " +0000"), "%Y-%m-%d %H:%M:%S%.3f %z")
-    if err != null {
-      ts = now()
-    }
-    severity = downcase(string(fields.error_severity) ?? "")
-    names = {
-      "log": "info", "info": "info", "notice": "notice", "warning": "warning",
-      "error": "error", "fatal": "critical", "panic": "critical",
-    }
-    level = "info"
-    if starts_with(severity, "debug") {
-      level = "debug"
-    }
-    level = string(get(names, [severity]) ?? null) ?? level
-    . = {
-      "timestamp": ts,
-      "labels": { "host": "${hostName}", "service": "postgres" },
-      "meta": { "level": level },
-      "message": string(.message) ?? "",
-    }
-  '';
 in
 {
   imports = [
@@ -113,7 +82,7 @@ in
     5201 # iperf3 (on-demand; the coordinated mesh is opt-in)
   ];
 
-  # Journal + postgres JSON → Loki. Vector is Rust; a Loki outage is a disk
+  # Journal → Loki. Vector is Rust; a Loki outage is a disk
   # buffer, not a Go heap.
   services.vector = {
     enable = true;
@@ -129,14 +98,6 @@ in
         internal_metrics = {
           type = "internal_metrics";
         };
-      }
-      // lib.optionalAttrs postgresLogs {
-        postgres = {
-          type = "file";
-          include = [ "/var/lib/postgresql/17/log/*.json" ];
-          ignore_older_secs = 43200;
-          read_from = "beginning";
-        };
       };
       transforms = {
         journal_remap = {
@@ -144,20 +105,10 @@ in
           inputs = [ "journald" ];
           source = journalRemap;
         };
-      }
-      // lib.optionalAttrs postgresLogs {
-        postgres_remap = {
-          type = "remap";
-          inputs = [ "postgres" ];
-          source = postgresRemap;
-        };
       };
       sinks = {
         loki = lokiSinkCommon // {
-          inputs = [
-            "journal_remap"
-          ]
-          ++ lib.optionals postgresLogs [ "postgres_remap" ];
+          inputs = [ "journal_remap" ];
           endpoint = "http://proxmox:3100";
         };
         prometheus_exporter = {

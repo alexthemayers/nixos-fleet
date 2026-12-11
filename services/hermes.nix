@@ -21,8 +21,10 @@ let
     security.allow_private_urls = false;
     dashboard = {
       public_url = "https://hermes.alexmayers.co.za";
-      # xcloud-caddy's tailnet addresses.
+      # xcloud-caddy's tailnet addresses, and the compressing proxy in
+      # front of every app (services/compress-proxy.nix).
       trusted_proxies = [
+        "127.0.0.1"
         "100.119.94.2"
         "fd7a:115c:a1e0::f936:5e02"
       ];

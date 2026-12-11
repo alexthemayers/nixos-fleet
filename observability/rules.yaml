@@ -788,9 +788,9 @@ groups:
           severity: "critical"
       - alert: "PostgresCollationCheckStale"
         annotations:
-          description: "The postgres-collation-metric timer on xcloud-postgres has not written a fresh check for 30 minutes (or the metric is gone), so PostgresCollationVersionMismatch cannot fire. Check systemctl status postgres-collation-metric and the textfile directory."
-          summary: "Postgres collation check is not running on xcloud-postgres"
-        expr: "(time() - pg_collation_check_timestamp_seconds > 1800) or absent(pg_collation_check_timestamp_seconds{host=\"xcloud-postgres\"})"
+          description: "The postgres-collation-metric timer in the proxmox container has not written a fresh check for 30 minutes (or the metric is gone), so PostgresCollationVersionMismatch cannot fire. Check systemctl status postgres-collation-metric and the textfile directory."
+          summary: "Postgres collation check is not running on proxmox"
+        expr: "(time() - pg_collation_check_timestamp_seconds > 1800) or absent(pg_collation_check_timestamp_seconds{host=\"proxmox\"})"
         for: "5m"
         labels:
           severity: "warning"
@@ -822,7 +822,7 @@ groups:
           severity: "warning"
       - alert: "ImmichEdge502"
         annotations:
-          description: "{{ $value | printf \"%.0f\" }} 502s in 5m on immich.alexmayers.co.za. immich-server likely restarted after PgBouncer query_wait_timeout. Check the unit journal and SHOW POOLS for immich."
+          description: "{{ $value | printf \"%.0f\" }} 502s in 5m on immich.alexmayers.co.za. immich-server is down or restarting. Check its unit journal."
           summary: "Immich edge is returning 502s"
         expr: "sum(\n  increase(caddy_http_request_duration_seconds_count{exported_host=\"immich.alexmayers.co.za\",code=\"502\"}[5m])\n) > 10\n"
         for: "2m"
@@ -887,37 +887,11 @@ groups:
         for: "15m"
         labels:
           severity: "critical"
-  - name: "pgbouncer"
-    rules:
-      - alert: "PgBouncerWaitingClients"
-        annotations:
-          description: "{{ $value }} clients waiting on {{ $labels.host }}. The pool is the bottleneck, not Postgres max_connections."
-          summary: "PgBouncer clients waiting for {{ $labels.database }}"
-        expr: "sum by (host, database) (pgbouncer_pools_client_waiting_connections) > 0"
-        for: "1m"
-        labels:
-          severity: "warning"
-      - alert: "PgBouncerPoolNearCapacity"
-        annotations:
-          description: "current_connections / pool_size on {{ $labels.host }} with waiting clients. Raise pool_size or find the holder."
-          summary: "PgBouncer pool {{ $labels.database }} is {{ printf \"%.0f\" $value }}% full and clients are waiting"
-        expr: "(\n  sum by (host, database) (pgbouncer_databases_current_connections)\n  /\n  clamp_min(sum by (host, database) (pgbouncer_databases_pool_size), 1)\n  * 100 > 85\n)\nand\nsum by (host, database) (pgbouncer_pools_client_waiting_connections) > 0\n"
-        for: "5m"
-        labels:
-          severity: "warning"
-      - alert: "PgBouncerClientsNearMax"
-        annotations:
-          description: "{{ printf \"%.0f\" $value }}% of max_client_connections (200) are in use."
-          summary: "PgBouncer client slots above 85% on {{ $labels.host }}"
-        expr: "sum by (host) (pgbouncer_client_connections)\n/\nsum by (host) (pgbouncer_config_max_client_connections)\n* 100 > 85\n"
-        for: "5m"
-        labels:
-          severity: "warning"
   - name: "redis"
     rules:
       - alert: "RedisDown"
         annotations:
-          description: "Redis instance {{ $labels.redis_instance }} on {{ $labels.instance }} is not responding. oauth2-proxy holds SSO sessions; vikunja holds its own keyspace."
+          description: "Redis instance {{ $labels.redis_instance }} on {{ $labels.instance }} is not responding. It holds oauth2-proxy's SSO sessions."
           summary: "Redis {{ $labels.redis_instance }} reports redis_up=0"
         expr: "redis_up{job=\"redis\"} == 0"
         for: "2m"

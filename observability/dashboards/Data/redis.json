@@ -2,7 +2,7 @@
  "annotations": {
   "list": []
  },
- "description": "Redis on xcloud-postgres: 6379 oauth2-proxy sessions, 6380 Vikunja.",
+ "description": "Redis on xcloud-caddy: oauth2-proxy sessions (6379).",
  "editable": false,
  "fiscalYearStartMonth": 0,
  "graphTooltip": 1,

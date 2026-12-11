@@ -1,7 +1,7 @@
 # nixos-fleet
 
 Homelab. `proxmox` (Debian with Proxmox's kernel, `ansible/`) holds the ZFS pools and runs the
-NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab included. `xcloud-caddy`, `xcloud-postgres` and
+NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres included. `xcloud-caddy` and
 `gaming` are flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
 
 ## Keep it simple

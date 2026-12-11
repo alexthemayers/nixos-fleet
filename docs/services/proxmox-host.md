@@ -5,12 +5,15 @@ included, was removed 2026-12), managed by `ansible/proxmox.yml`
 (`make proxmox-host-check`, then `make deploy-proxmox-host`).
 
 - **Hardware:** Gigabyte B860I (BIOS F10), Core Ultra 5 225, 94 GiB, one
-  238 GiB NVMe (VG `pve`: root 69G, thin pool `data` 141G). X710: `vmbr0` (MTU
-  9000) on port 1; port 2 unused. The iGPU (`xe`) is the container's.
+  238 GiB NVMe (VG `pve`: root 69G, thin pool `data` 141G). X710 at 1 Gb/s
+  (the router's ports): `vmbr0` (IPv4, MTU 1500) on port 1; port 2 is cabled
+  too and carries only IPv6 (the router's RA, default route). The iGPU (`xe`)
+  is the container's.
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
   mirror: media, photos, documents), `ssd` (2× 1 TB mirror:
-  GitLab, backups, container state). Sanoid snapshots every dataset
-  daily (7 kept); Debian's cron scrubs monthly. Grafana `zfs`;
+  Postgres, GitLab, backups, container state, Immich thumbnails, Tdarr's
+  cache). ARC capped at 40 GiB. Sanoid snapshots every dataset but
+  `ssd/tdarr-cache` daily at 23:30 (7 kept); Debian's cron scrubs monthly. Grafana `zfs`;
   alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
 - **NFS:** `media`, `documents` and `code` exported (v3/v4) to the
   `nfs_clients` MagicDNS names only, squashed to uid 3000 (the data's

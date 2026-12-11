@@ -26,7 +26,6 @@ let
 in
 {
   sops.secrets = {
-    "grafana/database_url".owner = "grafana";
     "grafana/admin_password".owner = "grafana";
     "grafana/secret_key".owner = "grafana";
     "grafana/oauth_secret".owner = "grafana";
@@ -155,7 +154,7 @@ in
   systemd.services.loki.serviceConfig.MemoryHigh = "1408M";
   systemd.services.loki.serviceConfig.MemoryMax = "1792M";
 
-  # ---- Grafana (:3000). Its database is on xcloud-postgres. ----
+  # ---- Grafana (:3000). Its database is local (socket, peer auth). ----
   services.grafana = {
     # Never older than the 13.3.2 the guest ran; see flake.nix nixpkgs-master.
     package = inputs.nixpkgs-master.legacyPackages.${pkgs.stdenv.hostPlatform.system}.grafana;
@@ -172,9 +171,10 @@ in
       # Warns twice a minute that it found zero search manifests.
       log.filters = "search-manifest-watcher:error";
       database = {
-        url = "$__file{${config.sops.secrets."grafana/database_url".path}}";
-        max_open_conn = 5;
-        max_idle_conn = 5;
+        type = "postgres";
+        host = "/run/postgresql";
+        name = "grafana";
+        user = "grafana";
       };
       security = {
         admin_email = "a.mayers102@gmail.com";
@@ -257,7 +257,8 @@ in
       };
     };
   };
-  fleet.waitFor.postgres.grafana.forServices = [ "grafana.service" ];
+  systemd.services.grafana.after = [ "postgresql.target" ];
+  systemd.services.grafana.requires = [ "postgresql.target" ];
   systemd.services.grafana.serviceConfig.MemoryHigh = "1536M";
   systemd.services.grafana.serviceConfig.MemoryMax = "1920M";
 

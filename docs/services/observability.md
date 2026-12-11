@@ -9,7 +9,7 @@ Module: `services/observability.nix`; config files in `observability/`.
 | Alertmanager | 9093 | tailnet only; one webhook per group to `alertmanager-ntfy` (`127.0.0.1:8095`) |
 | ntfy | 2586 | `ntfy.alexmayers.co.za`, SQLite; user `alertmanager` is write-only on topic `alerts`; JSON `priority` is an integer |
 | Loki | 3100 | 62 d filesystem store, tailnet only, no auth (pushes must not set `X-Scope-OrgID`) |
-| Grafana | 3000 | `grafana.alexmayers.co.za`; DB on `xcloud-postgres`; Keycloak OIDC (`grafana:read` → Viewer, group `grafana admin` → GrafanaAdmin) behind hybrid forward-auth, auto-login (local admin form: `/login?disableAutoLogin=true`); Bearer `/api/*` bypass for MCP |
+| Grafana | 3000 | `grafana.alexmayers.co.za`; DB in the container's Postgres; Keycloak OIDC (`grafana:read` → Viewer, group `grafana admin` → GrafanaAdmin) behind hybrid forward-auth, auto-login (local admin form: `/login?disableAutoLogin=true`); Bearer `/api/*` bypass for MCP |
 | blackbox | 9115 | public probes carry `X-Blackbox-Token` (`oauth2-proxy/blackbox_token`) |
 | Tailscale exporter | 9250 | needs a valid OAuth client in `tailscale/exporter_env` |
 | Vector | 9598 | every host ships journald to Loki (`config/vector/`). Labels: `host`, `service` (unit name, instance dropped), `container`. The line is the app's own (logfmt becomes JSON); `level` (from the app's own), `unit`, `ident` are structured metadata: `{service="x"} | level="error"`. Secrets redacted. Grafana `logs` |

@@ -27,7 +27,6 @@ import time
 NODES = [
     "proxmox",
     "xcloud-caddy",
-    "xcloud-postgres",
 ]
 
 

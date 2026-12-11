@@ -1,29 +1,16 @@
 # Immich. Photos (hdd/photos) and the model cache (ssd/immich/model-cache) are
 # bound in at the old guest's /mnt/nfs paths (the database stores them).
-# Database on xcloud-postgres; Redis is local.
+# Database (with its vector extensions) and Redis are local.
 # Machine learning runs on the iGPU: nixpkgs' onnxruntime has OpenVINO.
 # docs/services/apps.md
 { config, lib, ... }:
 {
-  sops.secrets."immich/env" = {
-    owner = "immich";
-    restartUnits = [ "immich-server.service" ];
-  };
-
   services.immich = {
     enable = true;
     host = "0.0.0.0";
     port = 2283;
-    secretsFile = config.sops.secrets."immich/env".path; # DB_PASSWORD
     mediaLocation = "/mnt/nfs/immich/photos";
-    database = {
-      enable = false;
-      createDB = false;
-      host = "xcloud-postgres";
-      port = 5432;
-      user = "immich";
-      name = "immich";
-    };
+    database.enable = true;
     accelerationDevices = [ "/dev/dri/renderD128" ];
     # Prometheus metrics. The defaults (8081, 8082) are qBittorrent's and
     # GitLab Sidekiq's.
@@ -45,8 +32,6 @@
     "render"
     "video"
   ];
-
-  fleet.waitFor.postgres.immich.forServices = [ "immich-server.service" ];
 
   systemd.services.immich-server = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/photos" ];

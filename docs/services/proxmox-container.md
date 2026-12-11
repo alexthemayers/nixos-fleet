@@ -9,7 +9,7 @@ Nix store and tailnet name. Config: `hosts/proxmox/` plus every
 |---|---|
 | Root and all app state | LV `pve/container-proxmox` (120G) at `/var/lib/machines/proxmox` |
 | Nightly copy of `/var/lib` | `ssd/proxmox-state` (03:30 rsync, not Prometheus, Loki or the binds; 7 daily snapshots by the host's sanoid) |
-| Bulk data | Host ZFS datasets bound in (`container_binds`): `/mnt/nfs/media`, `/mnt/nfs/immich/*`, `/mnt/nfs/backup-relay` |
+| Bulk data | Host ZFS datasets bound in (`container_binds`): `/mnt/nfs/media`, `/mnt/nfs/immich/*`, `/mnt/nfs/tdarr-cache`, `/mnt/nfs/backup-relay`, `/var/lib/postgresql` ([postgres.md](postgres.md)) |
 | System generations | `/nix/var/nix/profiles/per-container/proxmox` on the host |
 
 - **Deploy:** on `root@proxmox`, `make deploy-container`. Roll back with

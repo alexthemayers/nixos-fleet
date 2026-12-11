@@ -57,12 +57,12 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ImmichEdge502|PgBouncerWaitingClients\"} or ALERTS{service=\"immich\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ImmichEdge502\"} or ALERTS{service=\"immich\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
    ],
-   "description": "Alerts matching ImmichEdge502|PgBouncerWaitingClients or ALERTS{service=\"immich\"}.",
+   "description": "Alerts matching ImmichEdge502 or ALERTS{service=\"immich\"}.",
    "gridPos": {
     "x": 0,
     "y": 0,
@@ -562,69 +562,6 @@
     "h": 8
    },
    "id": 10
-  },
-  {
-   "type": "timeseries",
-   "title": "Database pool (PgBouncer)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum(pgbouncer_pools_client_active_connections{database=\"immich\"})",
-     "legendFormat": "active",
-     "refId": "A"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum(pgbouncer_pools_client_waiting_connections{database=\"immich\"})",
-     "legendFormat": "waiting",
-     "refId": "B"
-    }
-   ],
-   "gridPos": {
-    "x": 12,
-    "y": 30,
-    "w": 12,
-    "h": 8
-   },
-   "id": 11
   },
   {
    "type": "row",

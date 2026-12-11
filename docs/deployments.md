@@ -13,11 +13,12 @@ ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>
 
 - `deploy-container`: the NixOS container on the host
   ([proxmox-container.md](services/proxmox-container.md)).
-- `deploy-host`: `xcloud-caddy`, `xcloud-postgres`, `gaming` via deploy-rs.
+- `deploy-host`: `xcloud-caddy`, `gaming` via deploy-rs.
   `ssh -A` is required: the host has no deploy key of its own.
 - The rsync copy has no `.git`, so it sees untracked files; a checkout eval
   does not (`git add` first).
-- Order: `xcloud-postgres`, container, `xcloud-caddy`: no app restarts mid-DB/proxy restart.
+- Order: container, then `xcloud-caddy`: the edge dials the container's
+  compressing Caddy, which must already listen.
 - Rollback: [runbooks/rollback.md](runbooks/rollback.md).
 
 ## Ansible

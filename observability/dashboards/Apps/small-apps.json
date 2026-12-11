@@ -675,7 +675,7 @@
      "refId": "C"
     }
    ],
-   "description": "maxopenconnections must stay at or under its PgBouncer pool (3).",
+   "description": "Vikunja's own pool to the local Postgres.",
    "gridPos": {
     "x": 0,
     "y": 25,

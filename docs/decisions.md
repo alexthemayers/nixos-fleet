@@ -6,12 +6,13 @@ decision a future reader would find surprising.
 
 | Decision | Why |
 |---|---|
-| Edge WAF (Coraza) stays DetectionOnly. | Blocking mode false-positives on Grafana, GitLab and Immich. |
+| No WAF at the edge (Coraza removed 2026-12-11). | In DetectionOnly it blocked nothing, cost CPU on the 1-vCPU edge on every request, and stalled git packs and registry uploads; blocking mode false-positived on Grafana, GitLab and Immich. |
+| The edge dials container apps through a compressing Caddy in the container (`app.port + 10000`). | Most apps send uncompressed text over the WAN tailnet leg; one Caddy covers them all. It passes `X-Forwarded-For` through, so apps must trust `127.0.0.1`. |
 | oauth2-proxy is opt-in per vhost (`forwardAuth` / `hybridForwardAuth`), not fleet-wide. | Most apps have their own Keycloak OIDC. |
 | Grafana `/api/*` with `Authorization: Bearer` skips forward-auth (`edge.apiBearerBypass`). | MCP and API clients send Bearer tokens; the UI keeps both gates. |
 | Prometheus UI is public behind forward-auth for group `grafana admin`; Alertmanager is tailnet-only. | Prometheus has no login of its own. |
 | No internal load balancer: Caddy and clients dial the serving host directly. | Replicas shared power, CPU and NFS, so an LB bought nothing. |
-| `xcloud-caddy`, `xcloud-postgres` and the Proxmox host are accepted single points of failure. | Home server; no HA. |
+| `xcloud-caddy` and the Proxmox host are accepted single points of failure. | Home server; no HA. |
 | No Attic or private cache. Hosts substitute from `cache.nixos.org`; deploys build on the builder and `nix copy` with deploy-rs. | Small VMs OOM building locally; the public cache is enough. |
 | CI is lint only; merging deploys nothing. The operator runs `make deploy*`. | Production changes stay an explicit action. |
 | The Proxmox host is Ansible (`ansible/`), with no secrets. | It is plain Debian; secrets belong to the container (sops). |
@@ -22,7 +23,9 @@ decision a future reader would find surprising.
 | Jellyfin transcode throttling stays on (180 s delay, 720 s segment keep). | Stops transcodes racing ahead and filling the cache. |
 | Radarr/Sonarr own acquisition, write NFO files and refresh Jellyfin; Bazarr writes external `.srt`. Anime and Documentaries keep sidecar NFOs. | *arr has the TMDB/TVDB match; Jellyfin sees imports without a scan. |
 | Media is stored as AV1 (≤40 Mbps) with Opus 5.1 + stereo. Spec: `scripts/media_optimize_plan.py`. | Browsers Direct Play AV1. |
-| `xcloud-postgres` is sized for 1 GiB RAM (small `shared_buffers`, PgBouncer pools). | Cheapest cloud VM. |
+| Postgres runs in the proxmox container (peer auth over the socket, no PgBouncer); `xcloud-postgres` was retired 2026-12-11. | 21 ms to the cloud cost GitLab ~20 ms of each 23 ms query, at ~60 queries a request. The dumps now share a box with the data. |
+| Tdarr's cache is on `ssd`, and its flow replaces originals without a backup copy; `hdd`'s daily snapshot is at 23:30, before the 00:00 run. | The copy and the cache doubled writes on a near-full HDD mirror that was 50-87% busy all night; the snapshot already keeps originals 7 days. |
+| Oauth2-proxy's Redis is on `xcloud-caddy` (loopback); Vikunja has none. | It sits beside its only client. Vikunja needs Redis only for several instances. |
 | Postgres collation drift after a glibc bump is alerted and fixed with targeted `REINDEX INDEX CONCURRENTLY`. | Only the affected indexes need rebuilding. |
 | Logs ship with Vector (not Alloy); one pipeline in `config/vector/` used by Nix and Ansible. | Smaller, disk-buffered, one source. |
 | Prometheus and Loki keep 62 days on local disk; no object store. | Garage and Mimir were removed as overhead. |
@@ -50,6 +53,6 @@ decision a future reader would find surprising.
 | Secrets in logs are redacted twice: Caddy's log filter (`services/caddy.nix`) and Vector's remap (`config/vector/journal-remap.vrl`). | Apps put API keys and tokens in URLs and command lines; Loki has no auth and keeps 62 days. |
 | `auditd` runs with `write_logs = no`. | It only drains the kernel's audit queue; journald (and Loki) keep the records. Without it the kernel repeats every record in its own log. |
 | Host system accounts live in UID/GID 328–399 (`roles/system`); the container's `messagebus` is pinned to 980. Base groups below 100 still differ (Debian vs NixOS) and are left. | The container shares the host's numbers (`PrivateUsers=no`): the host's `vector` was the container's `immich`. NixOS uses up to 327 and 400–999. Nothing shared depends on a low gid. |
-| Memory caps: a unit's peak `memory.current` (page cache included) is 75% of its `MemoryHigh`; `MemoryMax` is 25% above that (2026-12-08). Postgres on its 1.9 GiB VM and Jellyfin (6G, measured transcodes) are the exceptions. | Room to grow without a 2× buffer everywhere: on proxmox every `MemoryHigh` plus the 24 GiB ARC stays under RAM. Re-sized 2026-12-09 from the 24h peak, never below the 7d peak (Immich's thumbnail bursts), floor 16M. Redis keeps 32M for its 16mb `maxmemory`. |
+| Memory caps: a unit's peak `memory.current` (page cache included) is 75% of its `MemoryHigh`; `MemoryMax` is 25% above that (2026-12-08). Jellyfin (6G, measured transcodes) and Postgres (6G, unmeasured since its move) are the exceptions. | Room to grow without a 2× buffer everywhere: on proxmox every `MemoryHigh` (~50 GiB) plus the 40 GiB ARC stays under RAM. Re-sized 2026-12-09 from the 24h peak, never below the 7d peak (Immich's thumbnail bursts), floor 16M. Redis keeps 32M for its 16mb `maxmemory`. |
 | No memory-error (EDAC) alerting on the Proxmox host. rasdaemon covers MCE and PCIe AER only; its CXL timeouts at boot are harmless. | The DDR5 is non-ECC: no EDAC driver loads, so memory errors are never reported. Hard crashes show up as BERT records (`ProxmoxHardwareErrorBERT`). |
 | API reads of this repo's GitLab project (MRs, review threads, pipelines) use a project access token, `fleet-api-read` (`read_api`, Reporter), from sops `gitlab/api_read_token`: not a personal token. | Read-only and scoped to one project: an agent can read reviews and CI without acting as the operator. GitLab caps lifetimes at 365 days: it expires 2027-12-09 (docs/services/gitlab.md). |

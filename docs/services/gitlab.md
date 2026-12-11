@@ -9,8 +9,8 @@ Edge: `gitlab.alexmayers.co.za` → nginx `:8080` → Workhorse socket;
 - State: `/var/gitlab/state` = host `ssd/gitlab/state`; registry blobs:
   `/var/lib/gitlab-container-registry` = host `ssd/container-registry/registry`
   (owned by the container's `gitlab-container-registry`, 986:981).
-- Database: `gitlab` on `xcloud-postgres` through PgBouncer (transaction mode,
-  so `prepared_statements = false`). Redis is local (`redis-gitlab`).
+- Database: `gitlab` in the container's [Postgres](postgres.md), over the
+  socket. Redis is local (`redis-gitlab`).
 - Secrets: `gitlab.*` in `secrets/proxmox/secrets.yaml`. `secret`, `otp`,
   `db_encryption_secret` and `active_record.*` must match the database: lose
   them and CI variables, 2FA and tokens are unreadable.

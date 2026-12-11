@@ -6,8 +6,11 @@
 #   enp131s0      — Realtek NIC (r8169 blacklisted). Brought down to prevent
 #                   host panics. Not bridged. Not used for any traffic.
 #   enp2s0f0np0   — Intel X710 Port 1. Management NIC, MTU {{ network_mtu }}.
-#                   Enslaved to vmbr0 (management bridge).
-#   enp2s0f1np1   — Intel X710 Port 2. Unused.
+#                   Enslaved to vmbr0 (management bridge). 1 Gb/s: the router
+#                   port is the limit.
+#   enp2s0f1np1   — Intel X710 Port 2. Cabled to the router too, with no
+#                   IPv4: it takes the router's IPv6 RA, so it carries the
+#                   host's IPv6 (default route). The firewall covers it.
 #   vmbr0         — Linux bridge: {{ network_bridge_address }}, gateway {{ network_bridge_gateway }}.
 #                   Carries all host traffic via enp2s0f0np0.
 #   tailscale0    — Managed by tailscaled (not this playbook).
@@ -27,14 +30,14 @@ iface enp131s0 inet manual
 
 # ---------------------------------------------------------------------------
 # enp2s0f0np0 — Intel X710 Port 1 (management, enslaved to vmbr0)
-# MTU {{ network_mtu }} for jumbo frames.
+# MTU {{ network_mtu }} (group_vars: the router has no jumbo frames).
 # ---------------------------------------------------------------------------
 auto enp2s0f0np0
 iface enp2s0f0np0 inet manual
     mtu {{ network_mtu }}
 
 # ---------------------------------------------------------------------------
-# enp2s0f1np1 — Intel X710 Port 2 (unused)
+# enp2s0f1np1 — Intel X710 Port 2 (IPv6 only, from the router's RA)
 # ---------------------------------------------------------------------------
 auto enp2s0f1np1
 iface enp2s0f1np1 inet manual

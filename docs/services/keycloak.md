@@ -1,7 +1,8 @@
 # Keycloak (`identity.alexmayers.co.za`)
 
 Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
-`:9000`), one instance. Database `keycloak` on `xcloud-postgres`. Realm
+`:9000`), one instance. Database `keycloak` in the container's Postgres
+(`127.0.0.1:5432`: JDBC has no Unix socket). Realm
 `master` is the live realm for every app's OIDC.
 
 - **Admin console:** the edge refuses `/admin*` unless the source is

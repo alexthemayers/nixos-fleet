@@ -1,13 +1,12 @@
 # nixos-fleet
 
-Config for a homelab: one Proxmox box at home plus two small cloud VMs.
+Config for a homelab: one Proxmox box at home plus a small cloud VM.
 
 | Host | What | Managed by |
 |---|---|---|
 | `proxmox` | Debian host (Proxmox kernel and ZFS); the ZFS pools | `ansible/` |
 | `proxmox` container | every app incl. GitLab, observability, backups (NixOS, systemd-nspawn) | this flake (`hosts/proxmox`) |
-| `xcloud-caddy` | public edge (Caddy, WAF, oauth2-proxy) | this flake |
-| `xcloud-postgres` | Postgres, PgBouncer, Redis | this flake |
+| `xcloud-caddy` | public edge (Caddy, oauth2-proxy and its Redis) | this flake |
 | `gaming` | desktop | this flake |
 
 The host may later become bare-metal NixOS.

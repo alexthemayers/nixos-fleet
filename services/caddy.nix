@@ -24,21 +24,6 @@ let
     }
   '';
 
-  wafDetectionModeWith = customRules: ''
-    coraza_waf {
-      load_owasp_crs
-      directives `
-        Include @coraza.conf-recommended
-        Include @crs-setup.conf.example
-        Include @owasp_crs/*.conf
-        SecRuleEngine DetectionOnly
-        SecRule REQUEST_HEADERS:Upgrade "@streq websocket" "id:99999,phase:1,pass,t:none,t:lowercase,nolog,ctl:ruleEngine=Off"
-        SecRule REQUEST_URI "@beginsWith /api/live/ws" "id:99998,phase:1,pass,t:none,nolog,ctl:ruleEngine=Off"
-        ${customRules}
-      `
-    }
-  '';
-
   commonLog = ''
     log {
       format filter {
@@ -242,11 +227,15 @@ let
     app:
     let
       e = app.edge;
+      # Apps in the proxmox container are dialled through its compressing
+      # Caddy, on the app's port + 10000 (services/compress-proxy.nix).
       dest =
         if e.upstream == "loopback" then
           "127.0.0.1:${toString app.port}"
         else if e.upstreamTls then
           "https://${app.host}:${toString app.port}"
+        else if app.host == "proxmox" then
+          "proxmox:${toString (app.port + 10000)}"
         else
           "${app.host}:${toString app.port}";
       transport = e.dialTimeout != null || e.tlsInsecure;
@@ -287,7 +276,6 @@ let
       e = app.edge;
       zone = if e.rateLimitZone != null then e.rateLimitZone else name;
       proxy = mkAppProxy app;
-      wafBlock = lib.optionalString e.waf (wafDetectionModeWith e.wafExtraDirectives);
       authBlock =
         if e.auth == "forward" then
           forwardAuth e.allowedGroups
@@ -298,8 +286,7 @@ let
         else
           "";
       rateBlock = lib.optionalString (e.rateLimit != null) (rateLimitFor zone e.rateLimit);
-      # A handle, not a bare abort: Caddy runs `handle` before `abort`, so a
-      # bare abort never fired on the WAF-bypass vhosts' catch-all handle.
+      # A handle, not a bare abort: Caddy runs `handle` before `abort`.
       adminBlock = lib.optionalString (e.adminCidrPath != null) ''
         @adminCidr {
           path ${e.adminCidrPath}
@@ -310,52 +297,24 @@ let
         }
       '';
       headers = if e.securityHeaders == "loose" then looseSecurityHeaders else securityHeaders;
-      bypass = e.wafBypassPaths != [ ] || e.wafBypassWebsockets;
     in
     {
       name = "${e.scheme}://${e.domain}";
       value = {
-        extraConfig =
-          if bypass then
-            ''
-              ${rateBlock}
-              ${adminBlock}
-              ${lib.optionalString (e.wafBypassPaths != [ ]) ''
-                @bypassWafPaths path ${lib.concatStringsSep " " e.wafBypassPaths}
-                handle @bypassWafPaths {
-                  ${proxy}
-                }
-              ''}
-              ${lib.optionalString e.wafBypassWebsockets ''
-                @bypassWafSockets {
-                  header Connection *Upgrade*
-                  header Upgrade *websocket*
-                }
-                handle @bypassWafSockets {
-                  ${proxy}
-                }
-              ''}
-              handle {
-                ${wafBlock}
+        # encode compresses text for the client; binary types (video,
+        # images, registry blobs) and responses already compressed upstream
+        # pass through untouched.
+        extraConfig = ''
+          ${rateBlock}
+          ${authBlock}
+          ${adminBlock}
+          encode zstd gzip
 
-                ${proxy}
-              }
+          ${proxy}
 
-              ${commonLog}
-              ${headers}
-            ''
-          else
-            ''
-              ${rateBlock}
-              ${wafBlock}
-              ${authBlock}
-              ${adminBlock}
-
-              ${proxy}
-
-              ${commonLog}
-              ${headers}
-            '';
+          ${commonLog}
+          ${headers}
+        '';
       };
     };
 
@@ -408,7 +367,6 @@ in
       package = import ../config/caddy-package.nix { inherit pkgs; };
       email = "a.mayers102@gmail.com";
       globalConfig = ''
-        order coraza_waf first
         order rate_limit before basicauth
         admin 127.0.0.1:2020 {
           origins 127.0.0.1:2020 localhost:2020
@@ -436,38 +394,5 @@ in
       }
       // registryVhosts;
     };
-
-    assertions =
-      let
-        wafConfigs = lib.filter (s: lib.hasInfix "coraza_waf" s) (
-          lib.mapAttrsToList (_: vh: vh.extraConfig or "") config.services.caddy.virtualHosts
-        );
-        notDetection = lib.filter (s: !(lib.hasInfix "SecRuleEngine DetectionOnly" s)) wafConfigs;
-        blocking = lib.filter (s: lib.hasInfix "SecRuleEngine On" s) wafConfigs;
-        gitlabVhost =
-          config.services.caddy.virtualHosts."https://gitlab.alexmayers.co.za".extraConfig or "";
-        # The bypass handle is the first `handle` block. Coraza belongs in the next one.
-        gitlabBypass = lib.head (lib.splitString "\nhandle {" gitlabVhost);
-      in
-      [
-        {
-          assertion = notDetection == [ ] && blocking == [ ];
-          message = ''
-            Coraza must stay SecRuleEngine DetectionOnly
-            (docs/decisions.md). A vhost is missing
-            DetectionOnly or sets SecRuleEngine On.
-          '';
-        }
-        {
-          assertion =
-            lib.hasInfix "*/git-receive-pack */git-upload-pack */info/refs" gitlabVhost
-            && !(lib.hasInfix "coraza_waf" gitlabBypass);
-          message = ''
-            Git smart HTTP on gitlab.alexmayers.co.za must skip Coraza.
-            A pack stalls in ProcessRequestBody even in DetectionOnly
-            (docs/decisions.md).
-          '';
-        }
-      ];
   };
 }

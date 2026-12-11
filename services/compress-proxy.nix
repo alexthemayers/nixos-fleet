@@ -1,0 +1,44 @@
+# Compression on the tailnet leg. Most apps here send uncompressed text, and
+# xcloud-caddy reaches them over a ~120 Mbit/s, 21 ms link. This Caddy sits
+# in front of every app the edge serves, on the app's port + 10000
+# (services/caddy.nix dials it there), and compresses text responses.
+#
+# It passes the edge's X-Forwarded-* through unchanged, so apps see the same
+# client IP as before; their proxy allowlists must include 127.0.0.1.
+{ config, lib, ... }:
+let
+  apps = lib.filterAttrs (
+    _: app: app.host == "proxmox" && app.edge != null && !app.edge.upstreamTls
+  ) config.fleet.apps;
+
+  site = _: app: {
+    name = "http://:${toString (app.port + 10000)}";
+    # xcloud-caddy already logs every request.
+    value.logFormat = null;
+    value.extraConfig = ''
+      encode zstd gzip
+      reverse_proxy 127.0.0.1:${toString app.port} {
+        header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+        ${lib.optionalString (app.edge.flushInterval != null) "flush_interval ${app.edge.flushInterval}"}
+      }
+    '';
+  };
+in
+{
+  services.caddy = {
+    enable = true;
+    # Plain HTTP on the tailnet: no certificates, no redirects.
+    globalConfig = ''
+      auto_https off
+      servers {
+        # The edge's X-Forwarded-Proto/Host are kept only from a trusted peer.
+        trusted_proxies static 100.64.0.0/10 fd7a:115c:a1e0::/48
+      }
+    '';
+    virtualHosts = lib.mapAttrs' site apps;
+  };
+  systemd.services.caddy.serviceConfig = {
+    MemoryHigh = "256M";
+    MemoryMax = "384M";
+  };
+}
