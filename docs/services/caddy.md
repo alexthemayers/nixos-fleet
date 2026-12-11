@@ -1,23 +1,22 @@
 # Edge: Caddy and oauth2-proxy (`xcloud-caddy`)
 
 Module: `services/caddy.nix`, `services/oauth2-proxy.nix`. Every vhost is
-generated from `fleet/apps/*.nix` (`host`, `port`, `edge`).
-Moving an app = change its `host`, deploy `xcloud-caddy`.
+generated from `fleet/apps/*.nix`; to move an app, change its `host`.
 
 - TLS terminates here. Apps in the proxmox container are dialled at
   `proxmox:<port + 10000>`, the container's compressing Caddy
   (`services/compress-proxy.nix`); other upstreams at `<host>:<port>`.
 - Responses are compressed twice over: `encode zstd gzip` here for the
   client, and in the container for the tailnet leg. Binary types pass through.
-- No WAF. `read_body` is 1 h for big registry layers.
+- No WAF. `read_body` is 1 h for big registry layers. Rate limits per client
+  IP; Vaultwarden's token endpoint is 100/min.
 - oauth2-proxy (`:4180`, callback `auth.alexmayers.co.za`) is opt-in per vhost:
   Grafana (hybrid, plus a Bearer `/api/*` bypass), Prometheus (group
-  `grafana admin`), budget. Sessions live in a
-  local Redis (`127.0.0.1:6379`, `services/redis.nix`). Cookie domain
-  `.alexmayers.co.za`.
+  `grafana admin`), budget, Tdarr (`tdarr admin`), and Sonarr/Radarr/Bazarr
+  with `edge.levels`: reader = GET, editor = any method, admin = also
+  `adminPaths`. Sessions: local Redis. Cookie domain `.alexmayers.co.za`.
 - `/admin*` on `identity` and `vaultwarden` is refused unless the source is
   `100.64.0.0/10`.
-- Rate limits per client IP; Vaultwarden's token endpoint is 100/min.
 
 Gotchas:
 - Identity's health check uses `/health/ready` on `:9000` only. Don't fail

@@ -15,8 +15,8 @@ Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
   `<app>:<level>`; higher levels include lower ones. Groups:
   `jellyfin reader|admin`, `grafana reader|editor|admin`, `immich user`,
   `vikunja user`, `actual user`, `gitlab user`, `rustfin user`, `hermes`
-  (shell; admin only). `default-roles-master` holds no app roles, so a new
-  user gets nothing.
+  (shell), `sonarr|radarr|bazarr reader|editor|admin` and `tdarr admin`
+  (enforced at the edge, see caddy.md). A new user gets nothing.
 - **Deny:** clients jellyfin, grafana, immich, vikunja, actualbudget, gitlab
   and rustfin each override their browser flow with `<client> access`, which
   runs `Deny access` unless the user has the lowest role. Read vs write in

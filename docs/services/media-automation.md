@@ -1,9 +1,9 @@
 # Media automation (arr stack)
 
-In the [proxmox container](proxmox-container.md), tailnet only, no VPN.
-Module: `services/media.nix`. Config and SQLite are local in
-`/var/lib/<app>`; the library and downloads are the host's `hdd/media`, bound in at
-`/mnt/nfs/media`; the apps write as group `media` (setgid dirs, umask 002).
+[Proxmox container](proxmox-container.md), no VPN, `services/media.nix`. State
+in `/var/lib/<app>`; `hdd/media` at `/mnt/nfs/media`, group `media` (setgid,
+umask 002). Sonarr, Radarr, Bazarr, Tdarr: public behind forward-auth
+(`<app> reader|editor|admin`); their own login is off (tailnet: open).
 
 | App | Port | Does |
 |---|---|---|

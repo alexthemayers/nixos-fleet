@@ -13,9 +13,40 @@ let
     src = ./.;
     filter = path: _: baseNameOf path != "default.nix";
   };
+
+  # jellyfin-web with a script that starts Keycloak SSO when the browser has
+  # no Jellyfin session, so the login page is skipped. Once per tab, so a
+  # sign-out or a failed SSO shows the login page instead of looping.
+  web = pkgs.runCommand "jellyfin-web-sso" { } ''
+    cp -r --no-preserve=mode ${pkgs.jellyfin-web}/share/jellyfin-web $out
+    substituteInPlace $out/index.html --replace-fail '</head>' '${''
+      <script>
+        (function () {
+          var c = JSON.parse(localStorage.getItem("jellyfin_credentials") || "{}");
+          var signedIn = (c.Servers || []).some(function (s) { return s.AccessToken; });
+          if (signedIn || sessionStorage.getItem("ssoTried")) return;
+          sessionStorage.setItem("ssoTried", "1");
+          location.replace("/sso/OID/start/keycloak");
+        })();
+      </script></head>''}'
+  '';
+  # Re-point the wrapper's --webdir instead of overriding the package, which
+  # would rebuild Jellyfin from source.
+  jellyfin = pkgs.symlinkJoin {
+    name = "jellyfin-${pkgs.jellyfin.version}";
+    paths = [ pkgs.jellyfin ];
+    postBuild = ''
+      rm $out/bin/jellyfin
+      substitute ${pkgs.jellyfin}/bin/jellyfin $out/bin/jellyfin \
+        --replace-fail ${pkgs.jellyfin-web}/share/jellyfin-web ${web}
+      chmod +x $out/bin/jellyfin
+    '';
+    meta.mainProgram = "jellyfin";
+  };
 in
 {
   services.jellyfin.enable = true;
+  services.jellyfin.package = jellyfin;
 
   sops.secrets."jellyfin/sso_oid_secret" = { };
   sops.templates."jellyfin-sso.xml" = {

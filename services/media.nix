@@ -30,8 +30,16 @@ in
 {
   users.groups.media = { };
 
-  services.sonarr.enable = true; # :8989
-  services.radarr.enable = true; # :7878
+  # Login is the edge's forward-auth: "External" turns off their own form.
+  # The API still needs the key.
+  services.sonarr = {
+    enable = true; # :8989
+    settings.auth.method = "External";
+  };
+  services.radarr = {
+    enable = true; # :7878
+    settings.auth.method = "External";
+  };
   services.prowlarr.enable = true; # :9696
   services.bazarr.enable = true; # :6767
   services.flaresolverr.enable = true; # :8191
