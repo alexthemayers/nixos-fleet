@@ -276,8 +276,41 @@ let
       e = app.edge;
       zone = if e.rateLimitZone != null then e.rateLimitZone else name;
       proxy = mkAppProxy app;
+      groupsFor = levels: map (l: "${name} ${l}") levels;
+      # After forwardAuth lets readers in: writes need editor, and writes to
+      # adminPaths need admin. oauth2-proxy answers 403 to anyone else.
+      levelsBlock = ''
+        @write {
+          not method GET HEAD
+          not path /oauth2/* ${lib.concatStringsSep " " e.levels.readerPaths}
+          not header X-Blackbox-Token "{$BLACKBOX_TOKEN}"
+        }
+        forward_auth @write 127.0.0.1:4180 {
+          uri /oauth2/auth?allowed_groups=${
+            lib.concatMapStringsSep "," lib.escapeURL (groupsFor [
+              "editor"
+              "admin"
+            ])
+          }
+        }
+        @adminWrite {
+          not method GET HEAD
+          path ${lib.concatStringsSep " " e.levels.adminPaths}
+          not header X-Blackbox-Token "{$BLACKBOX_TOKEN}"
+        }
+        forward_auth @adminWrite 127.0.0.1:4180 {
+          uri /oauth2/auth?allowed_groups=${lib.escapeURL "${name} admin"}
+        }
+      '';
       authBlock =
-        if e.auth == "forward" then
+        if e.auth == "forward" && e.levels != null then
+          forwardAuth (groupsFor [
+            "reader"
+            "editor"
+            "admin"
+          ])
+          + levelsBlock
+        else if e.auth == "forward" then
           forwardAuth e.allowedGroups
         else if e.auth == "hybrid" && e.apiBearerBypass then
           hybridForwardAuthApiBearerBypass

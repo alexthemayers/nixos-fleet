@@ -83,6 +83,28 @@ let
           accepts. Applied only when auth is forward.
         '';
       };
+      levels = lib.mkOption {
+        type = lib.types.nullOr (
+          lib.types.submodule {
+            options = {
+              readerPaths = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                description = "Non-GET paths readers may still call (live updates).";
+              };
+              adminPaths = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                description = "Non-GET paths only admins may call (settings, system).";
+              };
+            };
+          }
+        );
+        default = null;
+        description = ''
+          For an app with no roles of its own: groups "<app> reader|editor|admin"
+          enforced here. Readers get GET/HEAD, editors every method, admins
+          also adminPaths. Replaces allowedGroups; needs auth forward.
+        '';
+      };
       apiBearerBypass = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -298,7 +320,8 @@ in
           a: a.edge != null && a.edge.apiBearerBypass && a.edge.auth != "hybrid"
         ) named;
         groupsNotOnForward = lib.filter (
-          a: a.edge != null && a.edge.allowedGroups != [ ] && a.edge.auth != "forward"
+          a:
+          a.edge != null && (a.edge.allowedGroups != [ ] || a.edge.levels != null) && a.edge.auth != "forward"
         ) named;
         badGroupNames = lib.concatMap (
           a:
@@ -381,7 +404,7 @@ in
         {
           assertion = groupsNotOnForward == [ ];
           message = ''
-            fleet.apps edge.allowedGroups is applied only when edge.auth is forward:
+            fleet.apps edge.allowedGroups and edge.levels apply only when edge.auth is forward:
             ${lib.concatMapStringsSep ", " (a: a.name) groupsNotOnForward}
           '';
         }

@@ -25,6 +25,7 @@ decision a future reader would find surprising.
 | Media is stored as AV1 (≤40 Mbps) with Opus 5.1 + stereo. Spec: `scripts/media_optimize_plan.py`. | Browsers Direct Play AV1. |
 | Postgres runs in the proxmox container (peer auth over the socket, no PgBouncer); `xcloud-postgres` was retired 2026-12-11. | 21 ms to the cloud cost GitLab ~20 ms of each 23 ms query, at ~60 queries a request. The dumps now share a box with the data. |
 | Tdarr's cache is on `ssd`, and its flow replaces originals without a backup copy; `hdd`'s daily snapshot is at 23:30, before the 00:00 run. | The copy and the cache doubled writes on a near-full HDD mirror that was 50-87% busy all night; the snapshot already keeps originals 7 days. |
+| Sonarr, Radarr and Bazarr levels (`<app> reader`, `editor`, `admin`) are enforced at the edge by method and path (`edge.levels`); Tdarr has `tdarr admin` only. | The apps have no roles of their own. Tdarr's UI reads and writes through the same POST. |
 | Oauth2-proxy's Redis is on `xcloud-caddy` (loopback); Vikunja has none. | It sits beside its only client. Vikunja needs Redis only for several instances. |
 | Postgres collation drift after a glibc bump is alerted and fixed with targeted `REINDEX INDEX CONCURRENTLY`. | Only the affected indexes need rebuilding. |
 | Logs ship with Vector (not Alloy); one pipeline in `config/vector/` used by Nix and Ansible. | Smaller, disk-buffered, one source. |
