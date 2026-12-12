@@ -100,6 +100,27 @@
   loop_control:
     label: "{{ item.item }}"
 
+# The SA510s slowed to ~16 MB/s writes and 17 s fsyncs untrimmed; one
+# `zpool trim` brought back 500 MB/s (2026-12-12). autotrim trims as blocks
+# are freed; Debian's monthly cron (zfsutils-linux) skips SATA pools unless
+# opted in.
+- name: Read the ssd pool's trim settings
+  ansible.builtin.command:
+    argv: [zpool, get, -H, -o, value, "{{ item }}", ssd]
+  register: zfs_trim
+  changed_when: false
+  check_mode: false
+  loop: [autotrim, org.debian:periodic-trim]
+
+- name: Keep the ssd pool trimmed
+  ansible.builtin.command:
+    argv: [zpool, set, "{{ item.item }}={{ 'on' if item.item == 'autotrim' else 'enable' }}", ssd]
+  when: item.stdout not in ["on", "enable"]
+  changed_when: true
+  loop: "{{ zfs_trim.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
 # Only for new datasets: a recordsize change applies to blocks written after it.
 - name: Create and tune the repo's datasets
   community.general.zfs:
