@@ -10,7 +10,7 @@ container's [Postgres](postgres.md); logins are Keycloak OIDC.
 | Vikunja | 3456 | `tasks` | DB `vikunja`; no Redis (one instance); files in `/var/lib/vikunja/files` |
 | WriteFreely | 8098 | `blog` | SQLite, keys and `config.ini` in `/var/lib/writefreely` (state-backup) |
 | Actual | 5006 | `budget` (forward-auth) | `/var/lib/actual` |
-| rustfin | 8097 | none (tailnet, `http://proxmox:8097`) | DB `rustfin`; movies read-only; built from source in `services/rustfin.nix` |
+| rustfin | 8097 | `rustfin` | DB `rustfin`; movies read-only; built from source in `services/rustfin.nix` |
 
 Gotchas:
 - Immich machine learning runs on the iGPU through OpenVINO (nixpkgs'
@@ -20,7 +20,12 @@ Gotchas:
 - Vaultwarden `/admin` is tailnet-only at the edge; there is no failover.
 - Vikunja has no local login, so `/login` jumps to Keycloak; right after a
   logout it shows the page instead. CalDAV clients need an API token.
-- rustfin's Keycloak client must allow the redirect `http://proxmox:8097/*`.
+- rustfin: Keycloak group `rustfin user` lets a person in, `rustfin admin` makes them
+  an administrator. Password sign-in (seed `alex`) works only from the tailnet:
+  `http://proxmox:8097`. The Keycloak client's redirect is
+  `https://rustfin.alexmayers.co.za/sso/OID/redirect/keycloak` and its
+  back-channel logout `http://127.0.0.1:8097/sso/OID/backchannel/keycloak`.
+  TVs and phones sign in with Quick Connect from a Keycloak session.
 - WriteFreely: password login is off; the edge sends `/login` to
   `/oauth/generic`. Only a WriteFreely account linked to a Keycloak user
   (row in `oauth_users`) can sign in: registration is closed.

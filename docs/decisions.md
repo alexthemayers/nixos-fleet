@@ -35,7 +35,7 @@ decision a future reader would find surprising.
 | Every Ansible download is checksum-pinned; collections are version-pinned. | A changed upstream file fails closed. |
 | `gaming` runs only Vector (no exporters, pings or iperf mesh) and is not scraped; `m3pro` is excluded from packet-loss and target-down alerts. | Desktops sleep. |
 | ntfy JSON `priority` is an integer; `click` only for absolute URLs. | ntfy rejects anything else. |
-| rustfin is tailnet-only (`:8097`) with Keycloak OIDC. | Not ready for the WAN. |
+| rustfin is public; password sign-in only from the tailnet, everyone else through Keycloak (`rustfin:user`). | 0.4.0 hardens it for the WAN (rustfin ADR 0073); the tailnet password is the way in when Keycloak is down. |
 | Smokeping exporter has `restartIfChanged = false`. | A `tailscaled` restart during a switch made it fail activation. |
 | Apps run in one NixOS systemd-nspawn container on the host, not VMs. | One Nix config, no VM overhead, the iGPU without passthrough. |
 | The host keeps Proxmox's kernel and ZFS packages; the rest of PVE is removed. | Prebuilt ZFS matched to a newer kernel (Arrow Lake iGPU on `xe`); stock Debian means `zfs-dkms` on a host with no console. |
