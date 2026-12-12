@@ -18,9 +18,8 @@ Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
   (shell), `sonarr|radarr|bazarr reader|editor|admin` and `tdarr admin`
   (enforced at the edge, see caddy.md). A new user gets nothing.
 - **Deny:** clients jellyfin, grafana, immich, vikunja, actualbudget, gitlab
-  and rustfin each override their browser flow with `<client> access`, which
-  runs `Deny access` unless the user has the lowest role. Read vs write in
-  Immich, Vikunja, Actual and GitLab is per album/project/budget in the app.
+  and rustfin (not writefreely) run `<client> access` as browser flow: `Deny
+  access` without the lowest role. Read vs write is then per album/project.
 - **Revoke:** a group change applies at the next login only. Also *Sign out*
   the user's sessions here, then block or remove them in the app (Jellyfin:
   their devices too).

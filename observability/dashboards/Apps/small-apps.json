@@ -57,12 +57,12 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"^$\"} or ALERTS{service=~\"vikunja|vaultwarden|actualbudget\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"^$\"} or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
    ],
-   "description": "Alerts matching ^$ or ALERTS{service=~\"vikunja|vaultwarden|actualbudget\"}.",
+   "description": "Alerts matching ^$ or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely\"}.",
    "gridPos": {
     "x": 0,
     "y": 0,
@@ -114,7 +114,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "probe_success{service=~\"vikunja|vaultwarden|actualbudget\"}",
+     "expr": "probe_success{service=~\"vikunja|vaultwarden|actualbudget|writefreely\"}",
      "legendFormat": "{{service}}",
      "refId": "A"
     }
@@ -279,7 +279,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "fleet_unit_memory_current_bytes{name=~\"vikunja.service|vaultwarden.service|actual.service\"}",
+     "expr": "fleet_unit_memory_current_bytes{name=~\"vikunja.service|vaultwarden.service|actual.service|writefreely.service\"}",
      "legendFormat": "{{name}}",
      "refId": "A"
     }
