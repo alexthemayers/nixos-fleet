@@ -3,9 +3,11 @@
 
 A file meets the target when it is AV1, at or under 40 Mbps, and its
 audio is the Opus pair (5.1 plus stereo) or one stereo Opus track.
-HDR10/HLG stays 10-bit. Dolby Vision without an HDR10 base is left in
-place. PGS is dropped; Bazarr owns text subtitles. Tdarr replaces the
-file at the same path after flow checks pass.
+HDR10/HLG stays 10-bit. Dolby Vision without an HDR10 base, and video
+below 720p, are left in place. PGS is dropped and MP4 text subtitles
+become SRT; Bazarr owns external subtitles. Opus already in the target
+layout is copied, not re-encoded. Tdarr replaces the file at the same
+path after flow checks pass.
 """
 
 from __future__ import annotations
@@ -164,6 +166,13 @@ def _vbr_rates(ceiling: int) -> tuple[str, int, int]:
 
 
 REFUSE_DV = "dolby vision without an HDR10 base left in place"
+BELOW_720P = "below 720p, leaving file"
+
+
+def below_720p(stream: dict[str, Any]) -> bool:
+    """SD: the saving is tiny and low-bitrate AV1 looks worse. Scope 720p
+    (1280x536) still counts."""
+    return int(stream.get("height") or 0) < 720 and int(stream.get("width") or 0) < 1280
 
 
 def gop_size(stream: dict[str, Any]) -> int:
@@ -228,6 +237,8 @@ def compliance(probe: Probe) -> tuple[bool, str]:
 
 def needs_encode(probe: Probe, quality: str = "") -> tuple[bool, str]:
     stream = video_stream(probe)
+    if stream is not None and below_720p(stream):
+        return False, BELOW_720P
     if stream is not None and hdr_kind(stream) == "refuse":
         return False, REFUSE_DV
     ok, reason = compliance(probe)
@@ -293,20 +304,19 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
         args += ["-g", gop, "-keyint_min", gop]
         args += _color_args(stream, kind)
     index = audio["index"]
+    is_opus = audio.get("codec_name") == "opus"
     if _channels(audio) >= 6:
+        # An Opus 5.1 source is copied: no second lossy pass.
+        if is_opus and _channels(audio) == 6:
+            surround = ["-c:a:0", "copy"]
+        else:
+            surround = ["-c:a:0", "libopus", "-ac:a:0", "6", "-b:a:0", "384k", "-mapping_family:a:0", "1"]
         args += [
             "-map",
             f"0:{index}",
             "-map",
             f"0:{index}",
-            "-c:a:0",
-            "libopus",
-            "-ac:a:0",
-            "6",
-            "-b:a:0",
-            "384k",
-            "-mapping_family:a:0",
-            "1",
+            *surround,
             "-c:a:1",
             "libopus",
             "-ac:a:1",
@@ -319,21 +329,16 @@ def ffmpeg_args(src: str, probe: Probe, output: str, seconds: int | None) -> lis
             "0",
         ]
     else:
-        args += [
-            "-map",
-            f"0:{index}",
-            "-c:a:0",
-            "libopus",
-            "-ac:a:0",
-            "2",
-            "-b:a:0",
-            "128k",
-        ]
+        if is_opus and _channels(audio) == 2:
+            stereo = ["-c:a:0", "copy"]
+        else:
+            stereo = ["-c:a:0", "libopus", "-ac:a:0", "2", "-b:a:0", "128k"]
+        args += ["-map", f"0:{index}", *stereo]
     text_subs = [s for s in _streams(probe, "subtitle") if s.get("codec_name") not in IMAGE_SUBS]
-    if text_subs:
-        for sub in text_subs:
-            args += ["-map", f"0:{sub['index']}"]
-        args += ["-c:s", "copy"]
+    for out, sub in enumerate(text_subs):
+        # MP4 text subtitles can't go into Matroska as they are.
+        codec = "srt" if sub.get("codec_name") == "mov_text" else "copy"
+        args += ["-map", f"0:{sub['index']}", f"-c:s:{out}", codec]
     # mkvmerge writes BPS, NUMBER_OF_BYTES, and NUMBER_OF_FRAMES onto the
     # source. ffmpeg copies those tags and does not recompute them, so a
     # player still sees the Remux bitrate. Drop global and per-stream
