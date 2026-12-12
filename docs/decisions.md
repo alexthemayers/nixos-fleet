@@ -22,7 +22,7 @@ decision a future reader would find surprising.
 | Jellyfin config files are managed from the repo (`services/jellyfin/`); new SSO CanonicalLinks are merged back by hand. | UI changes otherwise vanish on restart; links are runtime identity. |
 | Jellyfin transcode throttling stays on (180 s delay, 720 s segment keep). | Stops transcodes racing ahead and filling the cache. |
 | Radarr/Sonarr own acquisition, write NFO files and refresh Jellyfin; Bazarr writes external `.srt`. Anime and Documentaries keep sidecar NFOs. | *arr has the TMDB/TVDB match; Jellyfin sees imports without a scan. |
-| Media is stored as AV1 (≤40 Mbps) with Opus 5.1 + stereo. Spec: `scripts/media_optimize_plan.py`. | Browsers Direct Play AV1. |
+| Media is stored as AV1 (≤40 Mbps) with Opus 5.1 + stereo. Flow: `docs/services/tdarr.md`. | Browsers Direct Play AV1. |
 | Postgres runs in the proxmox container (peer auth over the socket, no PgBouncer); `xcloud-postgres` was retired 2026-12-11. | 21 ms to the cloud cost GitLab ~20 ms of each 23 ms query, at ~60 queries a request. The dumps now share a box with the data. |
 | Tdarr's cache is on `ssd`, and its flow replaces originals without a backup copy; `hdd`'s daily snapshot is at 23:30, before the 00:00 run. | The copy and the cache doubled writes on a near-full HDD mirror that was 50-87% busy all night; the snapshot already keeps originals 7 days. |
 | Sonarr, Radarr and Bazarr levels (`<app> reader`, `editor`, `admin`) are enforced at the edge by method and path (`edge.levels`); Tdarr has `tdarr admin` only. | The apps have no roles of their own. Tdarr's UI reads and writes through the same POST. |
