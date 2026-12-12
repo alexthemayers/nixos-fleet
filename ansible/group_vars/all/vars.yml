@@ -124,6 +124,19 @@ zfs_datasets:
   # Immich's thumbnails and transcodes: random reads off the HDDs.
   - { name: ssd/immich/thumbs, recordsize: "131072" }  # 128K
   - { name: ssd/immich/encoded-video, recordsize: "1048576" }  # 1M
+  # Apps with SQLite databases: each on its own dataset, so the host's
+  # sanoid snapshots them (the container's root is ext4 on LVM).
+  - { name: ssd/sonarr, recordsize: "16384" }  # 16K
+  - { name: ssd/radarr, recordsize: "16384" }  # 16K
+  - { name: ssd/prowlarr, recordsize: "16384" }  # 16K
+  - { name: ssd/bazarr, recordsize: "16384" }  # 16K
+  - { name: ssd/jellyfin, recordsize: "16384" }  # 16K
+  - { name: ssd/grafana, recordsize: "16384" }  # 16K
+  - { name: ssd/hermes, recordsize: "16384" }  # 16K
+  - { name: ssd/actual, recordsize: "16384" }  # 16K
+  - { name: ssd/ntfy, recordsize: "16384" }  # 16K
+  - { name: ssd/tdarr, recordsize: "16384" }  # 16K
+  - { name: ssd/writefreely, recordsize: "16384" }  # 16K
 
 # ---------------------------------------------------------------------------
 # D-Bus
@@ -177,6 +190,17 @@ container_binds:
   - { src: /mnt/ssd/proxmox-state, path: /mnt/nfs/proxmox-state }
   - { src: /mnt/ssd/gitlab/state, path: /var/gitlab/state }
   - { src: /mnt/ssd/container-registry/registry, path: /var/lib/gitlab-container-registry }
+  - { src: /mnt/ssd/sonarr, path: /var/lib/sonarr }
+  - { src: /mnt/ssd/radarr, path: /var/lib/radarr }
+  - { src: /mnt/ssd/prowlarr, path: /var/lib/private/prowlarr }
+  - { src: /mnt/ssd/bazarr, path: /var/lib/bazarr }
+  - { src: /mnt/ssd/jellyfin, path: /var/lib/jellyfin }
+  - { src: /mnt/ssd/grafana, path: /var/lib/grafana }
+  - { src: /mnt/ssd/hermes, path: /var/lib/hermes/data }
+  - { src: /mnt/ssd/actual, path: /var/lib/private/actual }
+  - { src: /mnt/ssd/ntfy, path: /var/lib/private/ntfy-sh }
+  - { src: /mnt/ssd/tdarr, path: /var/lib/tdarr }
+  - { src: /mnt/ssd/writefreely, path: /var/lib/writefreely }
 
 # ---------------------------------------------------------------------------
 # NFS exports to laptops over the tailnet (roles/zfs)

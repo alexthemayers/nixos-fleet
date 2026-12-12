@@ -330,6 +330,7 @@ let
         }
       '';
       headers = if e.securityHeaders == "loose" then looseSecurityHeaders else securityHeaders;
+      redirBlock = lib.concatStrings (lib.mapAttrsToList (from: to: "redir ${from} ${to}\n") e.redirects);
     in
     {
       name = "${e.scheme}://${e.domain}";
@@ -341,6 +342,7 @@ let
           ${rateBlock}
           ${authBlock}
           ${adminBlock}
+          ${redirBlock}
           encode zstd gzip
 
           ${proxy}

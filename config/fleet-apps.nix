@@ -113,6 +113,11 @@ let
           on /api/* so the upstream (Grafana) can authenticate the token.
         '';
       };
+      redirects = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = { };
+        description = "Path to path redirects at the edge (Caddy redir).";
+      };
       adminCidrPath = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;

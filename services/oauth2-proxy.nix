@@ -40,8 +40,10 @@ in
     };
 
     # https://oauth2-proxy.github.io/oauth2-proxy/configuration/providers/keycloak_oidc
-    systemd.services.oauth2-proxy.serviceConfig.MemoryHigh = "16M";
-    systemd.services.oauth2-proxy.serviceConfig.MemoryMax = "24M";
+    # Its 34 MB binary's pages count against the cgroup: at MemoryHigh 16M,
+    # 7.15.6 thrashed re-reading them and never listened (2026-12-11).
+    systemd.services.oauth2-proxy.serviceConfig.MemoryHigh = "48M";
+    systemd.services.oauth2-proxy.serviceConfig.MemoryMax = "64M";
     # OIDC discovery goes through Caddy on this host: start after it. The
     # session store is the local Redis (services/redis.nix).
     systemd.services.oauth2-proxy.after = [
