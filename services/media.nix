@@ -51,8 +51,9 @@ in
 
   # Web UI :8265, server :8266. State restored from the old guest (2026-12-06).
   # The Fleet AV1 flow re-encodes Movies in place on the iGPU (av1_qsv). Its
-  # cache is ssd/tdarr-cache at /mnt/nfs/tdarr-cache (the library setting
-  # lives in Tdarr's database): encodes and health checks stay off the HDDs.
+  # cache is /mnt/nfs/media/tdarr-cache, on hdd/media like the library (the
+  # setting lives in Tdarr's database): replacing an original is then a rename,
+  # not a 20 GiB copy, whose write buffers burst to 37 GiB (2026-12-13).
   # Tdarr and unrar are unfree; the container allows only these.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
@@ -100,12 +101,8 @@ in
     );
     flaresolverr = lib.recursiveUpdate (limits "1024M" "1280M") { unitConfig.RequiresMountsFor = [ ]; };
     tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "416M" "544M") writesMedia) {
-      unitConfig.RequiresMountsFor = [
-        "/mnt/nfs/media"
-        "/mnt/nfs/tdarr-cache"
-      ];
       # The module's sandbox allows only the library.
-      serviceConfig.ReadWritePaths = [ "/mnt/nfs/tdarr-cache" ];
+      serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
     # Night only (00:00-07:00, the timers below): a day of AV1 encodes held
     # the CPU at 92-98 C, the heat soak behind past hard resets
@@ -114,11 +111,7 @@ in
     # second worker's ffmpeg needs room until a new peak is measured.
     tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "1536M" "2048M") writesMedia) {
       wantedBy = lib.mkForce [ ];
-      unitConfig.RequiresMountsFor = [
-        "/mnt/nfs/media"
-        "/mnt/nfs/tdarr-cache"
-      ];
-      serviceConfig.ReadWritePaths = [ "/mnt/nfs/tdarr-cache" ];
+      serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
       serviceConfig.SupplementaryGroups = [
         "media"
         "render" # /dev/dri for av1_qsv
@@ -138,7 +131,7 @@ in
   # at 23:30 before the 00:00 run, keeps each one for 7 days.
   # Setgid media: Tdarr can't chown (it runs as tdarr), so its outputs take
   # the library's group from the directory instead.
-  systemd.tmpfiles.rules = [ "d /mnt/nfs/tdarr-cache 2775 tdarr media -" ];
+  systemd.tmpfiles.rules = [ "d /mnt/nfs/media/tdarr-cache 2775 tdarr media -" ];
   systemd.timers.tdarr-night-start = {
     wantedBy = [ "timers.target" ];
     timerConfig.OnCalendar = "*-*-* 00:00:00";

@@ -11,9 +11,8 @@ included, was removed 2026-12), managed by `ansible/proxmox.yml`
   is the container's.
 - **Pools** (`roles/zfs`, TrueNAS's until 2026-12) under `/mnt`: `hdd` (2× 26 TB
   mirror: media, photos, documents), `ssd` (2× 1 TB mirror:
-  Postgres, GitLab, backups, container state, Immich thumbnails, Tdarr's
-  cache). ARC capped at 40 GiB and keeps 16 GiB free. Sanoid snapshots every dataset but
-  `ssd/tdarr-cache` daily at 23:30 (7 kept); Debian's cron trims `ssd`
+  Postgres, GitLab, backups, container state, Immich thumbnails). ARC capped at 40 GiB and keeps 16 GiB free. Sanoid snapshots every dataset but
+  `ssd/gitlab-runner-cache` daily at 23:30 (7 kept); Debian's cron trims `ssd`
   (opted in; also `autotrim`: untrimmed, its writes fell to 16 MB/s). Scrubs start
   the second Sunday at 08:00 and pause 23:30–08:00 (`/etc/cron.d/fleet-zfs-scrub`;
   Debian's scrub is off per pool); a scrub's queue is capped at ~1.2 GiB. Grafana `zfs`;

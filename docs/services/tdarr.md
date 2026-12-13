@@ -27,4 +27,5 @@ Gotchas:
 - Fine film grain is smoothed on grainy 4K Blu-rays at these bitrates; a slower
   preset doesn't help (tested 2026-12-12). Accepted for the space.
 - Two encodes saturate the `ssd` pool's writes; ZFS commands crawl meanwhile.
-- Cache `ssd/tdarr-cache` (setgid, unsnapshotted); can't chown: files end `tdarr:media`.
+- Cache `/mnt/nfs/media/tdarr-cache`, on `hdd/media` so a replace is a rename (a
+  copy from the SSD burst ZFS buffers to 37 GiB). Setgid; files end `tdarr:media`.
