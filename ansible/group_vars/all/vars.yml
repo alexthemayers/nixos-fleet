@@ -107,8 +107,19 @@ tailscaled_port: "41639"
 # cache. 40 GiB leaves room for the apps (~22 GiB), Postgres (4 GiB shared
 # buffers) and the CI runner (12.5 GiB cap) in 94 GiB.
 zfs_arc_max_bytes: 42949672960  # 40 GiB
-# Headroom for ZFS's I/O buffers, which burst outside the ARC (decisions.md).
-zfs_arc_sys_free_bytes: 8589934592  # 8 GiB
+# Headroom for ZFS's I/O buffers, which burst outside the ARC (decisions.md):
+# the 1 MiB buffer cache peaked at 72 GiB, and with 8 GiB free the host fell to
+# 1.3 GiB available and OOMed (2026-12-13). The ARC shrinks earlier at 16.
+zfs_arc_sys_free_bytes: 17179869184  # 16 GiB
+# A scrub's sorted queue holds RAM / this for the whole scrub: 20 (default)
+# was 4.6 GiB, more than the margin above. 80 is ~1.2 GiB; the scrub sorts
+# less, so it seeks more.
+zfs_scan_mem_lim_fact: 80
+# Set in /etc/modprobe.d/zfs.conf and, live, in /sys/module/zfs/parameters.
+zfs_memory_params:
+  zfs_arc_max: "{{ zfs_arc_max_bytes }}"
+  zfs_arc_sys_free: "{{ zfs_arc_sys_free_bytes }}"
+  zfs_scan_mem_lim_fact: "{{ zfs_scan_mem_lim_fact }}"
 
 # Datasets this repo creates or tunes (roles/zfs). Older ones came from TrueNAS.
 # recordsize in bytes: zfs reports it so, and anything else never matches.

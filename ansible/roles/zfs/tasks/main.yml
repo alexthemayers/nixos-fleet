@@ -121,6 +121,31 @@
   loop_control:
     label: "{{ item.item }}"
 
+# Scrubs run by roles/zfs/files/zfs-scrub.cron, in daylight only; Debian's
+# monthly cron (zfsutils-linux, 00:24) would start one inside Tdarr's night.
+- name: Read the pools' Debian scrub setting
+  ansible.builtin.command:
+    argv: [zfs, get, -H, -o, value, org.debian:periodic-scrub, "{{ item }}"]
+  register: zfs_periodic_scrub
+  changed_when: false
+  check_mode: false
+  loop: [hdd, ssd]
+
+- name: Turn off Debian's monthly scrub
+  ansible.builtin.command:
+    argv: [zfs, set, org.debian:periodic-scrub=disable, "{{ item.item }}"]
+  when: item.stdout != "disable"
+  changed_when: true
+  loop: "{{ zfs_periodic_scrub.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Schedule daylight scrubs
+  ansible.builtin.copy:
+    src: zfs-scrub.cron
+    dest: /etc/cron.d/fleet-zfs-scrub
+    mode: "0644"
+
 # Only for new datasets: a recordsize change applies to blocks written after it.
 - name: Create and tune the repo's datasets
   community.general.zfs:

@@ -1,0 +1,14 @@
+# Managed by Ansible (roles/zfs). Scrubs run in daylight only: at night
+# Tdarr's reads burst ZFS's I/O buffers, and a scrub on top of that ran the
+# host out of memory (2026-12-13). Debian's own monthly scrub is disabled per
+# pool (org.debian:periodic-scrub=disable).
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+# Second Sunday of the month, 08:00: start a scrub of each pool.
+0 8 8-14 * * root [ "$(date +\%w)" -eq 0 ] || exit 0; for p in hdd ssd; do zpool status "$p" | grep -qE "scrub (in progress|paused)" || zpool scrub "$p"; done
+
+# Every night, 23:30: pause a running scrub before Tdarr starts at 00:00.
+30 23 * * * root for p in hdd ssd; do zpool status "$p" | grep -q "scrub in progress" && zpool scrub -p "$p"; done; true
+
+# Every morning, 08:00: resume a paused scrub (Tdarr stops at 07:00).
+0 8 * * * root for p in hdd ssd; do zpool status "$p" | grep -q "scrub paused" && zpool scrub "$p"; done; true
