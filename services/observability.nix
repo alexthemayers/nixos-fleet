@@ -145,6 +145,7 @@ in
   };
   systemd.services.ntfy-sh.serviceConfig.MemoryHigh = "96M";
   systemd.services.ntfy-sh.serviceConfig.MemoryMax = "128M";
+  systemd.services.ntfy-sh.serviceConfig.Restart = "on-failure";
 
   # ---- Loki (:3100), 62 days local ----
   services.loki = {

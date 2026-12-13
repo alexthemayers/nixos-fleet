@@ -37,5 +37,7 @@
   systemd.services.keycloak.serviceConfig = {
     MemoryHigh = "896M";
     MemoryMax = "1152M";
+    Restart = "on-failure";
+    RestartSec = "10s";
   };
 }

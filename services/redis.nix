@@ -11,6 +11,9 @@
     # Read by the redis ExecStartPre, which runs as root ("+" prefix upstream).
     sops.secrets."redis/oauth2_proxy_password".restartUnits = [ "redis-oauth2-proxy.service" ];
 
+    # oauth2-proxy keeps its sessions here: without it every forward-auth
+    # site refuses everyone.
+    systemd.services.redis-oauth2-proxy.serviceConfig.Restart = "on-failure";
     services.redis.servers.oauth2-proxy = {
       enable = true;
       bind = "127.0.0.1";

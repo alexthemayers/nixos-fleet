@@ -203,6 +203,8 @@ in
   systemd.services.gitlab-container-registry.serviceConfig = {
     MemoryHigh = "112M";
     MemoryMax = "144M";
+    Restart = "on-failure";
+    RestartSec = "5s";
   };
   # Restart: the host's OOM killer took it at 03:26 on 2026-12-13 (a ZFS
   # scrub on top of the nightly load), and GitLab failed every request that
