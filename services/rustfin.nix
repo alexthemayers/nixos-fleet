@@ -1,17 +1,18 @@
-# rustfin (ports/rustfin): a Jellyfin-compatible server, tailnet only on
-# :8097. Built from source here; the database is in this container.
-# docs/services/apps.md
+# rustfin (ports/rustfin): a Jellyfin-compatible server on :8097, public at
+# rustfin.alexmayers.co.za. Built from source here; the database is in this
+# container. Only Keycloak users with rustfin:user get in from the internet;
+# the seed password works from the tailnet only. docs/services/apps.md
 { config, pkgs, ... }:
 let
   rustfin = pkgs.rustPlatform.buildRustPackage {
     pname = "rustfin";
-    version = "0.3.0";
+    version = "0.4.0";
     src = pkgs.fetchgit {
       url = "https://gitlab.alexmayers.co.za/ports/rustfin.git";
-      rev = "v0.3.0";
-      hash = "sha256-0NDdiN23s+cdH6cehyj57CswWWZfC+cWWy/jjeDqEE4=";
+      rev = "v0.4.0";
+      hash = "sha256-cg+P7gyBqdh18Gi7cUAbJBD+OZ5zmA+x1xL7zX+jhso=";
     };
-    cargoHash = "sha256-xRFiYbHdRj4o/0Zs8dHfFp061CKBrWS/VTHKGs6UMfE=";
+    cargoHash = "sha256-lr+miunUKXZgwcBWoonrS0Ysm8i9/5f8TPRjhBrsvKo=";
     cargoBuildFlags = [
       "-p"
       "rustfin-server"
@@ -19,7 +20,12 @@ let
     # sqlx checks queries against the checked-in .sqlx cache, not a database.
     env.SQLX_OFFLINE = "true";
     nativeBuildInputs = [ pkgs.pkg-config ];
-    buildInputs = [ pkgs.openssl ];
+    # sqlx-macros links the system SQLite (the server bundles its own for
+    # the Jellyfin import).
+    buildInputs = [
+      pkgs.openssl
+      pkgs.sqlite
+    ];
     doCheck = false;
   };
 in
@@ -57,7 +63,17 @@ in
       RUSTFIN_OIDC_ISSUER = "https://identity.alexmayers.co.za/realms/master";
       RUSTFIN_OIDC_CLIENT_ID = "rustfin";
       RUSTFIN_OIDC_PROVIDER = "keycloak";
-      RUSTFIN_OIDC_PUBLIC_ORIGIN = "http://proxmox:8097";
+      # Keycloak client roles (docs/services/keycloak.md).
+      RUSTFIN_OIDC_USER_ROLE = "rustfin:user";
+      RUSTFIN_OIDC_ADMIN_ROLE = "rustfin:admin";
+      RUSTFIN_PUBLIC_ORIGIN = "https://rustfin.alexmayers.co.za";
+      # The container's Caddy (services/compress-proxy.nix) passes the edge's
+      # X-Forwarded-For through from 127.0.0.1; the edge sets it to the client.
+      RUSTFIN_TRUSTED_PROXIES = "127.0.0.1,::1";
+      # Password sign-in, and tokens not from Keycloak, only from the tailnet:
+      # the way back in when Keycloak is down.
+      RUSTFIN_PASSWORD_SIGNIN = "true";
+      RUSTFIN_PASSWORD_SIGNIN_ALLOW = "100.64.0.0/10,fd7a:115c:a1e0::/48";
     };
     serviceConfig = {
       ExecStart = "${rustfin}/bin/rustfin-server";
