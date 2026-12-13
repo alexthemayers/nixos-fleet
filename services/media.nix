@@ -53,13 +53,15 @@ in
   # The Fleet AV1 flow re-encodes Movies in place on the iGPU (av1_qsv). Its
   # cache is ssd/tdarr-cache at /mnt/nfs/tdarr-cache (the library setting
   # lives in Tdarr's database): encodes and health checks stay off the HDDs.
-  # Tdarr is unfree; the container allows only these.
+  # Tdarr and unrar are unfree; the container allows only these.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
     builtins.elem (lib.getName pkg) [
       "tdarr"
       "tdarr-server"
       "tdarr-node"
+      # SABnzbd unpacks Usenet releases, which are mostly RAR (services/sabnzbd.nix).
+      "unrar"
     ];
   services.tdarr = {
     enable = true;

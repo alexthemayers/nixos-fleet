@@ -11,6 +11,7 @@ umask 002). Sonarr, Radarr, Bazarr, Tdarr: public behind forward-auth
 | FlareSolverr | 8191 | Cloudflare challenges for Prowlarr |
 | Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog |
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand) |
+| SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`) |
 | Bazarr | 6767 | External English `.srt` from no-account providers; ignores PGS tracks |
 | Tdarr | 8265, 8266 | Re-encodes Movies, then Series, to AV1 in place, nightly ([tdarr.md](tdarr.md)) |
 
@@ -22,5 +23,8 @@ Gotchas:
   Put every non-English original on one (untagged = original). Radarr takes 1080p.
 - Netflix numbers One Piece's seasons unlike TVDB: custom format `Netflix`
   scores -10000 in both anime profiles (a release profile let a pack through).
+- Radarr's `AI upscale or interpolated` (AIUP/upscaled, 48–120 FPS, SVP/RIFE in
+  the title) scores -10000 in every profile: a 60 FPS AIUP "upgrade" got grabbed.
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
+- Usenet first (default delay profiles): torrents wait 60 min unless best quality.
 - Tdarr's flow and libraries: [tdarr.md](tdarr.md).

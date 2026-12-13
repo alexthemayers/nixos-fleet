@@ -286,6 +286,14 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:9709"
+  - job_name: "sabnzbd"
+    scrape_interval: "1m"
+    scrape_timeout: "50s"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9710"
   - job_name: "qbittorrent"
     static_configs:
       - labels:
