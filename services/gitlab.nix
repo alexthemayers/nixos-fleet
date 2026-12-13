@@ -204,9 +204,14 @@ in
     MemoryHigh = "112M";
     MemoryMax = "144M";
   };
+  # Restart: the host's OOM killer took it at 03:26 on 2026-12-13 (a ZFS
+  # scrub on top of the nightly load), and GitLab failed every request that
+  # needed Redis until someone started it again.
   systemd.services.redis-gitlab.serviceConfig = {
     MemoryHigh = "32M";
     MemoryMax = "40M";
+    Restart = "on-failure";
+    RestartSec = "5s";
   };
   systemd.services.nginx.serviceConfig = {
     MemoryHigh = "24M";
