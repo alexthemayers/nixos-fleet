@@ -20,8 +20,7 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres 
   external dependencies. One file per service, 30 lines max. Runbooks only
   for disaster recovery.
 - When something stops running, delete its doc in the same change.
-- A decision that would surprise a reader: one line + why in
-  `docs/decisions.md`.
+- A surprising decision: one line + why in `docs/decisions.md`.
 - Behaviour change: update the one doc that covers it, in the same change.
 - Keep this file under 60 lines.
 
@@ -49,11 +48,12 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres 
 - New services get scraped. Alerts are quiet and actionable: check the
   PromQL against live Prometheus (`proxmox:9090`).
 - When a fix exposes a silent failure, add an alert for it.
+- Every long-running service restarts itself: `Restart=on-failure` at least.
 
 ## Landmines
 - Keycloak: never empty `parent_group` (top level is a single space).
   `/admin` needs a tailnet source IP.
 - Router: reboot only when asked in that turn, with `make reboot-router`.
   One login attempt. Never between 01:30 and 05:30.
-- Substituters are `cache.nixos.org` only. No Attic.
-- Nix eval sees only git-tracked files: `git add` new files.
+- Substituters: `cache.nixos.org` only, no Attic. Nix eval sees only tracked files.
+- ZFS: never set `recordsize` above 512K: 1M records burst I/O buffers to 72 GiB.
