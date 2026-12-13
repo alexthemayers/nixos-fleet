@@ -131,12 +131,12 @@ zfs_datasets:
   # Postgres pages are 8K.
   - { name: ssd/postgres, recordsize: "16384" }  # 16K
   # Tdarr's working files: off the HDDs, never snapshotted (sanoid.conf).
-  - { name: ssd/tdarr-cache, recordsize: "1048576" }  # 1M
+  - { name: ssd/tdarr-cache, recordsize: "524288" }  # 512K, as hdd/media
   # CI caches (cargo registries, build trees): rebuildable, never snapshotted.
   - { name: ssd/gitlab-runner-cache, recordsize: "131072" }  # 128K
   # Immich's thumbnails and transcodes: random reads off the HDDs.
   - { name: ssd/immich/thumbs, recordsize: "131072" }  # 128K
-  - { name: ssd/immich/encoded-video, recordsize: "1048576" }  # 1M
+  - { name: ssd/immich/encoded-video, recordsize: "524288" }  # 512K, as hdd/media
   # Apps with SQLite databases: each on its own dataset, so the host's
   # sanoid snapshots them (the container's root is ext4 on LVM).
   - { name: ssd/sonarr, recordsize: "16384" }  # 16K
