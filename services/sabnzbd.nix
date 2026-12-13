@@ -44,14 +44,16 @@ in
         cache_limit = "256M";
       };
       # Eweka: unlimited plan, NL servers. A block account on another
-      # backbone goes here later with a higher priority number.
+      # backbone goes here later with a higher priority number. Each
+      # connection carries ~2.7 Mbit/s over the 155 ms route to NL: 30 gave
+      # 9.4 MB/s, 50 (the plan's limit) 16-17 MB/s (2026-12-13).
       servers."news.eweka.nl" = {
         name = "news.eweka.nl";
         displayname = "Eweka";
         host = "news.eweka.nl";
         port = 563;
         ssl = true;
-        connections = 30;
+        connections = 50;
         priority = 0;
         username = "@eweka_username@";
         password = "@eweka_password@";
