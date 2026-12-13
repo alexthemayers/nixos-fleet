@@ -81,6 +81,9 @@ in
         "render"
         "video"
       ];
+      # Its NFOs and images sit beside the arr apps' files in the library:
+      # group-writable (664), or Sonarr's next import over them fails.
+      UMask = lib.mkForce "0002"; # nixpkgs: 0077
       PrivateDevices = lib.mkForce false;
       # Below ~1.5 GiB, 4K HDR transcodes stalled; 3 GiB OOM'd HEVC decode.
       # Three 4K HDR QSV transcodes peak at 1.2G (2026-12-08); the rest of

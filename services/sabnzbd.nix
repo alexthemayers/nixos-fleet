@@ -24,6 +24,9 @@ in
 
   services.sabnzbd = {
     enable = true;
+    # Primary group media, so its job folders are media's: Sonarr and Radarr
+    # (group media) must move files out of them on import.
+    group = "media";
     secretValues = {
       "@eweka_username@" = secret "eweka_username";
       "@eweka_password@" = secret "eweka_password";
@@ -75,8 +78,7 @@ in
   systemd.services.sabnzbd = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
     serviceConfig = {
-      # Like the arr apps that write the library: group media, files 775/664.
-      SupplementaryGroups = [ "media" ];
+      # Like the arr apps that write the library: files 775/664.
       UMask = "0002";
       Restart = "on-failure";
       # Not measured yet: re-size from its 7-day peak (docs/decisions.md).
