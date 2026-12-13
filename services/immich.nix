@@ -44,6 +44,8 @@
   systemd.services.redis-immich.serviceConfig = {
     MemoryHigh = "56M";
     MemoryMax = "80M";
+    Restart = "on-failure";
+    RestartSec = "5s";
   };
   systemd.services.immich-machine-learning = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/model-cache" ];

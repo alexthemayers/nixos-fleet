@@ -119,6 +119,9 @@ in
     '';
   };
   systemd.tmpfiles.rules = [ "e /mnt/nfs/backup-relay/postgres_backups - - - 30d" ];
+  # /mnt/nfs/backup-relay is 0750 backup-relay: postgres must be in the group
+  # to reach postgres_backups (every nightly dump failed from 2026-12-12 until this).
+  users.users.postgres.extraGroups = [ "backup-relay" ];
 
   # A nixpkgs bump that moves glibc changes the collation version; every
   # database then needs its text indexes rebuilt (docs/services/postgres.md).

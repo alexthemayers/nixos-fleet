@@ -144,6 +144,7 @@ in
       "gitlab.service"
     ];
     serviceConfig = {
+      Restart = "on-failure";
       DynamicUser = lib.mkForce false;
       User = "gitlab-runner";
       Group = "gitlab-runner";

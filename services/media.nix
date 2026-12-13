@@ -92,6 +92,7 @@ in
             "/mnt/nfs/media/downloads"
           ];
           PrivateTmp = lib.mkForce true;
+          Restart = "on-failure";
         };
       }
     );

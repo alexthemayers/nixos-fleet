@@ -185,6 +185,47 @@
     masked: true
     state: stopped
 
+# Every long-running service restarts on failure (AGENTS.md). Debian ships
+# these with Restart=no. A drop-in each, read at the next daemon-reload.
+- name: Make the restart drop-in directories
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    mode: "0755"
+  loop: &restart_units
+    - chrony
+    - postfix
+    - nfs-mountd
+    - nfs-idmapd
+    - rpc-statd
+    - nfsdcld
+    - fsidd
+    - smartmontools
+
+- name: Restart Debian's services on failure
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item }}.service.d/restart.conf"
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/system).
+      [Service]
+      Restart=on-failure
+      RestartSec=5s
+  loop: *restart_units
+  register: system_restart_dropins
+
+- name: Reload systemd for the restart drop-ins
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: system_restart_dropins.changed
+
+# Proxmox VE's metrics cache. Nothing has used it since pve-manager went.
+- name: Remove rrdcached
+  ansible.builtin.apt:
+    name: rrdcached
+    state: absent
+    purge: true
+
 # ---------------------------------------------------------------------------
 # SSH Authorized Keys & server config
 # ---------------------------------------------------------------------------

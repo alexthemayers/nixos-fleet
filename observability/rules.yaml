@@ -1024,7 +1024,7 @@ groups:
       # Debian's cron scrubs on the second Sunday of each month.
       - alert: "ZfsScrubStale"
         annotations:
-          description: "{{ $labels.zpool }} on proxmox last finished a scrub {{ $value | humanizeDuration }} ago. Check /etc/cron.d/zfsutils-linux, or run zpool scrub {{ $labels.zpool }}."
+          description: "{{ $labels.zpool }} on proxmox last finished a scrub {{ $value | humanizeDuration }} ago. Check /etc/cron.d/fleet-zfs-scrub (daylight only), or run zpool scrub {{ $labels.zpool }}."
           summary: "ZFS pool {{ $labels.zpool }} has not been scrubbed in 40 days"
         expr: "(time() - node_zfs_pool_scrub_end_timestamp_seconds{host=\"proxmox\"} > 40 * 86400) unless on (zpool) node_zfs_pool_scrub_running{host=\"proxmox\"} == 1"
         for: "1h"

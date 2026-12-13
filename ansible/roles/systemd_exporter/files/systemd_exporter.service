@@ -4,6 +4,7 @@ Description=Systemd Exporter
 [Service]
 User=nobody
 ExecStart=/usr/local/bin/systemd_exporter
+Restart=on-failure
 MemoryHigh=48M
 MemoryMax=64M
 

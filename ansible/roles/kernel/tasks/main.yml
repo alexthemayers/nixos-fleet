@@ -122,9 +122,27 @@
       # Limit ZFS ARC maximum size to {{ zfs_arc_max_bytes }} bytes.
       # Without this cap, ZFS ARC can consume most available RAM, leaving
       # too little for the container and the host. The ARC also shrinks
-      # while less than {{ zfs_arc_sys_free_bytes }} bytes are free.
-      options zfs zfs_arc_max={{ zfs_arc_max_bytes }} zfs_arc_sys_free={{ zfs_arc_sys_free_bytes }}
+      # while less than {{ zfs_arc_sys_free_bytes }} bytes are free. A scrub's
+      # sorted queue is capped at RAM / {{ zfs_scan_mem_lim_fact }}.
+      options zfs zfs_arc_max={{ zfs_arc_max_bytes }} zfs_arc_sys_free={{ zfs_arc_sys_free_bytes }} zfs_scan_mem_lim_fact={{ zfs_scan_mem_lim_fact }}
   notify: update-initramfs
+
+# The modprobe options apply at the next module load; set them now as well.
+- name: Read the running ZFS memory settings
+  ansible.builtin.slurp:
+    src: "/sys/module/zfs/parameters/{{ item.key }}"
+  register: zfs_params
+  loop: "{{ zfs_memory_params | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Apply the ZFS memory settings to the running module
+  ansible.builtin.shell: "printf '%s' '{{ item.item.value }}' > /sys/module/zfs/parameters/{{ item.item.key }}"
+  when: (item.content | b64decode | trim) != (item.item.value | string)
+  changed_when: true
+  loop: "{{ zfs_params.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
 
 # ---------------------------------------------------------------------------
 # Old kernel cleanup
