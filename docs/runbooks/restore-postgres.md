@@ -13,11 +13,13 @@ Dumps: daily at 02:00, `all_<timestamp>.sql.zstd` in
 (`/mnt/ssd/backup-relay/postgres_backups/` on the host), 30 days.
 
 1. In the container, stop the writers: `keycloak`, `gitlab.target`,
-   `grafana`, `immich-server`, `vikunja`, `vaultwarden`, `rustfin`.
+   `grafana`, `immich-server`, `vikunja`, `vaultwarden`, `rustfin`,
+   `podman-wger-powersync`, `podman-wger`.
 2. Stop `postgresql`. Move `/var/lib/postgresql/17` aside.
 3. `systemctl start postgresql` alone: it comes up empty and makes the app
    roles and databases.
 4. `zstd -d -c all_<timestamp>.sql.zstd | sudo -u postgres psql -d postgres`
    (errors that a role or database already exists are expected).
-5. `systemctl restart postgresql-setup` (Keycloak's password, Immich's
-   extensions), then start the apps. Check one login per app.
+5. `systemctl restart postgresql-setup` (Keycloak's and wger's passwords,
+   Immich's extensions), then start the apps. Check one login per app.
+   PowerSync's slot is not in the dump: it makes a new one and resyncs.

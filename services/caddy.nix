@@ -48,7 +48,7 @@ let
     }
   '';
   forwardAuth =
-    groups:
+    e: groups:
     let
       # Encode each name, then join with a raw comma. oauth2-proxy splits
       # allowed_groups on comma after decoding the query.
@@ -60,6 +60,18 @@ let
       @requireAuth {
         not path /oauth2/*
         not header X-Blackbox-Token "{$BLACKBOX_TOKEN}"
+        ${lib.optionalString (e.publicPaths != [ ]) ''
+          not {
+            path ${lib.concatStringsSep " " e.publicPaths}
+            not header Sec-Fetch-Mode navigate
+          }
+        ''}
+        ${lib.optionalString (e.bearerPaths != [ ]) ''
+          not {
+            path ${lib.concatStringsSep " " e.bearerPaths}
+            header_regexp Authorization (?i)^Bearer[[:space:]]+\S+
+          }
+        ''}
       }
 
       # 2. Apply forward_auth ONLY to those matched routes
@@ -304,14 +316,14 @@ let
       '';
       authBlock =
         if e.auth == "forward" && e.levels != null then
-          forwardAuth (groupsFor [
+          forwardAuth e (groupsFor [
             "reader"
             "editor"
             "admin"
           ])
           + levelsBlock
         else if e.auth == "forward" then
-          forwardAuth e.allowedGroups
+          forwardAuth e e.allowedGroups
         else if e.auth == "hybrid" && e.apiBearerBypass then
           hybridForwardAuthApiBearerBypass
         else if e.auth == "hybrid" then
