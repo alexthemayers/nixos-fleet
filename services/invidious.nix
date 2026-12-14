@@ -77,14 +77,25 @@ in
     environment = {
       HOST = "127.0.0.1";
       PORT = toString companionPort;
+      # Its YouTube request counters, at /metrics (Prometheus job
+      # invidious-companion).
+      SERVER_ENABLE_METRICS = "true";
     };
     environmentFiles = [ "${companionHome}/key.env" ];
     extraOptions = [
       "--network=host"
       # nspawn covers parts of /proc, which a rootless container can't mount.
       "--pid=host"
-      "--memory=512m"
     ];
+  };
+  # Rootless, so the container's cgroup is under user@2003, not
+  # podman-invidious-companion: the cap goes there, where systemd throttles
+  # before it kills and unit-memory-throttle.sh reports it.
+  # 443M anon 30 minutes after start (2026-12-14): re-size from its 7-day peak.
+  systemd.services."user@${toString uid}" = {
+    overrideStrategy = "asDropin";
+    serviceConfig.MemoryHigh = "640M";
+    serviceConfig.MemoryMax = "768M";
   };
   # Rootless: the user manager owns the container's cgroup. Stop before it.
   systemd.services.podman-invidious-companion = {

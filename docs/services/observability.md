@@ -14,9 +14,9 @@ Module: `services/observability.nix`; config files in `observability/`.
 | Tailscale exporter | 9250 | needs a valid OAuth client in `tailscale/exporter_env` |
 | Vector | 9598 | every host ships journald to Loki (`config/vector/`). Labels: `host`, `service` (unit name, instance dropped), `container`. The line is the app's own (logfmt becomes JSON); `level` (from the app's own), `unit`, `ident` are structured metadata: `{service="x"} | level="error"`. Secrets redacted. Grafana `logs` |
 
-Every host runs node (9100), systemd (9558) and Vector exporters. The host adds
-smartctl (9633), ZFS and hardware/iGPU textfiles; the container adds systemd
-(9559) and, on loopback, exportarr (9707-9709) and qBittorrent (8090).
+Every host runs node (9100), systemd (9558) and Vector exporters. The host adds smartctl
+(9633), ZFS and hardware/iGPU textfiles; the container adds systemd (9559) and, on loopback,
+exportarr (9707-9711), qBittorrent (8090), Invidious' companion (8282) and Pinchflat (8945).
 
 Gotchas:
 - A unit over `MemoryHigh` is throttled, not killed: systemd says active and
