@@ -896,7 +896,7 @@
   },
   {
    "type": "row",
-   "title": "ffmpeg: transcodes, GPU engines, tdarr",
+   "title": "ffmpeg: transcodes and GPU engines",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -1273,136 +1273,6 @@
    "id": 24
   },
   {
-   "type": "timeseries",
-   "title": "tdarr queues",
-   "description": "Files per tdarr queue and state (scripts/media-telemetry.py). transcode/error growing fires TdarrTranscodeErrors.",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "min": 0,
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum by (queue, state) (tdarr_queue_files)",
-     "legendFormat": "{{queue}} {{state}}",
-     "refId": "A"
-    }
-   ],
-   "gridPos": {
-    "x": 0,
-    "y": 88,
-    "w": 12,
-    "h": 8
-   },
-   "id": 25
-  },
-  {
-   "type": "timeseries",
-   "title": "tdarr throughput",
-   "description": "Transcodes and health checks finished per hour, and running workers (the node runs 00:00-07:00).",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "fieldConfig": {
-    "defaults": {
-     "min": 0,
-     "custom": {
-      "drawStyle": "line",
-      "lineWidth": 1,
-      "fillOpacity": 10,
-      "showPoints": "never",
-      "stacking": {
-       "mode": "none"
-      }
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "legend": {
-     "displayMode": "table",
-     "placement": "right",
-     "calcs": [
-      "lastNotNull",
-      "max"
-     ]
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "increase(tdarr_transcodes_total[1h])",
-     "legendFormat": "transcodes/h",
-     "refId": "A"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "increase(tdarr_health_checks_total[1h])",
-     "legendFormat": "health checks/h",
-     "refId": "B"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "sum(tdarr_workers)",
-     "legendFormat": "workers",
-     "refId": "C"
-    }
-   ],
-   "gridPos": {
-    "x": 12,
-    "y": 88,
-    "w": 12,
-    "h": 8
-   },
-   "id": 26
-  },
-  {
    "type": "logs",
    "title": "Jellyfin ffmpeg logs",
    "description": "Each transcode's ffmpeg command and output (FFmpeg.*.log in the container, shipped by the host's Vector). The file name is the ident field.",
@@ -1433,7 +1303,7 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 96,
+    "y": 88,
     "w": 24,
     "h": 12
    },
