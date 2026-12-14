@@ -113,6 +113,24 @@ let
           on /api/* so the upstream (Grafana) can authenticate the token.
         '';
       };
+      publicPaths = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = ''
+          With auth forward: path patterns that skip oauth2-proxy, except
+          when a browser opens one as a page (Sec-Fetch-Mode: navigate).
+        '';
+      };
+      bearerPaths = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = ''
+          With auth forward: path patterns that skip oauth2-proxy when the
+          request carries Authorization: Bearer, for an upstream that checks
+          its own tokens (a phone app). The upstream must not trust
+          X-Auth-Request-* headers: on these paths the client sets them.
+        '';
+      };
       redirects = lib.mkOption {
         type = lib.types.attrsOf lib.types.str;
         default = { };

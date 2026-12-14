@@ -18,6 +18,7 @@ let
     "keycloak"
     "rustfin"
     "vikunja"
+    "wger"
   ];
 in
 {
@@ -30,7 +31,7 @@ in
       ensureDBOwnership = true;
     }) databases;
 
-    # Keycloak is the only TCP client. 127.0.0.1 is the host's loopback too
+    # Keycloak and wger's PowerSync are the only TCP clients. 127.0.0.1 is the host's loopback too
     # (host network), so it needs its password.
     authentication = lib.mkForce ''
       local all all              peer
@@ -63,6 +64,12 @@ in
       checkpoint_timeout = "15min";
       checkpoint_completion_target = 0.9;
 
+      # wger's PowerSync reads changes through a logical replication slot.
+      # A slot whose reader is gone keeps WAL forever; past this cap
+      # Postgres invalidates it instead (PostgresReplicationSlotInactive).
+      wal_level = "logical";
+      max_slot_wal_keep_size = "10GB";
+
       # To the journal; the host's Vector ships it.
       log_min_duration_statement = 1000;
       log_checkpoints = "on";
@@ -77,14 +84,22 @@ in
     MemoryMax = "7680M";
   };
 
-  # Keycloak's password is its own secret; set the role to match.
+  # Keycloak's and wger's passwords are their own secrets; set the roles to
+  # match. wger's role is also PowerSync's replication source
+  # (postgres/wger_password: services/wger.nix).
   sops.secrets."postgres/keycloak_password".owner = "postgres";
+  sops.secrets."postgres/wger_password".owner = "postgres";
   systemd.services.postgresql-setup.serviceConfig.ExecStartPost = [
-    (pkgs.writeShellScript "postgres-keycloak-password" ''
+    # psql reads the files itself (backticks drop the newline), so no
+    # password is ever in an argv.
+    (pkgs.writeShellScript "postgres-role-passwords" ''
       set -euo pipefail
-      pw=$(tr -d '\n' < ${config.sops.secrets."postgres/keycloak_password".path})
-      ${pg}/bin/psql -v ON_ERROR_STOP=1 -tA -v pw="$pw" \
-        <<<"ALTER ROLE keycloak WITH PASSWORD :'pw';"
+      ${pg}/bin/psql -v ON_ERROR_STOP=1 -tA <<'SQL'
+      \set pw `cat ${config.sops.secrets."postgres/keycloak_password".path}`
+      \set wpw `cat ${config.sops.secrets."postgres/wger_password".path}`
+      ALTER ROLE keycloak WITH PASSWORD :'pw';
+      ALTER ROLE wger WITH REPLICATION PASSWORD :'wpw';
+      SQL
     '')
   ];
 

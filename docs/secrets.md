@@ -15,7 +15,8 @@ Recipients per directory are in `.sops.yaml`.
 - `oauth2-proxy/blackbox_token` lives in two files (`proxmox`,
   `xcloud-caddy`) and must change in both. Apps reach Postgres with peer
   auth and hold no database password, except Keycloak
-  (`postgres/keycloak_password`, set on the role at each Postgres start).
+  (`postgres/keycloak_password`) and wger's PowerSync (`postgres/wger_password`),
+  set on their roles at each Postgres start.
 - Never put a secret in a Nix attribute: the store is world-readable. Inject
   it at run time with a `sops.templates` `EnvironmentFile`, an app's
   read-from-file option (Grafana `$__file{}`), or GitLab's ERB `File.read`.

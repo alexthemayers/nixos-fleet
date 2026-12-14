@@ -12,9 +12,9 @@ generated from `fleet/apps/*.nix`; to move an app, change its `host`.
   IP; Vaultwarden's token endpoint is 100/min.
 - oauth2-proxy (`:4180`, callback `auth.alexmayers.co.za`) is opt-in per vhost:
   Grafana (hybrid, plus a Bearer `/api/*` bypass), Prometheus (group
-  `grafana admin`), budget, Tdarr (`tdarr admin`), and Sonarr/Radarr/Bazarr
-  with `edge.levels`: reader = GET, editor = any method, admin = also
-  `adminPaths`. Sessions: local Redis. Cookie domain `.alexmayers.co.za`.
+  `grafana admin`), budget, Tdarr, wger (with `publicPaths`/`bearerPaths`),
+  and Sonarr/Radarr/Bazarr with `edge.levels`: reader = GET, editor = any
+  method, admin = also `adminPaths`. Sessions: local Redis. Cookie domain `.alexmayers.co.za`.
 - `/admin*` on `identity` and `vaultwarden` is refused unless the source is
   `100.64.0.0/10`.
 

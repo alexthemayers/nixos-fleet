@@ -300,6 +300,20 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:8090"
+  # Loopback only: compress-proxy hides /prometheus/ from the edge.
+  - job_name: "wger"
+    metrics_path: "/prometheus/metrics"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:8099"
+  - job_name: "wger-powersync"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9260"
   - job_name: "vikunja"
     metrics_path: "/api/v1/metrics"
     relabel_configs:
