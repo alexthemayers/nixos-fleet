@@ -12,13 +12,14 @@ let
   pg = config.services.postgresql.package;
   # Owned by their app's user. Immich's (with its extensions) comes from
   # services.immich.database, Vaultwarden's from configurePostgres, Mealie's
-  # from services.mealie.database.createLocally.
+  # and Invidious' from their module's database.createLocally.
   databases = [
     "bazarr"
     "gitlab"
     "grafana"
     "keycloak"
     "ntfy-sh"
+    "pinchflat"
     "prowlarr"
     "radarr"
     "rustfin"

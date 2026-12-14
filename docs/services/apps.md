@@ -9,6 +9,8 @@ container's [Postgres](postgres.md); logins are Keycloak OIDC.
 | Vaultwarden | 8222 | `vaultwarden` | DB `vaultwarden`; attachments and keys in `/var/lib/vaultwarden` |
 | Vikunja | 3456 | `tasks` | DB `vikunja`; no Redis (one instance); files in `/var/lib/vikunja/files` |
 | WriteFreely | 8098 | `blog` | SQLite, keys and `config.ini` in `/var/lib/writefreely` (state-backup) |
+| Invidious | 3800, companion 8282 | `invidious` (forward-auth) | see [invidious.md](invidious.md) |
+| Pinchflat | 8945 | `pinchflat` (forward-auth) | see [pinchflat.md](pinchflat.md) |
 | Mealie | 9925 | `mealie` (forward-auth) | see [mealie.md](mealie.md) |
 | Actual | 5006 | `budget` (forward-auth) | `/var/lib/actual` |
 | rustfin | 8097 | `rustfin` | DB `rustfin`; movies read-only; built from source in `services/rustfin.nix` |
