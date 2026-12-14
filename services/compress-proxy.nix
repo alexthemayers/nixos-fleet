@@ -11,12 +11,24 @@ let
     _: app: app.host == "proxmox" && app.edge != null && !app.edge.upstreamTls
   ) config.fleet.apps;
 
+  # xcloud-caddy's tailnet addresses (also in services/hermes.nix).
+  edgeIps = [
+    "100.119.94.2"
+    "fd7a:115c:a1e0::f936:5e02"
+  ];
+
   site = _: app: {
     name = "http://:${toString (app.port + 10000)}";
     # xcloud-caddy already logs every request.
     value.logFormat = null;
     value.extraConfig = ''
       encode zstd gzip
+      # Identity headers count only from the edge (oauth2-proxy set them
+      # there); any other tailnet peer could forge them.
+      @notEdge not remote_ip ${lib.concatStringsSep " " edgeIps}
+      request_header @notEdge -X-Auth-Request-User
+      request_header @notEdge -X-Auth-Request-Email
+      request_header @notEdge -X-Auth-Request-Preferred-Username
       reverse_proxy 127.0.0.1:${toString app.port} {
         header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
         ${lib.optionalString (app.edge.flushInterval != null) "flush_interval ${app.edge.flushInterval}"}

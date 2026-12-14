@@ -56,6 +56,14 @@ let
         if groups == [ ] then "" else "?allowed_groups=${lib.concatMapStringsSep "," lib.escapeURL groups}";
     in
     ''
+      # copy_headers already drops client-sent identity headers on requests
+      # it authenticates; the blackbox bypass skips it, so drop them here
+      # (request_header runs after forward_auth). Mealie trusts these.
+      @blackbox header X-Blackbox-Token *
+      request_header @blackbox -X-Auth-Request-User
+      request_header @blackbox -X-Auth-Request-Email
+      request_header @blackbox -X-Auth-Request-Preferred-Username
+
       # 1. Match everything EXCEPT the OAuth2 endpoints and the Blackbox bypass header
       @requireAuth {
         not path /oauth2/*

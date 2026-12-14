@@ -11,7 +11,8 @@
 let
   pg = config.services.postgresql.package;
   # Owned by their app's user. Immich's (with its extensions) comes from
-  # services.immich.database, Vaultwarden's from configurePostgres.
+  # services.immich.database, Vaultwarden's from configurePostgres, Mealie's
+  # from services.mealie.database.createLocally.
   databases = [
     "gitlab"
     "grafana"
