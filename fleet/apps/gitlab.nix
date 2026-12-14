@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 8080;
+  database = "postgres:gitlab";
   module = "services/gitlab.nix";
   dashboard = "Apps/gitlab.json";
   edge = {

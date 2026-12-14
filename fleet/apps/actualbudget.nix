@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 5006;
+  database = "SQLite only";
   module = "services/actualbudget.nix";
   unit = "actual";
   edge = {

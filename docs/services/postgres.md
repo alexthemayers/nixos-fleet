@@ -6,15 +6,14 @@ from it, and GitLab makes ~60 queries a request.
 
 - **Data:** host dataset `ssd/postgres` (recordsize 16K), bound in at
   `/var/lib/postgresql`. ZFS never tears a page, so `full_page_writes` is off.
-- **Access:** Unix socket with peer auth (no passwords) for GitLab, Grafana,
-  Immich, Vaultwarden, Vikunja, rustfin, wger and Mealie. Keycloak's JDBC driver has no
-  socket support: it uses `127.0.0.1:5432` with `postgres/keycloak_password`,
-  which `postgresql-setup` writes to the role on every start. wger's PowerSync
-  does the same with `postgres/wger_password` (role `wger` has `REPLICATION`).
+- **Access:** every app over the Unix socket with peer auth (no passwords);
+  `database` in `fleet/apps/*.nix` names each one's database. Keycloak's JDBC
+  driver has no socket: `127.0.0.1:5432` with `postgres/keycloak_password`,
+  set on the role each start; wger's PowerSync likewise with
+  `postgres/wger_password` (role `wger` has `REPLICATION`).
 - **WAL:** `wal_level = logical` for PowerSync's slot ([wger.md](wger.md)). No PgBouncer.
-- **Databases:** `ensureDatabases` here; Immich's (and its `vector`/`vchord`
-  extensions, reindexed on a vchord bump) come from `services.immich.database`,
-  Vaultwarden's from `configurePostgres`.
+- **Databases:** `ensureDatabases` here; Immich's (with `vector`/`vchord`,
+  reindexed on a vchord bump), Vaultwarden's and Mealie's come from their modules.
 - **Backups:** `postgresqlBackup` at 02:00, zstd, straight to
   `/mnt/nfs/backup-relay/postgres_backups` (`ssd/backup-relay`, 30 days, plus
   sanoid's snapshots). Same box as the data: there is no offsite copy.

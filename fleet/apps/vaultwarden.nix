@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 8222;
+  database = "postgres:vaultwarden";
   module = "services/vaultwarden.nix";
   edge = {
     domain = "vaultwarden.alexmayers.co.za";

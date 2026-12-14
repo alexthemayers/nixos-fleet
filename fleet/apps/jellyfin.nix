@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 8096;
+  database = "SQLite only";
   module = "services/jellyfin/default.nix";
   edge = {
     domain = "jellyfin.alexmayers.co.za";

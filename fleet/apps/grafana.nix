@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 3000;
+  database = "postgres:grafana";
   module = "services/observability.nix";
   dashboard = "Monitoring/grafana.json";
   edge = {

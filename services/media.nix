@@ -1,4 +1,5 @@
-# The arr stack. Config and SQLite are local (/var/lib/<app>); the library
+# The arr stack. Databases are the container's Postgres (socket, peer auth);
+# config is local (/var/lib/<app>). The library
 # and downloads are the hdd/media dataset, bound in at /mnt/nfs/media. Every
 # app that writes there is in group `media`, with a group-writable umask; the
 # library's directories are setgid media. docs/services/media-automation.md
@@ -14,6 +15,21 @@ let
   writesMedia = {
     serviceConfig.SupplementaryGroups = [ "media" ];
     serviceConfig.UMask = lib.mkForce "0002";
+  };
+  # Sonarr, Radarr, Prowlarr: database <app> on the socket (peer auth). No
+  # log database: their logs are in the journal.
+  servarrPostgres = name: {
+    postgres = {
+      host = "/run/postgresql";
+      port = 5432;
+      user = name;
+      maindb = name;
+    };
+    log.dbEnabled = false;
+  };
+  onPostgres = {
+    after = [ "postgresql.target" ];
+    requires = [ "postgresql.target" ];
   };
   # exportarr on loopback :port for the app on :appPort.
   exportarr = port: appPort: {
@@ -34,13 +50,20 @@ in
   # The API still needs the key.
   services.sonarr = {
     enable = true; # :8989
-    settings.auth.method = "External";
+    settings = servarrPostgres "sonarr" // {
+      auth.method = "External";
+    };
   };
   services.radarr = {
     enable = true; # :7878
-    settings.auth.method = "External";
+    settings = servarrPostgres "radarr" // {
+      auth.method = "External";
+    };
   };
-  services.prowlarr.enable = true; # :9696
+  services.prowlarr = {
+    enable = true; # :9696
+    settings = servarrPostgres "prowlarr";
+  };
   services.bazarr.enable = true; # :6767
   services.flaresolverr.enable = true; # :8191
   services.qbittorrent = {
@@ -80,10 +103,28 @@ in
   };
 
   systemd.services = {
-    sonarr = lib.recursiveUpdate (limits "1152M" "1536M") writesMedia;
-    radarr = lib.recursiveUpdate (limits "768M" "960M") writesMedia;
-    prowlarr = limits "352M" "448M";
-    bazarr = lib.recursiveUpdate (limits "512M" "640M") writesMedia;
+    sonarr = lib.foldl lib.recursiveUpdate (limits "1152M" "1536M") [
+      writesMedia
+      onPostgres
+    ];
+    radarr = lib.foldl lib.recursiveUpdate (limits "768M" "960M") [
+      writesMedia
+      onPostgres
+    ];
+    prowlarr = lib.recursiveUpdate (limits "352M" "448M") onPostgres;
+    bazarr = lib.foldl lib.recursiveUpdate (limits "512M" "640M") [
+      writesMedia
+      onPostgres
+      {
+        environment = {
+          POSTGRES_ENABLED = "true";
+          POSTGRES_HOST = "/run/postgresql";
+          POSTGRES_PORT = "5432";
+          POSTGRES_DATABASE = "bazarr";
+          POSTGRES_USERNAME = "bazarr";
+        };
+      }
+    ];
     # Internet peers reach qBittorrent (router forward, roles/firewall), so it
     # may write only its state and the downloads folder.
     qbittorrent = lib.recursiveUpdate (limits "672M" "864M") (

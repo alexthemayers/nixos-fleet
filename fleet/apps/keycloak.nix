@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 7777;
+  database = "postgres:keycloak";
   module = "services/keycloak.nix";
   edge = {
     domain = "identity.alexmayers.co.za";

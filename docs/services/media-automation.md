@@ -1,9 +1,9 @@
 # Media automation (arr stack)
 
-[Proxmox container](proxmox-container.md), no VPN, `services/media.nix`. State
-in `/var/lib/<app>`; `hdd/media` at `/mnt/nfs/media`, group `media` (setgid,
-umask 002). Sonarr, Radarr, Bazarr, Tdarr: public behind forward-auth
-(`<app> reader|editor|admin`); their own login is off (tailnet: open).
+[Proxmox container](proxmox-container.md), no VPN, `services/media.nix`. Arr DBs in
+[Postgres](postgres.md), the rest in `/var/lib/<app>`; `hdd/media` at `/mnt/nfs/media`,
+group `media` (setgid, umask 002). Sonarr, Radarr, Bazarr, Tdarr: public behind
+forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
 
 | App | Port | Does |
 |---|---|---|

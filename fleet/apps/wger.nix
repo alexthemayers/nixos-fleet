@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 8099;
+  database = "postgres:wger";
   module = "services/wger.nix";
   unit = "podman-wger";
   edge = {
