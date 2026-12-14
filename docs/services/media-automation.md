@@ -2,13 +2,14 @@
 
 [Proxmox container](proxmox-container.md), no VPN, `services/media.nix`. Arr DBs in
 [Postgres](postgres.md), the rest in `/var/lib/<app>`; `hdd/media` at `/mnt/nfs/media`,
-group `media` (setgid, umask 002). Sonarr, Radarr, Bazarr, Tdarr: public behind
+group `media` (setgid, umask 002). Sonarr, Radarr, Lidarr, Bazarr, Tdarr: public behind
 forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
 
 | App | Port | Does |
 |---|---|---|
 | Prowlarr | 9696 | Public indexers, synced by tag: `tv` to Sonarr, `movies` to Radarr. Nyaa (anime) has both |
 | FlareSolverr | 8191 | Cloudflare challenges for Prowlarr |
+| Lidarr | 8686 | Music into `music` (artists imported by hand); same clients, SABnzbd category `music` |
 | Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog |
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand) |
 | SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`) |
@@ -27,4 +28,3 @@ Gotchas:
   the title) scores -10000 in every profile: a 60 FPS AIUP "upgrade" got grabbed.
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
 - Usenet first (default delay profiles): torrents wait 60 min unless best quality.
-- Tdarr's flow and libraries: [tdarr.md](tdarr.md).

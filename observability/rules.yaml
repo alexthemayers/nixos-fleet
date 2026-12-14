@@ -1246,7 +1246,7 @@ groups:
         annotations:
           description: "{{ $labels.message }} ({{ $labels.source }}). System > Status in {{ $labels.job }}."
           summary: "{{ $labels.job }} health check failing"
-        expr: "label_replace({__name__=~\"(sonarr|radarr|prowlarr)_system_health_issues\",source!~\"UpdateCheck|ServerSideNotificationService|AllowedHostsCheck\"} == 1, \"service\", \"$1\", \"job\", \"(.*)\")"
+        expr: "label_replace({__name__=~\"(sonarr|radarr|lidarr|prowlarr)_system_health_issues\",source!~\"UpdateCheck|ServerSideNotificationService|AllowedHostsCheck\"} == 1, \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "6h"
         labels:
           severity: "warning"

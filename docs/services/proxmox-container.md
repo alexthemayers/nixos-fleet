@@ -8,7 +8,7 @@ Nix store and tailnet name. Config: `hosts/proxmox/` plus every
 | What | Where |
 |---|---|
 | Root and other app state | LV `pve/container-proxmox` (120G) at `/var/lib/machines/proxmox` |
-| Apps with SQLite (Sonarr, Radarr, Prowlarr, Bazarr, Jellyfin, Grafana, Hermes `data`, Actual, ntfy, Tdarr, WriteFreely) | One dataset each, `ssd/<app>`, bound at its `/var/lib` path (`container_binds`); the host's sanoid snapshots them daily |
+| Apps with local state (Sonarr, Radarr, Prowlarr, Bazarr, ntfy: config and covers, databases in [Postgres](postgres.md); Jellyfin, Grafana, Hermes `data`, Actual, Tdarr, WriteFreely) | One dataset each, `ssd/<app>`, bound at its `/var/lib` path (`container_binds`); the host's sanoid snapshots them daily |
 | Nightly copy of `/var/lib` | `ssd/proxmox-state` (03:30 rsync, not Prometheus, Loki or the binds; 7 daily snapshots by the host's sanoid) |
 | Bulk data | Host ZFS datasets bound in (`container_binds`): `/mnt/nfs/media`, `/mnt/nfs/immich/*`, `/mnt/nfs/backup-relay`, `/var/lib/postgresql` ([postgres.md](postgres.md)) |
 | System generations | `/nix/var/nix/profiles/per-container/proxmox` on the host |

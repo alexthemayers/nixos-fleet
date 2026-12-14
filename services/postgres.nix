@@ -18,6 +18,7 @@ let
     "gitlab"
     "grafana"
     "keycloak"
+    "lidarr"
     "ntfy-sh"
     "pinchflat"
     "prowlarr"
