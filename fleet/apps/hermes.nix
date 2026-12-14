@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 9119;
+  database = "SQLite only (its own state files)";
   module = "services/hermes.nix";
   edge = {
     domain = "hermes.alexmayers.co.za";

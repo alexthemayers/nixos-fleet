@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 8097;
+  database = "postgres:rustfin";
   module = "services/rustfin.nix";
   edge = {
     domain = "rustfin.alexmayers.co.za";

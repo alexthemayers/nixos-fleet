@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 7878;
+  database = "postgres:radarr";
   module = "services/media.nix";
   # Its own login is off; access is the edge (docs/services/media-automation.md).
   edge = {

@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 9090;
+  database = "none (TSDB)";
   module = "services/observability.nix";
   edge = {
     domain = "prometheus.alexmayers.co.za";

@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 8265;
+  database = "none (its own JSON database)";
   module = "services/media.nix";
   # Its own login is off; access is the edge (docs/services/media-automation.md).
   edge = {

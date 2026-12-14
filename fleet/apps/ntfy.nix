@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 2586;
+  database = "postgres:ntfy-sh";
   module = "services/observability.nix";
   dashboard = "Monitoring/alertmanager.json";
   edge = {

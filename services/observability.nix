@@ -130,14 +130,17 @@ in
   # ---- ntfy (:2586) ----
   services.ntfy-sh = {
     enable = true;
-    settings = {
+    # Forced whole: nixpkgs defaults auth-file and cache-file, which ntfy
+    # refuses next to database-url (null is a type error).
+    settings = lib.mkForce {
       base-url = "https://ntfy.alexmayers.co.za";
       listen-http = ":2586";
       behind-proxy = true;
       upstream-base-url = "https://ntfy.sh";
       auth-default-access = "deny-all";
-      auth-file = "/var/lib/ntfy-sh/user.db";
-      cache-file = "/var/lib/ntfy-sh/cache.db";
+      # Users, ACLs, tokens and the message cache: database ntfy-sh on the
+      # socket, peer auth as the DynamicUser.
+      database-url = "postgres:///ntfy-sh?host=/run/postgresql&user=ntfy-sh";
       attachment-cache-dir = "/var/lib/ntfy-sh/attachments";
       log-level = "info";
       enable-metrics = true;
@@ -146,6 +149,8 @@ in
   systemd.services.ntfy-sh.serviceConfig.MemoryHigh = "96M";
   systemd.services.ntfy-sh.serviceConfig.MemoryMax = "128M";
   systemd.services.ntfy-sh.serviceConfig.Restart = "on-failure";
+  systemd.services.ntfy-sh.after = [ "postgresql.target" ];
+  systemd.services.ntfy-sh.requires = [ "postgresql.target" ];
 
   # ---- Loki (:3100), 62 days local ----
   services.loki = {

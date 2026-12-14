@@ -14,10 +14,15 @@ let
   # services.immich.database, Vaultwarden's from configurePostgres, Mealie's
   # from services.mealie.database.createLocally.
   databases = [
+    "bazarr"
     "gitlab"
     "grafana"
     "keycloak"
+    "ntfy-sh"
+    "prowlarr"
+    "radarr"
     "rustfin"
+    "sonarr"
     "vikunja"
     "wger"
   ];

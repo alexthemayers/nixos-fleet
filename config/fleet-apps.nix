@@ -237,6 +237,15 @@ in
               type = lib.types.port;
               description = "Process listen port on the tailnet.";
             };
+            database = lib.mkOption {
+              type = lib.types.strMatching ".+";
+              description = ''
+                Required. "postgres:<db>" for database <db> in the shared
+                Postgres on `host`, or why the app has none there ("none",
+                "SQLite only", ...). Every app that supports Postgres uses
+                it (docs/decisions.md).
+              '';
+            };
             unit = lib.mkOption {
               type = lib.types.str;
               default = name;
@@ -355,6 +364,14 @@ in
               lib.filter (g: builtins.match "[A-Za-z0-9][A-Za-z0-9 ._-]*" g == null) a.edge.allowedGroups
             )
         ) named;
+        # Apps on this host that say "postgres:<db>" but whose database the
+        # shared Postgres here does not create.
+        missingDatabases = lib.filter (
+          a:
+          a.host == config.networking.hostName
+          && lib.hasPrefix "postgres:" a.database
+          && !(lib.elem (lib.removePrefix "postgres:" a.database) config.services.postgresql.ensureDatabases)
+        ) named;
         prometheusEdge = cfg.prometheus.edge;
         prometheusUngated =
           prometheusEdge != null && (prometheusEdge.auth != "forward" || prometheusEdge.allowedGroups == [ ]);
@@ -437,6 +454,13 @@ in
             fleet.apps edge.allowedGroups entries must be one Keycloak group name
             (letters, digits, space, dot, underscore, hyphen):
             ${lib.concatStringsSep ", " badGroupNames}
+          '';
+        }
+        {
+          assertion = missingDatabases == [ ];
+          message = ''
+            fleet.apps database "postgres:<db>" not in services.postgresql.ensureDatabases on ${config.networking.hostName}:
+            ${lib.concatMapStringsSep ", " (a: "${a.name} -> ${a.database}") missingDatabases}
           '';
         }
         {

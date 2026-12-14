@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 2283;
+  database = "postgres:immich";
   module = "services/immich.nix";
   edge = {
     domain = "immich.alexmayers.co.za";

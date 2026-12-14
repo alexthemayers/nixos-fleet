@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 9925;
+  database = "postgres:mealie";
   module = "services/mealie.nix";
   edge = {
     domain = "mealie.alexmayers.co.za";

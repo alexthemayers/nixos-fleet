@@ -1,6 +1,7 @@
 {
   host = "proxmox";
   port = 3456;
+  database = "postgres:vikunja";
   module = "services/vikunja.nix";
   edge = {
     domain = "tasks.alexmayers.co.za";

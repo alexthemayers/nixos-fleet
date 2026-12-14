@@ -12,8 +12,8 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres 
   over staged migrations.
 - Prove changes against the real system (`--check --diff`, dry-activate, curl,
   query Prometheus). Don't write tests for scripts or config, or checkers.
-- CI is `make ci`: fmt check, `nix flake check`, ansible-lint, shellcheck.
-  Don't add gates.
+- CI is `make ci`: fmt check, `nix flake check`, ansible-lint, shellcheck. Don't add gates.
+- Apps use the shared Postgres if they support it: `database` in `fleet/apps/*.nix` (eval fails without).
 
 ## Docs
 - Say only what the code can't: where data lives, how to restore, gotchas,
