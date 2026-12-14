@@ -19,6 +19,9 @@ Gotchas:
   `/api/v1/videos`). When a bump fails on `--replace-fail`, drop the patch.
 - The module restarts Invidious every hour (upstream's advice); a request
   then can fail once.
-- Companion logs a PO token warning every few minutes; playback still
-  works. If videos stop, bump the companion image first.
+- YouTube's bot check ("Sign in to confirm you're not a bot") is per IP:
+  it stops Invidious and Pinchflat alike (alert `YoutubeBlocked`, from the
+  companion's counters). Bump the companion image first, and slow Pinchflat.
+- The companion's container runs under `user@2003.service`, not
+  `podman-invidious-companion`: its memory cap and graphs are there.
 - compress-proxy sends `/companion/` to the companion, unbuffered.

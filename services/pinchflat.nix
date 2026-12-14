@@ -22,6 +22,9 @@ in
     extraConfig = {
       DATABASE_URL = "ecto://pinchflat@localhost/pinchflat?socket_dir=/run/postgresql";
       YT_DLP_WORKER_CONCURRENCY = 2;
+      # PromEx at /metrics: BEAM, Ecto and Oban (downloads) (Prometheus job
+      # pinchflat). Scraped on loopback; compress-proxy hides it from the edge.
+      ENABLE_PROMETHEUS = "true";
     };
   };
 
@@ -61,4 +64,10 @@ in
     };
   };
   systemd.tmpfiles.rules = [ "d ${mediaDir} 2775 pinchflat media -" ];
+
+  services.caddy.virtualHosts."http://:18945".extraConfig = ''
+    handle /metrics {
+      respond 404
+    }
+  '';
 }

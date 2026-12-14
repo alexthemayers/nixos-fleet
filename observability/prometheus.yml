@@ -308,6 +308,20 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:8090"
+  # The companion's YouTube request counters (services/invidious.nix).
+  - job_name: "invidious-companion"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:8282"
+  # Loopback only: compress-proxy hides /metrics from the edge.
+  - job_name: "pinchflat"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:8945"
   # Loopback only: compress-proxy hides /prometheus/ from the edge.
   - job_name: "wger"
     metrics_path: "/prometheus/metrics"

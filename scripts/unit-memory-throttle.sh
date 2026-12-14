@@ -43,7 +43,9 @@ events() { awk -v k="$2" '$1 == k { print $2 }' "$1/memory.events"; }
   echo "# HELP fleet_unit_memory_swapin_pages_total Pages the unit read back from swap (memory.stat pswpin)"
   echo "# TYPE fleet_unit_memory_swapin_pages_total counter"
   # Units in their own slice (Immich: system-immich.slice) sit one level down.
-  for dir in "$cg_dir"/*.service "$cg_dir"/*.slice/*.service; do
+  # User managers (user@2003: the rootless Invidious companion) hold their
+  # users' containers.
+  for dir in "$cg_dir"/*.service "$cg_dir"/*.slice/*.service /sys/fs/cgroup/user.slice/*/user@*.service; do
     [ -d "$dir" ] || continue
     [ -r "$dir/memory.high" ] && [ -r "$dir/memory.events" ] && [ -r "$dir/memory.current" ] || continue
     high=$(cat "$dir/memory.high")

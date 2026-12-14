@@ -14,5 +14,8 @@ marks the original insecure) on `:8945`, built with `DATABASE_ADAPTER=postgres`.
 - **DNS:** A record `pinchflat` → `154.65.111.172`, set by hand at xneelo.
 
 Gotchas:
+- A video YouTube refuses (bot check) is marked done, error kept on it:
+  only `YoutubeBlocked` sees that. `PinchflatDownloadsFailing` counts the
+  retried failures. Metrics on `/metrics`, hidden from the edge.
 - Its daily yt-dlp self-update fails (`:erofs`, the Nix store); yt-dlp
   comes with nixpkgs bumps. No policy turns it off.

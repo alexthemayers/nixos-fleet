@@ -1256,7 +1256,7 @@ groups:
         annotations:
           description: "{{ $labels.job }} has {{ $value }} missing and none came in for 7 days. Interactive Search on one shows the rejections: profile, language or no indexer that carries it. Grab by hand or unmonitor."
           summary: "{{ $labels.job }} backlog has not shrunk in 7 days"
-        expr: "label_replace((sonarr_episode_missing_total > 0 and sonarr_episode_missing_total >= sonarr_episode_missing_total offset 7d) or (radarr_movie_missing_total > 0 and radarr_movie_missing_total >= radarr_movie_missing_total offset 7d), \"service\", \"$1\", \"job\", \"(.*)\")"
+        expr: "label_replace((sonarr_episode_missing_total > 0 and sonarr_episode_missing_total >= sonarr_episode_missing_total offset 7d) or (radarr_movie_missing_total > 0 and radarr_movie_missing_total >= radarr_movie_missing_total offset 7d) or (lidarr_albums_missing_total > 0 and lidarr_albums_missing_total >= lidarr_albums_missing_total offset 7d), \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "1h"
         labels:
           severity: "warning"
@@ -1279,6 +1279,32 @@ groups:
           description: "qBittorrent reports {{ $labels.connection_status }}. Check the router forwards 41666 TCP/UDP to 192.168.3.100 and qBittorrent is bound to it."
           summary: "qBittorrent is {{ $labels.connection_status }}"
         expr: "label_replace(qbittorrent_transfer_connection_status{connection_status!=\"connected\"} == 1, \"service\", \"$1\", \"job\", \"(.*)\")"
+        for: "30m"
+        labels:
+          severity: "warning"
+  - name: "youtube"
+    rules:
+      # YouTube's bot check is per IP, so it stops Invidious and Pinchflat
+      # alike. The companion retries its PO token in the background, so its
+      # failures climb with no one watching: an hour of them and not one
+      # request through means no video plays and no download starts.
+      - alert: "YoutubeBlocked"
+        annotations:
+          description: "{{ $value | humanize }} YouTube requests from the companion failed in the last hour and none went through. Usually the bot check (\"Sign in to confirm\" in the companion's and Pinchflat's logs): bump the companion image and yt-dlp, and slow Pinchflat down (docs/services/pinchflat.md)."
+          summary: "YouTube is refusing this IP (Invidious and Pinchflat)"
+        expr: "label_replace(increase(invidious_companion_innertube_failed_request_total[1h]) > 10 unless increase(invidious_companion_innertube_successful_request_total[1h]) > 0, \"service\", \"invidious\", \"job\", \".*\")"
+        for: "30m"
+        labels:
+          severity: "warning"
+      # Exceptions are the retried failures (a download cut off, the media
+      # folder); each container deploy cuts off about two. The bot check is
+      # not one: Pinchflat records it on the video and moves on, so
+      # YoutubeBlocked covers that.
+      - alert: "PinchflatDownloadsFailing"
+        annotations:
+          description: "{{ $value | humanize }} download attempts threw in 6h. The video's error is in Pinchflat (Media > the video) and its log: permissions on /mnt/nfs/media/youtube, disk, or yt-dlp."
+          summary: "Pinchflat downloads keep failing"
+        expr: "label_replace(sum by (job) (increase(pinchflat_prom_ex_oban_job_exception_attempts_count{worker=\"Pinchflat.Downloading.MediaDownloadWorker\"}[6h])) > 10, \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "30m"
         labels:
           severity: "warning"
