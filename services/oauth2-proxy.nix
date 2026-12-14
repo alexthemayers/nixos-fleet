@@ -59,6 +59,9 @@ in
       clientSecretFile = "${config.sops.secrets."oauth2-proxy/client_secret".path}";
       keyFile = config.sops.templates."oauth2-proxy.env".path;
       reverseProxy = true;
+      # X-Auth-Request-* on /oauth2/auth, for Caddy's copy_headers. Mealie
+      # signs in as X-Auth-Request-Preferred-Username.
+      setXauthrequest = true;
       trustedProxyIP = [
         "127.0.0.1"
         "::1"

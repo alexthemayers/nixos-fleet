@@ -7,7 +7,7 @@ from it, and GitLab makes ~60 queries a request.
 - **Data:** host dataset `ssd/postgres` (recordsize 16K), bound in at
   `/var/lib/postgresql`. ZFS never tears a page, so `full_page_writes` is off.
 - **Access:** Unix socket with peer auth (no passwords) for GitLab, Grafana,
-  Immich, Vaultwarden, Vikunja, rustfin and wger. Keycloak's JDBC driver has no
+  Immich, Vaultwarden, Vikunja, rustfin, wger and Mealie. Keycloak's JDBC driver has no
   socket support: it uses `127.0.0.1:5432` with `postgres/keycloak_password`,
   which `postgresql-setup` writes to the role on every start. wger's PowerSync
   does the same with `postgres/wger_password` (role `wger` has `REPLICATION`).

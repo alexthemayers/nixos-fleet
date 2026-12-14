@@ -13,7 +13,7 @@ Dumps: daily at 02:00, `all_<timestamp>.sql.zstd` in
 (`/mnt/ssd/backup-relay/postgres_backups/` on the host), 30 days.
 
 1. In the container, stop the writers: `keycloak`, `gitlab.target`,
-   `grafana`, `immich-server`, `vikunja`, `vaultwarden`, `rustfin`,
+   `grafana`, `immich-server`, `vikunja`, `vaultwarden`, `rustfin`, `mealie`,
    `podman-wger-powersync`, `podman-wger`.
 2. Stop `postgresql`. Move `/var/lib/postgresql/17` aside.
 3. `systemctl start postgresql` alone: it comes up empty and makes the app

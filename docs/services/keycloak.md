@@ -15,11 +15,11 @@ Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
 - **Access:** add a user to a group. Each group maps to one client role
   `<app>:<level>`; higher levels include lower ones. Groups:
   `jellyfin reader|admin`, `grafana reader|editor|admin`, `immich user`,
-  `vikunja user`, `actual user`, `gitlab user`, `rustfin user|admin`, `wger user`, `hermes`
+  `vikunja user`, `actual user`, `gitlab user`, `rustfin user|admin`, `wger user`, `mealie user|admin`, `hermes`
   (shell), `sonarr|radarr|bazarr reader|editor|admin` and `tdarr admin`
   (enforced at the edge, see caddy.md). A new user gets nothing.
 - **Deny:** clients jellyfin, grafana, immich, vikunja, actualbudget, gitlab,
-  rustfin and wger (not writefreely) run `<client> access` as browser flow: `Deny
+  rustfin, wger and mealie (not writefreely) run `<client> access` as browser flow: `Deny
   access` without the lowest role. Read vs write is then per album/project.
 - **Revoke:** a group change applies at the next login only. Also *Sign out*
   their sessions here, then block or remove them in the app (Jellyfin: devices).
