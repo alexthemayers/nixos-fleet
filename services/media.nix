@@ -60,6 +60,12 @@ in
       auth.method = "External";
     };
   };
+  services.lidarr = {
+    enable = true; # :8686
+    settings = servarrPostgres "lidarr" // {
+      auth.method = "External";
+    };
+  };
   services.prowlarr = {
     enable = true; # :9696
     settings = servarrPostgres "prowlarr";
@@ -108,6 +114,11 @@ in
       onPostgres
     ];
     radarr = lib.foldl lib.recursiveUpdate (limits "768M" "960M") [
+      writesMedia
+      onPostgres
+    ];
+    # Not measured yet: re-size from its 7-day peak (docs/decisions.md).
+    lidarr = lib.foldl lib.recursiveUpdate (limits "512M" "640M") [
       writesMedia
       onPostgres
     ];
@@ -236,11 +247,14 @@ in
     exportarr-sonarr = exportarr 9707 8989;
     exportarr-radarr = exportarr 9708 7878;
     exportarr-prowlarr = exportarr 9709 9696;
+    exportarr-lidarr = exportarr 9711 8686;
   };
   systemd.services.prometheus-exportarr-sonarr-exporter.serviceConfig.LoadCredential =
     lib.mkForce "config.xml:/var/lib/sonarr/.config/NzbDrone/config.xml";
   systemd.services.prometheus-exportarr-radarr-exporter.serviceConfig.LoadCredential =
     lib.mkForce "config.xml:/var/lib/radarr/.config/Radarr/config.xml";
+  systemd.services.prometheus-exportarr-lidarr-exporter.serviceConfig.LoadCredential =
+    lib.mkForce "config.xml:/var/lib/lidarr/.config/Lidarr/config.xml";
   systemd.services.prometheus-exportarr-prowlarr-exporter.serviceConfig.LoadCredential =
     lib.mkForce "config.xml:/var/lib/prowlarr/config.xml";
   # qBittorrent skips the login for localhost, so no password is needed.

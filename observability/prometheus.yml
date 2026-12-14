@@ -270,6 +270,14 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:9707"
+  - job_name: "lidarr"
+    scrape_interval: "1m"
+    scrape_timeout: "50s"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9711"
   - job_name: "radarr"
     scrape_interval: "1m"
     scrape_timeout: "50s"

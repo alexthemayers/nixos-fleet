@@ -61,7 +61,7 @@ in
         username = "@eweka_username@";
         password = "@eweka_password@";
       };
-      # Sonarr and Radarr send these; each finishes in its own folder.
+      # Sonarr, Radarr and Lidarr send these; each finishes in its own folder.
       categories = {
         tv = {
           name = "tv";
@@ -70,6 +70,10 @@ in
         movies = {
           name = "movies";
           dir = "movies";
+        };
+        music = {
+          name = "music";
+          dir = "music";
         };
       };
     };
