@@ -610,14 +610,15 @@ groups:
         for: "1m"
         labels:
           severity: "critical"
-      # Swap-in only: paging idle services out is harmless. In+out > 100/s fired
-      # 20 times in a week (2026-12-08 to 12-15), 17 of them under 900 pages/s
-      # in; the 3 at thrash rates were over 2,500/s.
+      # Swap-in while memory stalls: paging idle services out is harmless, and so
+      # is paging them back in once RAM is free (2,900/s at 0% stall, 42 GB
+      # available, 2026-12-15). Swap-in > 1000/s alone fired 8 times in a week;
+      # with a > 10% full stall, only the one thrash (37%, tdarr at MemoryHigh).
       - alert: "ProxmoxHostSwapping"
         annotations:
           description: "Hypervisor is reading {{ $value | printf \"%.0f\" }} pages/sec back from swap. Usually one unit stuck at its MemoryHigh is being pushed into swap, not the host running out (Immich, 2026-12-07): find it with `fleet_unit_memory_swap_bytes` (UnitSwapping, Grafana unit-memory) and raise its limit."
           summary: "The Proxmox host is swapping heavily"
-        expr: "rate(node_vmstat_pswpin{host=\"proxmox\"}[5m]) > 1000"
+        expr: "rate(node_vmstat_pswpin{host=\"proxmox\"}[5m]) > 1000 and on (host) rate(node_pressure_memory_stalled_seconds_total{host=\"proxmox\"}[5m]) > 0.1"
         for: "10m"
         labels:
           severity: "critical"
