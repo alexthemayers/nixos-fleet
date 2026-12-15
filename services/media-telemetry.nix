@@ -18,8 +18,10 @@
       SupplementaryGroups = [ "node-exporter" ];
       ReadWritePaths = [ "/var/lib/prometheus-node-exporter" ];
       LoadCredential = [ "jellyfin-api-key:${config.sops.secrets."jellyfin/api_key".path}" ];
-      MemoryHigh = "24M";
-      MemoryMax = "32M";
+      # Parsing Tdarr's whole file DB (12 MB of JSON) peaks at 89M; at 24M
+      # every run (each 30 s) pushed 72M into swap.
+      MemoryHigh = "128M";
+      MemoryMax = "160M";
     };
   };
   systemd.timers.media-telemetry = {
