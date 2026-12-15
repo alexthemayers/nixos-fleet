@@ -156,13 +156,11 @@ in
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
-    # Night only (00:00-07:00, the timers below): a day of AV1 encodes held
-    # the CPU at 92-98 C, the heat soak behind past hard resets
-    # (docs/runbooks/proxmox-hardware-crash.md). A job cut off at 07:00 requeues.
-    # Peak 744M over a week of night runs with one worker (2026-12-09); the
-    # second worker's ffmpeg needs room until a new peak is measured.
-    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "1536M" "2048M") writesMedia) {
-      wantedBy = lib.mkForce [ ];
+    # Around the clock (operator, 2026-12-15): the package throttles when hot.
+    # Fleet AV1 v2's VMAF scoring is ~850M of ffmpeg per worker at 4K: at
+    # 1536M two workers sat throttled with 1.6G in swap (2026-12-15). Re-size
+    # from the peak once a week of runs is measured.
+    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "6144M" "8192M") writesMedia) {
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
       serviceConfig.SupplementaryGroups = [
         "media"
@@ -170,28 +168,12 @@ in
         "video"
       ];
     };
-    tdarr-night-start = {
-      serviceConfig.Type = "oneshot";
-      serviceConfig.ExecStart = "${pkgs.systemd}/bin/systemctl start tdarr-node-main.service";
-    };
-    tdarr-night-stop = {
-      serviceConfig.Type = "oneshot";
-      serviceConfig.ExecStart = "${pkgs.systemd}/bin/systemctl stop tdarr-node-main.service";
-    };
   };
-  # The flow replaces originals in place; hdd/media's daily snapshot, taken
-  # at 23:30 before the 00:00 run, keeps each one for 7 days.
+  # The flow replaces originals in place; hdd/media's daily 23:30 snapshot
+  # keeps for 7 days those that were there at 23:30 (else Radarr re-downloads).
   # Setgid media: Tdarr can't chown (it runs as tdarr), so its outputs take
   # the library's group from the directory instead.
   systemd.tmpfiles.rules = [ "d /mnt/nfs/media/tdarr-cache 2775 tdarr media -" ];
-  systemd.timers.tdarr-night-start = {
-    wantedBy = [ "timers.target" ];
-    timerConfig.OnCalendar = "*-*-* 00:00:00";
-  };
-  systemd.timers.tdarr-night-stop = {
-    wantedBy = [ "timers.target" ];
-    timerConfig.OnCalendar = "*-*-* 07:00:00";
-  };
 
   # Sonarr and Radarr only watch RSS for new releases; nothing searches the
   # backlog, and a dead torrent sits in the queue forever. Daily, in both:

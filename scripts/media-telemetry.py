@@ -2,15 +2,17 @@
 
 What Jellyfin is transcoding and why (its TranscodeReasons: the client can't
 play the codec, the bitrate is over its limit, subtitles burned in), and
-tdarr's totals and queues. Neither app exports these. Runs in the proxmox
-container every 30s (services/media-telemetry.nix); the Jellyfin API key
-arrives as a systemd credential. Each source fails on its own: its *_up
-metric goes to 0 and the other is still written.
+tdarr's totals, queues, space saved and video decisions. Neither app exports
+these. Runs in the proxmox container every 30s (services/media-telemetry.nix);
+the Jellyfin API key arrives as a systemd credential. Each source fails on its
+own: its *_up metric goes to 0 and the other is still written.
 """
 
 import json
 import os
+import re
 import sys
+import time
 import urllib.request
 from collections import Counter
 
@@ -103,6 +105,19 @@ def tdarr(lines):
         "data": {"collection": "StatisticsJSONDB", "mode": "getById", "docID": "statistics"},
     })
     nodes = fetch(f"{TDARR}/api/v2/get-nodes")
+    libraries = fetch(f"{TDARR}/api/v2/cruddb", body={"data": {"collection": "LibrarySettingsJSONDB", "mode": "getAll"}})
+    # ~12 MB, 0.2 s for 5,000 files. Tdarr's own sizeDiff also counts outputs
+    # since deleted; a file Radarr replaces goes back to Queued and drops out.
+    files = fetch(f"{TDARR}/api/v2/cruddb", body={"data": {"collection": "FileJSONDB", "mode": "getAll"}})
+    before = after = 0.0
+    decisions = Counter()
+    for f in files:
+        if f.get("TranscodeDecisionMaker") == "Transcode success":
+            before += f.get("oldSize") or 0
+            after += f.get("newSize") or 0
+        note = (((f.get("ffProbeData") or {}).get("format") or {}).get("tags") or {}).get("FLEET_VIDEO")
+        if note:
+            decisions[re.sub(r"-\d+pct$", "", note)] += 1
     lines += [
         "# HELP tdarr_files Files in tdarr's library",
         "# TYPE tdarr_files gauge",
@@ -113,20 +128,44 @@ def tdarr(lines):
         "# HELP tdarr_health_checks_total Health checks tdarr has finished",
         "# TYPE tdarr_health_checks_total counter",
         series("tdarr_health_checks_total", {}, stats.get("totalHealthCheckCount", 0)),
-        "# HELP tdarr_space_saved_gigabytes Space tdarr's transcodes saved (its sizeDiff)",
-        "# TYPE tdarr_space_saved_gigabytes gauge",
-        series("tdarr_space_saved_gigabytes", {}, stats.get("sizeDiff", 0)),
+        "# HELP tdarr_transcoded_gigabytes Size of the library's transcoded files: original, and now",
+        "# TYPE tdarr_transcoded_gigabytes gauge",
+        series("tdarr_transcoded_gigabytes", {"size": "original"}, round(before, 2)),
+        series("tdarr_transcoded_gigabytes", {"size": "now"}, round(after, 2)),
+        "# HELP tdarr_video_decisions Files by the video plan's decision, their FLEET_VIDEO tag (docs/services/tdarr.md)",
+        "# TYPE tdarr_video_decisions gauge",
+    ]
+    lines += [series("tdarr_video_decisions", {"decision": d}, n) for d, n in decisions.items()]
+    lines += [
         "# HELP tdarr_queue_files Files per tdarr queue and state",
         "# TYPE tdarr_queue_files gauge",
     ]
     lines += [series("tdarr_queue_files", {"queue": q, "state": s}, stats.get(k, 0))
               for k, (q, s) in TDARR_TABLES.items()]
     lines += [
-        "# HELP tdarr_workers Workers running on each tdarr node (the node runs 00:00-07:00)",
+        "# HELP tdarr_workers Workers running on each tdarr node",
         "# TYPE tdarr_workers gauge",
     ]
     lines += [series("tdarr_workers", {"node": n.get("nodeName") or nid}, len(n.get("workers") or {}))
               for nid, n in nodes.items()]
+    # Workers get a new random name per job: one series per node, not per worker.
+    lines += [
+        "# HELP tdarr_oldest_job_seconds How long the node's oldest running job has been on its file (0 = none)",
+        "# TYPE tdarr_oldest_job_seconds gauge",
+    ]
+    now = time.time()
+    for nid, n in nodes.items():
+        starts = [(w.get("job") or {}).get("start") for w in (n.get("workers") or {}).values()]
+        starts = [s for s in starts if s]
+        lines.append(series("tdarr_oldest_job_seconds", {"node": n.get("nodeName") or nid},
+                            round(now - min(starts) / 1000) if starts else 0))
+    lines += [
+        "# HELP tdarr_library_processing Whether tdarr processes the library's queue (0 = paused)",
+        "# TYPE tdarr_library_processing gauge",
+    ]
+    lines += [series("tdarr_library_processing", {"library": lib.get("name") or lib.get("_id")},
+                     int(bool(lib.get("processLibrary"))))
+              for lib in libraries]
 
 
 def main():

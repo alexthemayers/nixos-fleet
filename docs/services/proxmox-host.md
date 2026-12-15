@@ -14,7 +14,7 @@ included, was removed 2026-12), managed by `ansible/proxmox.yml`
   Postgres, GitLab, backups, container state, Immich thumbnails). ARC capped at 40 GiB and keeps 16 GiB free. Sanoid snapshots every dataset but
   `ssd/gitlab-runner-cache` daily at 23:30 (7 kept); Debian's cron trims `ssd`
   (opted in; also `autotrim`: untrimmed, its writes fell to 16 MB/s). Scrubs start
-  the second Sunday at 08:00 and pause 23:30–08:00 (`/etc/cron.d/fleet-zfs-scrub`;
+  the second Sunday at 08:00 (`/etc/cron.d/fleet-zfs-scrub`;
   Debian's scrub is off per pool); a scrub's queue is capped at ~1.2 GiB. Grafana `zfs`;
   alerts `ZfsPool*`, `ZfsDeviceErrors`, `ZfsDataErrors`, `ZfsScrubStale`.
 - **NFS:** `media`, `documents` and `code` exported (v3/v4) to the

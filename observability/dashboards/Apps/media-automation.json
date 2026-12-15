@@ -57,7 +57,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ContainerStateDiskHigh|TdarrTranscodeErrors\"} or ALERTS{service=~\"radarr|sonarr|lidarr|prowlarr|bazarr|qbittorrent|flaresolverr|rustfin|tdarr\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ContainerStateDiskHigh|TdarrErrors|TdarrNotProgressing|TdarrJobStuck\"} or ALERTS{service=~\"radarr|sonarr|lidarr|prowlarr|bazarr|qbittorrent|flaresolverr|rustfin|tdarr\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
@@ -254,7 +254,7 @@
   },
   {
    "type": "timeseries",
-   "title": "Tdarr node (runs 00:00-07:00)",
+   "title": "Tdarr node",
    "datasource": {
     "type": "prometheus",
     "uid": "${datasource}"
@@ -300,7 +300,7 @@
      "refId": "A"
     }
    ],
-   "description": "Not exported while stopped, so 0 = off. tdarr-night-start/stop timers. Encodes heat the CPU, so only at night.",
+   "description": "Not exported while stopped, so 0 = off. The node runs around the clock.",
    "gridPos": {
     "x": 12,
     "y": 13,
@@ -848,7 +848,7 @@
   {
    "type": "timeseries",
    "title": "tdarr queues",
-   "description": "Files per tdarr queue and state (scripts/media-telemetry.py). transcode/error growing fires TdarrTranscodeErrors.",
+   "description": "Files per tdarr queue and state (scripts/media-telemetry.py). A growing error count fires TdarrErrors; a queue that stops moving, TdarrNotProgressing.",
    "datasource": {
     "type": "prometheus",
     "uid": "${datasource}"
@@ -904,7 +904,7 @@
   {
    "type": "timeseries",
    "title": "tdarr throughput",
-   "description": "Transcodes and health checks finished per hour, and running workers (the node runs 00:00-07:00).",
+   "description": "Transcodes and health checks finished per hour, and running workers.",
    "datasource": {
     "type": "prometheus",
     "uid": "${datasource}"
@@ -974,6 +974,146 @@
     "h": 8
    },
    "id": 19
+  },
+  {
+   "type": "stat",
+   "title": "tdarr space saved",
+   "description": "Transcoded files still in the library: GB saved, and their size now as a share of the originals (tdarr_transcoded_gigabytes). Replaced originals stay in hdd/media's 23:30 snapshot for 7 days.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 1,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "decgbytes"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "none",
+    "graphMode": "area",
+    "textMode": "value_and_name",
+    "justifyMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "refId": "A",
+     "legendFormat": "saved",
+     "expr": "sum(tdarr_transcoded_gigabytes{size=\"original\"}) - sum(tdarr_transcoded_gigabytes{size=\"now\"})"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "refId": "B",
+     "legendFormat": "size now",
+     "expr": "100 * sum(tdarr_transcoded_gigabytes{size=\"now\"}) / sum(tdarr_transcoded_gigabytes{size=\"original\"})"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 64,
+    "w": 12,
+    "h": 6
+   },
+   "id": 20
+  },
+  {
+   "type": "bargauge",
+   "title": "tdarr video decisions",
+   "description": "Transcoded files by the video plan's FLEET_VIDEO tag: av1-qN encoded at ICQ N; source-* kept the source video (nomatch: no level held VMAF parity; hdr10plus: av1_qsv would drop it; av1: already AV1); av1-cap re-encoded to stay under 40 Mbps.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "orientation": "horizontal",
+    "displayMode": "basic",
+    "showUnfilled": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "refId": "A",
+     "legendFormat": "{{decision}}",
+     "expr": "sum by (decision) (tdarr_video_decisions)"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 64,
+    "w": 12,
+    "h": 6
+   },
+   "id": 21
   }
  ],
  "refresh": "1m",

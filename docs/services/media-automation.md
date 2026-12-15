@@ -14,7 +14,7 @@ forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand) |
 | SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`) |
 | Bazarr | 6767 | External English `.srt` from no-account providers; ignores PGS tracks |
-| Tdarr | 8265, 8266 | Re-encodes Movies, then Series, to AV1 in place, nightly ([tdarr.md](tdarr.md)) |
+| Tdarr | 8265, 8266 | Re-encodes Movies to AV1 in place where it matches the source ([tdarr.md](tdarr.md)) |
 
 Gotchas:
 - Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr;
