@@ -7710,10 +7710,10 @@ src: {
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0pyammr7fpxqa1sdvw0vnk4699j081sqqcsj6isl67471mm545pg";
+      sha256 = "1f50dnz6mq02c698fx5f5xwhcgv43v19g9qswbnkd77j5n7wvcx5";
       type = "gem";
     };
-    version = "2.2.24";
+    version = "2.2.25";
   };
   rack-attack = {
     dependencies = [ "rack" ];

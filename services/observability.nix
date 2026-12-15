@@ -4,7 +4,6 @@
   config,
   lib,
   pkgs,
-  inputs,
   ...
 }:
 let
@@ -162,8 +161,6 @@ in
 
   # ---- Grafana (:3000). Its database is local (socket, peer auth). ----
   services.grafana = {
-    # Never older than the 13.3.2 the guest ran; see flake.nix nixpkgs-master.
-    package = inputs.nixpkgs-master.legacyPackages.${pkgs.stdenv.hostPlatform.system}.grafana;
     enable = true;
     settings = {
       server = {
