@@ -16,12 +16,12 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres 
 - Apps use the shared Postgres if they support it: `database` in `fleet/apps/*.nix` (eval fails without).
 
 ## Docs
-- Say only what the code can't: where data lives, how to restore, gotchas,
-  external dependencies. One file per service, 30 lines max. Runbooks only
-  for disaster recovery.
+- Say only what the code can't: where data lives, how to restore, gotchas, external
+  dependencies. One file per service, 30 lines max. Runbooks only for disaster recovery.
 - When something stops running, delete its doc in the same change.
 - A surprising decision: one line + why in `docs/decisions.md`.
 - Behaviour change: update the one doc that covers it, in the same change.
+- Tdarr's flow lives in its DB, not in git: reflect every change to it in `docs/services/tdarr.md`.
 - Keep this file under 60 lines.
 
 ## Git
