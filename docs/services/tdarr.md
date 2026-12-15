@@ -3,9 +3,13 @@
 [Proxmox container](proxmox-container.md), `services/media.nix`: server :8265
 (UI, forward-auth `tdarr admin`), node `main` on the iGPU, around the clock.
 Library `Movies` only (`Series` off), largest first; pause by turning its
-processing off. Flow and queue live in Tdarr's DB (`ssd/tdarr`; UI or `cruddb`).
+processing off. Queue and settings live in Tdarr's DB (`ssd/tdarr`).
 
-Flow `Fleet AV1 v2`, per film (two Custom JS steps, the rest community plugins):
+The flow is `services/tdarr/` (`flow.py` and its two Custom JS steps). Tdarr
+runs flows only from its DB: `tdarr-flow` writes it there on every deploy that
+changes it, so edits in Tdarr's UI are lost. Change it in the repo.
+
+Flow `Fleet AV1 v2`, per film:
 1. **Leave alone:** below 720p, DV profile 5, no video or audio, or `FLEET_ENCODE=2` (done).
 2. **Video plan:** nine 10 s samples, `av1_qsv` ICQ 16–24: the highest level
    under 90% of the source's size where every sample scores VMAF (4K model at
@@ -23,8 +27,4 @@ Flow `Fleet AV1 v2`, per film (two Custom JS steps, the rest community plugins):
 
 Gotchas:
 - Replaced originals survive only in a 23:30 `hdd/media` snapshot (7 days).
-- `av1_qsv` writes MaxCLL 1 nit when the source's is unknown (0): the plan
-  deletes that record first. Every encoder option needs `:v` or libopus gets it.
-- VMAF pairs frames by number (`setpts=N`; MKV's 1 ms timestamps mispair) and
-  scores every 5th: `av1_qsv`'s layered P frames flatter every 2nd or 4th.
 - Cache `/mnt/nfs/media/tdarr-cache`, on `hdd/media` so a replace is a rename.

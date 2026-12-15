@@ -44,6 +44,9 @@ let
   };
 in
 {
+  # Tdarr's flow (services/tdarr/).
+  imports = [ ./tdarr ];
+
   users.groups.media = { };
 
   # Login is the edge's forward-auth: "External" turns off their own form.
@@ -79,10 +82,11 @@ in
   };
 
   # Web UI :8265, server :8266. State restored from the old guest (2026-12-06).
-  # The Fleet AV1 flow re-encodes Movies in place on the iGPU (av1_qsv). Its
-  # cache is /mnt/nfs/media/tdarr-cache, on hdd/media like the library (the
-  # setting lives in Tdarr's database): replacing an original is then a rename,
-  # not a 20 GiB copy, whose write buffers burst to 37 GiB (2026-12-13).
+  # Its flow, Fleet AV1 v2 (services/tdarr/), re-encodes Movies in place on
+  # the iGPU (av1_qsv). Its cache is /mnt/nfs/media/tdarr-cache, on hdd/media
+  # like the library (the setting lives in Tdarr's database): replacing an
+  # original is then a rename, not a 20 GiB copy, whose write buffers burst to
+  # 37 GiB (2026-12-13).
   # Tdarr and unrar are unfree; the container allows only these.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
