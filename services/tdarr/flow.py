@@ -55,7 +55,10 @@ nodes = {
     "fMkv": ("runMkvPropEdit", "1.0.0", "Track statistics", {}, 0),
     "fDuration": ("compareFileDurationRatio", "1.0.0", "Duration within 2%?", {"greaterThan": "98", "lessThan": "102"}, 0),
     "fFailDuration": ("failFlow", "1.0.0", "Duration off", {"reason": "Output duration differs from the original by over 2%"}, 1),
-    "fHealth": ("runHealthCheck", "1.0.0", "Thorough health check", {"type": "thorough", "gpuAcceleration": "qsv"}, 0),
+    # VAAPI, as every other decode here: a QSV decode of Inception's remux hung
+    # the video engine twice (2026-12-15), failing every other GPU job until
+    # killed; VAAPI decoded the same file cleanly each time.
+    "fHealth": ("runHealthCheck", "1.0.0", "Thorough health check", {"type": "thorough", "gpuAcceleration": "vaapi"}, 0),
     "fRate": ("checkOverallBitrate", "1.0.0", "At most 41 Mbps overall?", {"unit": "mbps", "greaterThan": "0", "lessThan": "41"}, 0),
     "fCapTried": ("checkFlowVariable", "1.0.0", "Already re-encoded at the cap?",
                   {"variable": "{{{args.variables.user.fleetCapped}}}", "condition": "==", "value": "1"}, 1),

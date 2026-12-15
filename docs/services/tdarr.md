@@ -22,7 +22,7 @@ Flow `Fleet AV1 v2`, per film:
    128k alone; never above the source's bitrate. AC3/EAC3 decode with DRC off.
    A lossy track the TV plays (AAC, AC3, EAC3, Opus) that Opus can't undercut is copied.
 5. **Subtitles:** text kept (`mov_text` becomes SRT); PGS/DVD and unreadable dropped.
-6. **Checks:** duration within 2%, health check, cap, audio, smaller than the
+6. **Checks:** duration within 2%, health check (VAAPI decode), cap, audio, smaller than the
    original (else it stays). Then replaced in place and Radarr rescans.
 
 Gotchas:
