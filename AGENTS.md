@@ -16,12 +16,12 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres 
 - Apps use the shared Postgres if they support it: `database` in `fleet/apps/*.nix` (eval fails without).
 
 ## Docs
-- Say only what the code can't: where data lives, how to restore, gotchas,
-  external dependencies. One file per service, 30 lines max. Runbooks only
-  for disaster recovery.
+- Say only what the code can't: where data lives, how to restore, gotchas, external
+  dependencies. One file per service, 30 lines max. Runbooks only for disaster recovery.
 - When something stops running, delete its doc in the same change.
 - A surprising decision: one line + why in `docs/decisions.md`.
 - Behaviour change: update the one doc that covers it, in the same change.
+- Tdarr's flow is `services/tdarr/`, not its UI (a deploy overwrites it): reflect every change in `docs/services/tdarr.md`.
 - Keep this file under 60 lines.
 
 ## Git
@@ -51,9 +51,9 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres 
 - Every long-running service restarts itself: `Restart=on-failure` at least.
 
 ## Landmines
-- Keycloak: never empty `parent_group` (top level is a single space).
-  `/admin` needs a tailnet source IP.
+- Keycloak: never empty `parent_group` (top level is a single space). `/admin` needs a tailnet source IP.
 - Router: reboot only when asked in that turn, with `make reboot-router`.
   One login attempt. Never between 01:30 and 05:30.
 - Substituters: `cache.nixos.org` only, no Attic. Nix eval sees only tracked files.
 - ZFS: never set `recordsize` above 512K: 1M records burst I/O buffers to 72 GiB.
+- Video transcoding never runs on the CPU, tests included: decode and encode on the iGPU (QSV/VAAPI).

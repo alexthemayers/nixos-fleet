@@ -17,11 +17,13 @@ groups:
         for: "5m"
         labels:
           severity: "warning"
+      # Not transient `systemd-run` units (run-p…-i….service): a command that
+      # exits non-zero leaves one failed until reset; 60+ in a week (2026-12).
       - alert: "ServiceDown"
         annotations:
           description: "Service {{ $labels.name }} is in failed state"
           summary: "Service failed on {{ $labels.instance }}"
-        expr: "systemd_unit_state{state=\"failed\"} == 1"
+        expr: "systemd_unit_state{state=\"failed\",name!~\"run-.*\"} == 1"
         for: "1m"
         labels:
           severity: "critical"
@@ -292,8 +294,8 @@ groups:
         for: "30m"
         labels:
           severity: "warning"
-      # Tdarr's night run (00:00-07:00) holds the HDD mirror at 30-60% iowait;
-      # at > 20% for 10m this fired every night (2026-12-04 to 12-09). Over
+      # Tdarr's runs hold the HDD mirror at 30-60% iowait; at > 20% for 10m
+      # this fired every night while they ran 00:00-07:00 (2026-12-04 to 12-09). Over
       # that week, > 50% for 1h fired only on the worst migration night.
       - alert: "NodeIOWaitHigh"
         annotations:
@@ -608,11 +610,15 @@ groups:
         for: "1m"
         labels:
           severity: "critical"
+      # Swap-in while memory stalls: paging idle services out is harmless, and so
+      # is paging them back in once RAM is free (2,900/s at 0% stall, 42 GB
+      # available, 2026-12-15). Swap-in > 1000/s alone fired 8 times in a week;
+      # with a > 10% full stall, only the one thrash (37%, tdarr at MemoryHigh).
       - alert: "ProxmoxHostSwapping"
         annotations:
-          description: "Hypervisor is moving {{ $value | printf \"%.0f\" }} pages/sec in+out of swap. Usually one unit stuck at its MemoryHigh is being pushed into swap, not the host running out (Immich, 2026-12-07): find it with `fleet_unit_memory_swap_bytes` (UnitSwapping, Grafana unit-memory) and raise its limit."
+          description: "Hypervisor is reading {{ $value | printf \"%.0f\" }} pages/sec back from swap. Usually one unit stuck at its MemoryHigh is being pushed into swap, not the host running out (Immich, 2026-12-07): find it with `fleet_unit_memory_swap_bytes` (UnitSwapping, Grafana unit-memory) and raise its limit."
           summary: "The Proxmox host is swapping heavily"
-        expr: "(rate(node_vmstat_pswpin{host=\"proxmox\"}[5m]) + rate(node_vmstat_pswpout{host=\"proxmox\"}[5m])) > 100"
+        expr: "rate(node_vmstat_pswpin{host=\"proxmox\"}[5m]) > 1000 and on (host) rate(node_pressure_memory_stalled_seconds_total{host=\"proxmox\"}[5m]) > 0.1"
         for: "10m"
         labels:
           severity: "critical"
@@ -744,9 +750,12 @@ groups:
           severity: "critical"
   - name: "gpu-acceleration"
     rules:
+      # A hung Tdarr health check reset the video engine ~100 times a minute
+      # for 12 minutes, failing every other GPU job, until killed; a rerun of
+      # the same decode was clean (2026-12-15). None in the 7 days before.
       - alert: "IntelGPUDriverHang"
         annotations:
-          description: "The Intel Xe GPU driver recorded an engine reset. Transcoding or ML workloads may be stalled."
+          description: "The Intel Xe GPU driver is resetting an engine. `journalctl -k | grep 'Timedout job'` names the process (`in ffmpeg [PID]`): while it runs, every other GPU job (Tdarr, Jellyfin) fails. Kill it; Tdarr marks its file failed and keeps the original, so requeue it."
           summary: "Intel Xe GPU driver hang or engine reset on proxmox"
         expr: "increase(intel_gpu_resets_total{host=\"proxmox\"}[5m]) > 0"
         for: "1m"
@@ -1029,10 +1038,10 @@ groups:
         for: "5m"
         labels:
           severity: "critical"
-      # Debian's cron scrubs on the second Sunday of each month.
+      # roles/zfs's cron scrubs on the second Sunday of each month.
       - alert: "ZfsScrubStale"
         annotations:
-          description: "{{ $labels.zpool }} on proxmox last finished a scrub {{ $value | humanizeDuration }} ago. Check /etc/cron.d/fleet-zfs-scrub (daylight only), or run zpool scrub {{ $labels.zpool }}."
+          description: "{{ $labels.zpool }} on proxmox last finished a scrub {{ $value | humanizeDuration }} ago. Check /etc/cron.d/fleet-zfs-scrub, or run zpool scrub {{ $labels.zpool }}."
           summary: "ZFS pool {{ $labels.zpool }} has not been scrubbed in 40 days"
         expr: "(time() - node_zfs_pool_scrub_end_timestamp_seconds{host=\"proxmox\"} > 40 * 86400) unless on (zpool) node_zfs_pool_scrub_running{host=\"proxmox\"} == 1"
         for: "1h"
@@ -1080,11 +1089,16 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
+      # Both last-success gauges start at 0 when Loki starts, so "time since
+      # success" read as 56 years after every restart: since Loki moved into the
+      # container (2026-12-05) these two would have fired 4 times, each right
+      # after a restart, never for a real stall. max_over_time keeps the last real
+      # success through a restart; its window is longer than the threshold.
       - alert: "LokiCompactorHasNotRun"
         annotations:
           description: "max(last successful compact-tables) is {{ $value | humanizeDuration }} ago. Index compaction and retention stall. If LokiCompactorFailed is also firing, read journalctl -u loki.service in the proxmox container for the failing index file."
           summary: "Loki compactor has not succeeded in 2h"
-        expr: "time() - max(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds) > 7200"
+        expr: "time() - max(max_over_time(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[4h])) > 7200"
         for: "15m"
         labels:
           severity: "warning"
@@ -1154,9 +1168,9 @@ groups:
           severity: "warning"
       - alert: "LokiRetentionNotApplied"
         annotations:
-          description: "Last successful apply-retention is {{ $value | humanizeDuration }} ago (0 means never since start). Chunks past retention_period stay under /var/lib/loki/chunks and the guest disk fills. Check LokiRetentionFailed and LokiCompactorFailed for the cause."
+          description: "Last successful apply-retention is {{ $value | humanizeDuration }} ago. Chunks past retention_period stay under /var/lib/loki/chunks and the guest disk fills. Check LokiRetentionFailed and LokiCompactorFailed for the cause."
           summary: "Loki has not applied retention in 6h"
-        expr: "time() - max(loki_compactor_apply_retention_last_successful_run_timestamp_seconds) > 21600"
+        expr: "time() - max(max_over_time(loki_compactor_apply_retention_last_successful_run_timestamp_seconds[12h])) > 21600"
         for: "30m"
         labels:
           severity: "warning"
@@ -1222,13 +1236,36 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
-      # tdarr's API (scripts/media-telemetry.py). Its node runs 00:00-07:00,
-      # so new errors show up in the morning and clear a day later.
-      - alert: "TdarrTranscodeErrors"
+      # tdarr's API (scripts/media-telemetry.py). New errors fire at once and
+      # clear an hour later (a day kept one error firing past the 12h repeat).
+      - alert: "TdarrErrors"
         annotations:
-          description: "{{ $value | printf \"%.0f\" }} more file(s) in tdarr's transcode error table than a day ago. Open tdarr (:8265), Transcode errors, and read the job report; tdarr's journal is in Loki ({service=~\"tdarr.*\"})."
-          summary: "tdarr transcodes failed"
-        expr: "delta(tdarr_queue_files{queue=\"transcode\",state=\"error\"}[1d]) > 0"
+          description: "{{ $value | printf \"%.0f\" }} more file(s) in tdarr's {{ $labels.queue }} error table than an hour ago. Open tdarr (:8265), the error tab, and read the job report; a health check error is a damaged source (re-download it in Radarr). tdarr's journal is in Loki ({service=~\"tdarr.*\"})."
+          summary: "tdarr {{ $labels.queue }} jobs failed"
+        expr: "delta(tdarr_queue_files{state=\"error\"}[1h]) > 0"
+        labels:
+          severity: "warning"
+      # The node runs around the clock and a film takes at most ~2 h, so 4 h
+      # with files waiting and none finished or failed is a stopped node or
+      # hung jobs. Quiet while processing is off: that is how tdarr is paused.
+      # tdarr's own stall detector stays off: it would kill the video plan,
+      # which shows 0% while it scores samples.
+      - alert: "TdarrNotProgressing"
+        annotations:
+          description: "{{ $value | printf \"%.0f\" }} files wait in tdarr and none finished or failed in 4 hours. Check `systemctl -M proxmox status tdarr-node-main`, then tdarr (:8265) for a worker stuck at one step; cancel it there."
+          summary: "tdarr's queue is not moving"
+        expr: "sum(tdarr_queue_files{queue=\"transcode\",state=\"waiting\"}) > 0 and on () sum(changes(tdarr_queue_files{queue=\"transcode\",state=~\"done|error\"}[4h])) == 0 and on () max(tdarr_library_processing) > 0"
+        for: "15m"
+        labels:
+          severity: "warning"
+      # One stuck worker leaves the other finishing files, so the queue moves.
+      # The longest of 557 jobs in 8 days took 102 min; a health check hung
+      # on a GPU fault for 12 min until killed (2026-12-15).
+      - alert: "TdarrJobStuck"
+        annotations:
+          description: "A tdarr worker on {{ $labels.node }} has been on one file for {{ $value | humanizeDuration }}; the longest job in a week took 102 min. Tdarr (:8265) shows its step: cancel the job there and requeue the file."
+          summary: "tdarr job stuck on {{ $labels.node }}"
+        expr: "tdarr_oldest_job_seconds > 6 * 3600"
         labels:
           severity: "warning"
       - alert: "MediaTelemetryDown"

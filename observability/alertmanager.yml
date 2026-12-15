@@ -27,6 +27,22 @@ route:
 # TargetDown, and a failed probe explains the edge's fleet-wide 5xx rate.
 # `service` is the fleet app name (probe targets, TargetDown's job).
 inhibit_rules:
+  # A unit held at its MemoryHigh (it names the unit) also swaps, and its
+  # reclaim floods the host with swap-in and interrupts: 4 pages for one
+  # cause (tdarr, 2026-12-15).
+  - source_matchers:
+      - "alertname=\"UnitMemoryThrottled\""
+    target_matchers:
+      - "alertname=~\"ProxmoxHostSwapping|NodeInterruptStorm\""
+    equal:
+      - "host"
+  - source_matchers:
+      - "alertname=\"UnitMemoryThrottled\""
+    target_matchers:
+      - "alertname=\"UnitSwapping\""
+    equal:
+      - "host"
+      - "name"
   - source_matchers:
       - "alertname=\"TargetDown\""
     target_matchers:

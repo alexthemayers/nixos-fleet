@@ -121,8 +121,8 @@
   loop_control:
     label: "{{ item.item }}"
 
-# Scrubs run by roles/zfs/files/zfs-scrub.cron, in daylight only; Debian's
-# monthly cron (zfsutils-linux, 00:24) would start one inside Tdarr's night.
+# Scrubs run by roles/zfs/files/zfs-scrub.cron; Debian's monthly cron
+# (zfsutils-linux) would start a second schedule.
 - name: Read the pools' Debian scrub setting
   ansible.builtin.command:
     argv: [zfs, get, -H, -o, value, org.debian:periodic-scrub, "{{ item }}"]
@@ -140,7 +140,7 @@
   loop_control:
     label: "{{ item.item }}"
 
-- name: Schedule daylight scrubs
+- name: Schedule monthly scrubs
   ansible.builtin.copy:
     src: zfs-scrub.cron
     dest: /etc/cron.d/fleet-zfs-scrub
