@@ -1089,11 +1089,16 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
+      # Both last-success gauges start at 0 when Loki starts, so "time since
+      # success" read as 56 years after every restart: since Loki moved into the
+      # container (2026-12-05) these two would have fired 4 times, each right
+      # after a restart, never for a real stall. max_over_time keeps the last real
+      # success through a restart; its window is longer than the threshold.
       - alert: "LokiCompactorHasNotRun"
         annotations:
           description: "max(last successful compact-tables) is {{ $value | humanizeDuration }} ago. Index compaction and retention stall. If LokiCompactorFailed is also firing, read journalctl -u loki.service in the proxmox container for the failing index file."
           summary: "Loki compactor has not succeeded in 2h"
-        expr: "time() - max(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds) > 7200"
+        expr: "time() - max(max_over_time(loki_boltdb_shipper_compact_tables_operation_last_successful_run_timestamp_seconds[4h])) > 7200"
         for: "15m"
         labels:
           severity: "warning"
@@ -1163,9 +1168,9 @@ groups:
           severity: "warning"
       - alert: "LokiRetentionNotApplied"
         annotations:
-          description: "Last successful apply-retention is {{ $value | humanizeDuration }} ago (0 means never since start). Chunks past retention_period stay under /var/lib/loki/chunks and the guest disk fills. Check LokiRetentionFailed and LokiCompactorFailed for the cause."
+          description: "Last successful apply-retention is {{ $value | humanizeDuration }} ago. Chunks past retention_period stay under /var/lib/loki/chunks and the guest disk fills. Check LokiRetentionFailed and LokiCompactorFailed for the cause."
           summary: "Loki has not applied retention in 6h"
-        expr: "time() - max(loki_compactor_apply_retention_last_successful_run_timestamp_seconds) > 21600"
+        expr: "time() - max(max_over_time(loki_compactor_apply_retention_last_successful_run_timestamp_seconds[12h])) > 21600"
         for: "30m"
         labels:
           severity: "warning"
