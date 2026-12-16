@@ -90,9 +90,10 @@ in
       # Like the arr apps that write the library: files 775/664.
       UMask = "0002";
       Restart = "on-failure";
-      # Not measured yet: re-size from its 7-day peak (docs/decisions.md).
-      MemoryHigh = "768M";
-      MemoryMax = "1G";
+      # Grows with the queue: 695M anonymous at ~2,900 jobs (15.7 TB) swapped
+      # 1,480 pages/s at the old 768M (2026-12-16). Twice that peak.
+      MemoryHigh = "1536M";
+      MemoryMax = "2G";
     };
   };
 
