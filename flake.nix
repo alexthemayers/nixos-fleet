@@ -46,29 +46,20 @@
         "ControlPersist=10m"
       ];
 
-      # remoteBuild = true makes the *target* evaluate and build its own closure.
-      # On a 1 GiB cloud VM that OOM-killed nix-daemon, so every node
-      # builds on the deployer instead. Deploy-host.sh sets remoteBuild =
-      # false for the cloud VMs for the same reason.
-      # fastConnection = true: nix copy from this builder store. The target
-      # does not fetch NARs during the copy. Host nix.conf still lists
-      # cache.nixos.org for everything else.
-      mkNode =
-        {
-          hostname,
-          system ? "x86_64-linux",
-          remoteBuild ? true,
-          magicRollback ? true,
-        }:
-        {
-          inherit hostname remoteBuild magicRollback;
-          fastConnection = true;
-          sshOpts = fleetSshOpts;
-          profiles.system = {
-            sshUser = "root";
-            path = deploy-rs.lib.${system}.activate.nixos self.nixosConfigurations.${hostname};
-          };
+      # remoteBuild = false: every node builds on proxmox, the deployer. A
+      # target building its own closure OOM-killed nix-daemon on a 1 GiB cloud VM.
+      # fastConnection = true: nix copy from proxmox's store; the target
+      # does not fetch NARs during the copy.
+      mkNode = hostname: {
+        inherit hostname;
+        remoteBuild = false;
+        fastConnection = true;
+        sshOpts = fleetSshOpts;
+        profiles.system = {
+          sshUser = "root";
+          path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.${hostname};
         };
+      };
 
       commonModules = [
         sops-nix.nixosModules.sops
@@ -192,14 +183,8 @@
       };
 
       deploy.nodes = {
-        xcloud-caddy = mkNode {
-          hostname = "xcloud-caddy";
-          remoteBuild = false;
-        };
-        gaming = mkNode {
-          hostname = "gaming";
-          remoteBuild = false;
-        };
+        xcloud-caddy = mkNode "xcloud-caddy";
+        gaming = mkNode "gaming";
       };
     };
 }

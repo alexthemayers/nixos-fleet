@@ -19,7 +19,7 @@
   };
 
   environment.systemPackages = with pkgs; [
-    nvtopPackages.amd
+    nvtop
     btop-rocm
     libva-utils
   ];

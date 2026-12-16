@@ -13,7 +13,7 @@ decision a future reader would find surprising.
 | Prometheus UI is public behind forward-auth for group `grafana admin`; Alertmanager is tailnet-only. | Prometheus has no login of its own. |
 | No internal load balancer: Caddy and clients dial the serving host directly. | Replicas shared power, CPU and NFS, so an LB bought nothing. |
 | `xcloud-caddy` and the Proxmox host are accepted single points of failure. | Home server; no HA. |
-| No Attic or private cache. Hosts substitute from `cache.nixos.org`; deploys build on the builder and `nix copy` with deploy-rs. | Small VMs OOM building locally; the public cache is enough. |
+| No Attic or private cache. Hosts substitute from `cache.nixos.org`; deploys build on `proxmox` and `nix copy` with deploy-rs. | Small VMs OOM building locally; the public cache is enough. |
 | CI is lint only; merging deploys nothing. The operator runs `make deploy*`. | Production changes stay an explicit action. |
 | The Proxmox host is Ansible (`ansible/`), with no secrets. | It is plain Debian; secrets belong to the container (sops). |
 | Keycloak uses realm `master`; `/admin*` is aborted at the edge unless from `100.64.0.0/10`. | Admin console must not face the internet. |

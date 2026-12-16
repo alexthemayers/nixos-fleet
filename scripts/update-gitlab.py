@@ -2,7 +2,7 @@
 """Bump packages/gitlab to a GitLab release: `update-gitlab.py [vX.Y.Z | latest]`.
 
 nixpkgs' pkgs/by-name/gi/gitlab/update.py, cut to what we run (no Pages, KAS
-or Elasticsearch). Runs from the repo root on the x86 builder, inside
+or Elasticsearch). Runs from the repo root on root@proxmox, inside
 `make update-gitlab`, which provides bundix, nurl and friends.
 """
 
