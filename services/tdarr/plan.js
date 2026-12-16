@@ -124,7 +124,7 @@ module.exports = async (args) => {
   const has = (l) => pool.some((s) => lang(s) === l);
   if (nfo && !listed && !has("en") && !has("und")) { // untagged audio gets the benefit of the doubt
     throw new Error(`Audio is ${[...new Set(pool.map(lang))].join(", ")}: neither the original (${nfo}) nor English. `
-      + "The wrong release: blocklist it in the arr and search again.");
+      + "The wrong release: blocklist it and its copies from other indexers in the arr, and search again.");
   }
   let languages = [lang(pool[0]), "en"];
   if (listed) languages = [lang(listed), "en"];

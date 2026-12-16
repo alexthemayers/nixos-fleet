@@ -14,11 +14,11 @@ forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand) |
 | SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`); pauses below 2 TB free |
 | Bazarr | 6767 | External English `.srt`, full and forced, from no-account providers; ignores PGS tracks |
-| Tdarr | 8265, 8266 | Rewrites Movies and Series in place: audio and subtitles every client plays, over-budget video to HEVC ([tdarr.md](tdarr.md)) |
+| Tdarr | 8265, 8266 | Rewrites the library in place: audio and subtitles every client plays, over-budget video to HEVC ([tdarr.md](tdarr.md)) |
 
 Gotchas:
-- Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr;
-  removed 2026-12-07. A disabled indexer makes Prowlarr answer 429.
+- Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr: removed. A disabled one makes Prowlarr 429.
+- A blocklist entry covers one indexer's copy: Sonarr re-grabbed Joy of Painting S15's German BOBROSS from another.
 - English only: `Not English` scores -10000, except in `Ultra-HD (original language)` and the two
   anime profiles; they score `Foreign subs` (FR/IT tags) -10000, the anime ones `Netflix` too (One
   Piece's seasons differ from TVDB). Put every non-English original on one (untagged = original). Radarr takes 1080p.
