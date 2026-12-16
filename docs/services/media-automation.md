@@ -24,7 +24,7 @@ Gotchas:
   Put every non-English original on one (untagged = original). Radarr takes 1080p.
 - Netflix numbers One Piece's seasons unlike TVDB: `Netflix` scores -10000 in both anime profiles.
 - API bulk file deletes take every path from the first file's movie/series: one per call.
-- Radarr's `AI upscale or interpolated` (AIUP/upscaled, 48–120 FPS, SVP/RIFE in
-  the title) scores -10000 in every profile: a 60 FPS AIUP "upgrade" got grabbed.
+- `AI upscale or interpolated` (AIUP, AI upscaled/enhanced, `Ai` beside the resolution, 48–120 FPS,
+  SVP/RIFE) scores -10000 in every Radarr and Sonarr profile: "2160p.Ai" fakes got grabbed.
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
 - Usenet first (default delay profiles): torrents wait 60 min unless best quality.
