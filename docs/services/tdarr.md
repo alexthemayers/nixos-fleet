@@ -15,8 +15,8 @@ Per file:
    English; none known: English first. Neither in the file: the plan fails (wrong release, TdarrErrors).
    Per language the track with most channels. AAC/AC3/E-AC3/MP3/Opus copied; TrueHD, DTS, FLAC,
    PCM become AAC 5.1 640k (128k a channel below 6). No DRC, no gain, no stereo track.
-3. **Subtitles:** text and PGS kept (`mov_text` becomes SRT); DVD, DVB and unreadable dropped. None
-   default (the TV app burns a PGS in, as SDR); forced only in the default audio's language; SDH kept.
+3. **Subtitles:** text and PGS kept (`mov_text` becomes SRT); DVD, DVB, unreadable dropped. None default
+   (the TV app burns PGS in, as SDR); forced only in the default audio's language, text over PGS; SDH kept.
 4. **Video budget**, overall: film 40 Mbps at 4K, 20 at 1080p, 10 below; episodes half. Up to 15% over,
    the video is copied (`FLEET_VIDEO=source`); beyond, HEVC Main10 (`hevc_qsv` VBR, look-ahead) at 95% of
    the budget less audio and subtitles; `inject-hdr.js` puts back HDR10+ and Dolby Vision (profile 7 becomes

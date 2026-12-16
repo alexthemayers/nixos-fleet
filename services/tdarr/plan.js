@@ -15,9 +15,9 @@
 // Subtitles: text and PGS stay (mov_text becomes SRT); DVD, DVB and those
 // ffmpeg can't read go. None is default (a client shows it unasked, and the TV
 // app burns PGS into the picture, as SDR); forced only in the default audio's
-// language. Other flags (SDH, original) stay. When flags are all that changes,
-// mkvpropedit sets them in place: no rewrite, and no second copy of the file
-// in the day's snapshot.
+// language, and on a PGS only if no text track is forced. Other flags (SDH,
+// original) stay. When flags are all that changes, mkvpropedit sets them in
+// place: no rewrite, and no second copy of the file in the day's snapshot.
 // Video: kept unless the file would be over its budget by more than 15%: 40 Mbps
 // overall for a 4K film, 20 at 1080p, 10 below; half that for an episode. Over it, the video
 // becomes HEVC Main10 on the iGPU at 95% of the budget less the audio and
@@ -159,6 +159,11 @@ module.exports = async (args) => {
   // Subtitles
   const dropped = [];
   const spoken = keep.length ? lang(keep[0]) : "und";
+  const pgs = (s) => s.codec_name === "hdmv_pgs_subtitle";
+  const staysForced = (s) => SUBS.includes(s.codec_name) && flag(s, "forced") && [spoken, "und"].includes(lang(s));
+  // A forced text track carries the flag alone: the TV app burns a forced PGS
+  // into the picture, as SDR (T2 Trainspotting has both, the same lines).
+  const textForced = live("subtitle").some((s) => staysForced(s) && !pgs(s));
   live("subtitle").forEach((s) => {
     if (!SUBS.includes(s.codec_name)) {
       s.removed = true;
@@ -170,7 +175,7 @@ module.exports = async (args) => {
         s.outputArgs.push("-c:{outputIndex}", "srt");
         changes.add("mov_text to SRT");
       }
-      const forced = flag(s, "forced") && [spoken, "und"].includes(lang(s));
+      const forced = staysForced(s) && !(textForced && pgs(s));
       setFlag(s, "default", false);
       setFlag(s, "forced", forced);
       s.outputArgs.push("-disposition:{outputIndex}", forced ? "+forced-default" : "-default-forced");
