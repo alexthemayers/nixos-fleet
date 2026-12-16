@@ -48,9 +48,11 @@ nodes = {
     "fFailBudget": ("failFlow", "1.0.0", "Over budget", {"reason": "Output is over its budget (the plan logs it)"}, 1),
     "fAudioCount": ("checkStreamsCount", "1.0.0", "Output has audio?", {"streamType": "audio", "streamsTarget": "1"}, 0),
     "fFailAudio": ("failFlow", "1.0.0", "No audio", {"reason": "Output has no audio"}, 1),
-    "fSize": ("compareFileSizeRatio", "2.0.0", "Size 1-101% of the original?", {"greaterThan": "1", "lessThan": "101"}, 0),
+    # 110%: a remux stores mkvmerge's zlib-compressed PGS raw (Sweeney Todd, 40 tracks: +2.1%).
+    # An encode can't grow: it targets 95% of a budget the source is over.
+    "fSize": ("compareFileSizeRatio", "2.0.0", "Size 1-110% of the original?", {"greaterThan": "1", "lessThan": "110"}, 0),
     "fFailSmall": ("failFlow", "1.0.0", "Suspiciously small", {"reason": "Output is under 1% of the original"}, 1),
-    "fFailBig": ("failFlow", "1.0.0", "Bigger", {"reason": "Output is bigger than the original"}, 2),
+    "fFailBig": ("failFlow", "1.0.0", "Bigger", {"reason": "Output is over 110% of the original"}, 2),
     "fPerms": ("setFilePermissions", "1.0.0", "Original's mode",
                {"fileToUpdate": "workingFile", "permissionSource": "originalFile", "customPermissions": "664",
                 "ownerGroupSource": "unchanged", "customUser": "", "customGroup": ""}, 0),
