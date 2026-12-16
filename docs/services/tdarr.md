@@ -20,8 +20,8 @@ Per file:
    HDR10+ and Dolby Vision (profile 7 becomes 8.1; a dual-track remux's enhancement-layer track
    counts and goes, its RPU kept). Other extra video tracks go. DV 5, or HDR10+/DV outside HEVC,
    over budget: left alone. `FLEET_VIDEO` says what happened (`hevc-dv-hdr10plus`).
-5. **Checks:** duration within 2%, health check (VAAPI decode), within budget, audio,
-   1–101% of the original's size. Then replaced in place; Radarr or Sonarr rescans.
+5. **Checks:** duration within 2%, health check (VAAPI decode), within budget, audio, 1–110% of
+   the original's size (a remux writes mkvmerge's zlib PGS raw). Replaced in place; the arr rescans.
 
 Gotchas:
 - Replaced originals survive only in a 23:30 `hdd/media` snapshot (7 days).

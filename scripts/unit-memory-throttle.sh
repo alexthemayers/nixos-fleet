@@ -47,16 +47,24 @@ events() { awk -v k="$2" '$1 == k { print $2 }' "$1/memory.events"; }
   # users' containers.
   for dir in "$cg_dir"/*.service "$cg_dir"/*.slice/*.service /sys/fs/cgroup/user.slice/*/user@*.service; do
     [ -d "$dir" ] || continue
-    [ -r "$dir/memory.high" ] && [ -r "$dir/memory.events" ] && [ -r "$dir/memory.current" ] || continue
-    high=$(cat "$dir/memory.high")
+    high=$(cat "$dir/memory.high" 2>/dev/null) || continue
     [ "$high" = max ] && continue
+    # A unit that exits mid-loop (a oneshot such as media-telemetry) takes its
+    # cgroup with it. Skip it: one empty value and node_exporter rejects the
+    # whole file (2026-12-16).
+    events=$(events "$dir" high 2>/dev/null) || continue
+    current=$(cat "$dir/memory.current" 2>/dev/null) || continue
+    anon=$(awk '$1 == "anon" { print $2 }' "$dir/memory.stat" 2>/dev/null) || continue
+    swapin=$(awk '$1 == "pswpin" { print $2 }' "$dir/memory.stat" 2>/dev/null) || continue
+    swap=$(cat "$dir/memory.swap.current" 2>/dev/null || echo 0)
+    [ -n "$events" ] && [ -n "$current" ] && [ -n "$anon" ] && [ -n "$swapin" ] || continue
     labels="name=\"$(basename "$dir")\"${machine:+,machine=\"$machine\"}"
-    printf 'fleet_unit_memory_high_events_total{%s} %s\n' "$labels" "$(events "$dir" high)"
+    printf 'fleet_unit_memory_high_events_total{%s} %s\n' "$labels" "$events"
     printf 'fleet_unit_memory_high_bytes{%s} %s\n' "$labels" "$high"
-    printf 'fleet_unit_memory_current_bytes{%s} %s\n' "$labels" "$(cat "$dir/memory.current")"
-    printf 'fleet_unit_memory_anon_bytes{%s} %s\n' "$labels" "$(awk '$1 == "anon" { print $2 }' "$dir/memory.stat")"
-    printf 'fleet_unit_memory_swap_bytes{%s} %s\n' "$labels" "$(cat "$dir/memory.swap.current" 2>/dev/null || echo 0)"
-    printf 'fleet_unit_memory_swapin_pages_total{%s} %s\n' "$labels" "$(awk '$1 == "pswpin" { print $2 }' "$dir/memory.stat")"
+    printf 'fleet_unit_memory_current_bytes{%s} %s\n' "$labels" "$current"
+    printf 'fleet_unit_memory_anon_bytes{%s} %s\n' "$labels" "$anon"
+    printf 'fleet_unit_memory_swap_bytes{%s} %s\n' "$labels" "$swap"
+    printf 'fleet_unit_memory_swapin_pages_total{%s} %s\n' "$labels" "$swapin"
   done
 } > "$tmp"
 chmod 0644 "$tmp"
