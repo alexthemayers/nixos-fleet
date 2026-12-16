@@ -2,9 +2,6 @@
   description = "Unified flake for nixos-fleet";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    # Only for Grafana 13.3.2 (services/observability.nix). Drop it once
-    # nixpkgs-unstable has 13.3.2.
-    nixpkgs-master.url = "github:NixOS/nixpkgs/master";
     deploy-rs.url = "github:serokell/deploy-rs";
     disko = {
       url = "github:nix-community/disko";

@@ -10,7 +10,7 @@ in
 buildGoModule (finalAttrs: {
   pname = "gitlab-workhorse";
 
-  version = "19.6.3";
+  version = "19.6.4";
 
   # nixpkgs-update: no auto update
   src = fetchFromGitLab {

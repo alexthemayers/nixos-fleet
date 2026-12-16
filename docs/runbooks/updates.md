@@ -19,3 +19,7 @@ Gotchas:
   and reindex ([postgres.md](../services/postgres.md)) before the next GitLab bump.
 - Rotated vendor APT key: verify the fingerprint upstream, then update the
   sha256 in `ansible/roles/apt_repos`.
+- The host's `/` (68G) holds the Nix store. A day of container deploys can leave
+  ~35 GiB dead, and the build fills `/` faster than auto-GC frees it: `nix-store --gc` first.
+- `xcloud-caddy` (15G root) needs ~3 GiB free for a nixpkgs bump. If short, delete its
+  generations on older nixpkgs (`nix-env -p /nix/var/nix/profiles/system --delete-generations N...`), then `nix-store --gc`.
