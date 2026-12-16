@@ -1,0 +1,251 @@
+// Fleet plan (Tdarr Custom JS, after Begin Command). Docs: docs/services/tdarr.md.
+// Decides audio, subtitles and video in one pass over the file's streams.
+// Audio: the original language as the default, plus English. A film's original
+// is in Radarr's movie.nfo, when Jellyfin hasn't rewritten it without one;
+// lacking it, a film with English audio keeps English first (Radarr's profiles
+// demand English but for anime; MULTi releases often put a dub first) and the
+// first track's language second. Episodes (Sonarr writes none) keep the first
+// track's language, commentary aside, first. Per language, the track with the most channels (then
+// lossless, then bitrate). AAC, AC3, E-AC3, MP3 and Opus are copied; anything
+// else (TrueHD, DTS, FLAC, PCM) becomes AAC: 5.1 at 640k from 6 channels up,
+// else 128k a channel, never above a lossy source's bitrate. No DRC and no
+// gain: 7.1 to 5.1 peaks at +1.3 dBFS, 2 samples in 15 min (2026-12-16).
+// Subtitles: text and PGS stay (mov_text becomes SRT); DVD, DVB and those
+// ffmpeg can't read go.
+// Video: kept unless the file would be over its budget: 40 Mbps overall for a
+// 4K film, 20 at 1080p, 10 below; half that for an episode. Over it, the video
+// becomes HEVC Main10 on the iGPU at 95% of the budget less the audio and
+// subtitles; inject-hdr.js then puts back HDR10+ and Dolby Vision 7/8. HDR it
+// can't carry (DV 5, or HDR10+/DV in a video that isn't HEVC) leaves the file alone.
+// A dual-track Dolby Vision remux (Westworld S2) has its enhancement layer in
+// a second video track, which counts toward the budget; ffprobe sees no DV in
+// it, dovi_tool reads its RPU. Other second video tracks are dropped.
+// Output 1: run ffmpeg. Output 2: leave the file alone.
+const fs = require("fs");
+const path = require("path");
+const { spawn } = require("child_process");
+
+const COPY = ["aac", "ac3", "eac3", "mp3", "opus"];
+const SUBS = ["subrip", "ass", "ssa", "webvtt", "text", "mov_text", "hdmv_pgs_subtitle"];
+
+function run(cmd, argv, jobLog) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, argv, { windowsHide: true });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (d) => { out += d; });
+    child.stderr.on("data", (d) => { err += d; });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) resolve(out);
+      else {
+        jobLog(`${path.basename(cmd)} failed: ${err.slice(-1500)}`);
+        reject(new Error(`${path.basename(cmd)} exited ${code}`));
+      }
+    });
+  });
+}
+
+// "fre", "fra" and "fr" are all "fr"; tags without a language are "und".
+function canon(language) {
+  try {
+    return Intl.getCanonicalLocales(language)[0].toLowerCase();
+  } catch (e) {
+    return String(language).toLowerCase();
+  }
+}
+
+// TMDb's code for the film's original language, or null (episodes have none).
+function nfoLanguage(file) {
+  try {
+    const m = fs.readFileSync(path.join(path.dirname(file), "movie.nfo"), "utf8").match(/<originallanguage>([^<]+)</);
+    return m ? m[1].trim().toLowerCase() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function bitrate(stream) {
+  const tags = stream.tags || {};
+  const key = Object.keys(tags).find((k) => k.toUpperCase().startsWith("BPS"));
+  return Number(stream.bit_rate || (key && tags[key]) || 0);
+}
+
+module.exports = async (args) => {
+  const log = args.jobLog;
+  const cmd = args.variables.ffmpegCommand;
+  args.variables.user = args.variables.user || {}; // only setFlowVariable creates it
+  const u = args.variables.user;
+  const src = args.inputFileObj._id;
+  const probe = args.inputFileObj.ffProbeData;
+  const live = (type) => cmd.streams.filter((s) => s.codec_type === type && !s.removed);
+  // A different container, or cover art and data streams dropped before this.
+  let changed = path.extname(src).toLowerCase() !== ".mkv" || cmd.streams.some((s) => s.removed);
+
+  // Audio
+  const audio = live("audio");
+  const lang = (s) => canon((s.tags && s.tags.language) || "und");
+  const commentary = (s) => /comment/i.test((s.tags && s.tags.title) || "") || (s.disposition && s.disposition.comment === 1);
+  const lossless = (s) => ["truehd", "mlp", "flac", "alac"].includes(s.codec_name) || /^pcm_/.test(s.codec_name)
+    || (s.codec_name === "dts" && /MA/.test(s.profile || ""));
+  const better = (a, b) => (Number(b.channels) - Number(a.channels)) || (lossless(b) - lossless(a)) || (bitrate(b) - bitrate(a));
+  const main = audio.filter((s) => !commentary(s));
+  const pool = main.length ? main : audio;
+  const pick = (want) => pool.filter(want).sort(better)[0];
+  const episode = /\/series\//.test(src);
+  const nfo = episode ? null : nfoLanguage(src);
+  const want = nfo === "cn" ? ["zh", "yue"] : [canon(nfo)]; // TMDb's "cn" is Cantonese
+  const listed = nfo && pool.find((s) => want.includes(lang(s)));
+  let languages = [lang(pool[0]), "en"];
+  if (listed) languages = [lang(listed), "en"];
+  else if (!episode && pool.some((s) => lang(s) === "en")) languages = ["en", lang(pool[0])];
+  languages = [...new Set(languages)];
+  log(`Languages: ${languages.join(", ")} (${listed ? "original from movie.nfo" : episode ? "episode: first track first" : "no original in movie.nfo"})`);
+  const keep = languages.map((l) => pick((s) => lang(s) === l)).filter(Boolean);
+  let restBps = 0; // everything but the video, in the output
+  audio.filter((s) => !keep.includes(s)).forEach((s) => { s.removed = true; changed = true; });
+  keep.forEach((s, i) => {
+    const ch = Number(s.channels);
+    const said = `${lang(s)} ${s.codec_name} ${ch}ch ${Math.round(bitrate(s) / 1000) || "?"}k (stream ${s.index})`;
+    if (COPY.includes(s.codec_name)) {
+      restBps += bitrate(s) || 768000;
+      log(`Audio: ${said} copied`);
+    } else {
+      let rate = ch >= 6 ? 640000 : 128000 * ch;
+      if (!lossless(s) && bitrate(s) > 0) rate = Math.min(rate, bitrate(s));
+      s.outputArgs.push("-c:{outputIndex}", "aac", "-ac:{outputIndex}", String(Math.min(ch, 6)),
+        "-ar:{outputIndex}", "48000", "-b:{outputIndex}", String(rate), "-metadata:s:{outputIndex}", "title=");
+      restBps += rate;
+      changed = true;
+      log(`Audio: ${said} to AAC ${Math.min(ch, 6)}ch ${rate / 1000}k`);
+    }
+    if (Boolean(s.disposition && s.disposition.default) !== (i === 0)) changed = true;
+    s.outputArgs.push("-disposition:{outputIndex}", i === 0 ? "default" : "0");
+  });
+  if (keep.length === 2 && cmd.streams.indexOf(keep[1]) < cmd.streams.indexOf(keep[0])) changed = true;
+
+  // Subtitles
+  const dropped = [];
+  live("subtitle").forEach((s) => {
+    if (!SUBS.includes(s.codec_name)) {
+      s.removed = true;
+      changed = true;
+      dropped.push(s.codec_name || "unknown");
+    } else {
+      restBps += bitrate(s);
+      if (s.codec_name === "mov_text") {
+        s.outputArgs.push("-c:{outputIndex}", "srt");
+        changed = true;
+      }
+    }
+  });
+  if (dropped.length) log(`Subtitles dropped: ${dropped.length} ${[...new Set(dropped)].join(", ")}`);
+
+  // Output order: video, the kept audio (original first), subtitles, the rest.
+  const rank = (s) => ({ video: 0, audio: 1 + keep.indexOf(s), subtitle: 10 }[s.codec_type] ?? 20);
+  cmd.streams.sort((a, b) => rank(a) - rank(b));
+
+  // Video
+  const video = live("video")[0];
+  if (!video) {
+    log("No video stream besides cover art: leave alone");
+    return { outputFileObj: args.inputFileObj, outputNumber: 2, variables: args.variables };
+  }
+  const w = Number(video.width);
+  const h = Number(video.height);
+  const filmMbps = w > 2560 || h > 1440 ? 40 : w > 1280 || h > 720 ? 20 : 10;
+  const budget = (episode ? filmMbps / 2 : filmMbps) * 1e6;
+  u.fleetBudgetMbps = String(budget / 1e6);
+  u.fleetArr = episode ? "sonarr" : "radarr";
+  u.fleetDovi = "";
+  u.fleetHdr10plus = "";
+  // Dolby Vision: the video's configuration record, else (a dual-track remux)
+  // the RPU in a second HEVC track, its enhancement layer (EL), which stays
+  // with the source video and goes with it. Any other second video track (New
+  // Girl S04E03 has the same frames again in H.264) goes.
+  const record = (video.side_data_list || []).find((d) => String(d.side_data_type).includes("DOVI"));
+  let dovi = Boolean(record);
+  let doviProfile = record ? Number(record.dv_profile) : 0;
+  let layer = null;
+  for (const s of dovi ? [] : live("video").filter((x) => x !== video && x.codec_name === "hevc")) {
+    const sample = path.join(args.workDir, "layer.hevc");
+    const rpu = path.join(args.workDir, "layer.rpu");
+    await run(args.ffmpegPath, ["-nostdin", "-v", "error", "-y", "-i", src, "-map", `0:${s.index}`, "-c", "copy",
+      "-bsf:v", "hevc_mp4toannexb", "-frames:v", "24", "-f", "hevc", sample], log);
+    try {
+      await run("dovi_tool", ["extract-rpu", "-i", sample, "-o", rpu], log); // fails with "No RPU"
+      const m = (await run("dovi_tool", ["info", "-i", rpu, "-s"], log)).match(/Profile: (\d+)/);
+      if (m) [dovi, doviProfile, layer] = [true, Number(m[1]), s];
+    } catch (e) {
+      // not an enhancement layer
+    }
+    [sample, rpu].forEach((f) => fs.rmSync(f, { force: true }));
+    if (layer) break;
+  }
+  live("video").filter((s) => s !== video && s !== layer).forEach((s) => {
+    s.removed = true;
+    changed = true;
+    log(`Video track ${s.index} (${s.codec_name}) dropped: not this video's Dolby Vision layer`);
+  });
+  if (layer) log(`Video track ${layer.index} is the Dolby Vision profile ${doviProfile} enhancement layer`);
+
+  let videoBps = bitrate(video);
+  if (!videoBps) {
+    videoBps = Number(probe.format.bit_rate) - probe.streams.filter((s) => s.index !== video.index)
+      .reduce((sum, s) => sum + bitrate(s), 0);
+  }
+  if (layer) videoBps += bitrate(layer);
+  const mbps = (bps) => (bps / 1e6).toFixed(1);
+  log(`Budget ${mbps(budget)} Mbps (${episode ? "episode" : "film"}, ${w}x${h}): video ${mbps(videoBps)} + rest ${mbps(restBps)}`);
+  if ((videoBps + restBps) * 1.01 <= budget) {
+    u.fleetVideoNote = "source";
+    if (!changed) {
+      log("Nothing to change: leave alone");
+      return { outputFileObj: args.inputFileObj, outputNumber: 2, variables: args.variables };
+    }
+    return { outputFileObj: args.inputFileObj, outputNumber: 1, variables: args.variables };
+  }
+
+  // Over budget: which HDR the source carries (three samples of frames).
+  if (layer) layer.removed = true;
+  const ffprobe = path.join(path.dirname(args.ffmpegPath), "ffprobe");
+  const duration = Number(probe.format.duration);
+  let lightLevel = false;
+  let hdr10plus = false;
+  for (const at of [0.1, 0.5, 0.9]) {
+    // eslint-disable-next-line no-await-in-loop
+    const out = await run(ffprobe, ["-v", "error", "-select_streams", String(video.index),
+      "-read_intervals", `${Math.floor(duration * at)}%+#3`,
+      "-show_entries", "frame_side_data=side_data_type,max_content", "-of", "json", src], log);
+    for (const frame of JSON.parse(out).frames || []) {
+      for (const d of frame.side_data_list || []) {
+        if (String(d.side_data_type).includes("2094-40")) hdr10plus = true;
+        if (Number(d.max_content) > 0) lightLevel = true;
+      }
+    }
+  }
+  const hevc = video.codec_name === "hevc";
+  if ((dovi && !(hevc && [7, 8].includes(doviProfile))) || (hdr10plus && !hevc)) {
+    log(`Over budget, but its HDR can't be carried over (${video.codec_name}, DV profile ${doviProfile || "none"}, HDR10+ ${hdr10plus}): leave alone`);
+    return { outputFileObj: args.inputFileObj, outputNumber: 2, variables: args.variables };
+  }
+  const target = Math.floor((budget * 0.95 - restBps) / 1e5) * 1e5;
+  const [num, den] = String(video.r_frame_rate).split("/").map(Number);
+  const gop = String(Math.round((2 * num) / (den || 1)) || 48); // 2 s
+  // A source light level of 0 (unknown) is dropped rather than encoded as 0.
+  const filter = `${lightLevel ? "" : "sidedata=mode=delete:type=CONTENT_LIGHT_LEVEL,"}`
+    + "hwmap=derive_device=qsv,format=qsv,vpp_qsv=format=p010";
+  video.outputArgs.push("-c:{outputIndex}", "hevc_qsv", "-filter:{outputIndex}", filter,
+    "-profile:{outputIndex}", "main10", "-preset:{outputIndex}", "veryslow",
+    "-extbrc:{outputIndex}", "1", "-look_ahead_depth:{outputIndex}", "40",
+    "-b:{outputIndex}", String(target), "-maxrate:{outputIndex}", String(Math.round(target * 1.05)),
+    "-bufsize:{outputIndex}", String(target * 2), "-g:{outputIndex}", gop, "-keyint_min:{outputIndex}", gop);
+  u.fleetDovi = dovi ? (doviProfile === 7 ? "2" : "0") : ""; // dovi_tool mode: 2 turns profile 7 into 8.1
+  u.fleetHdr10plus = hdr10plus ? "1" : "";
+  u.fleetVideoStream = String(video.index);
+  u.fleetRpuStream = String((layer || video).index);
+  u.fleetVideoNote = `hevc${dovi ? "-dv" : ""}${hdr10plus ? "-hdr10plus" : ""}`;
+  log(`Over budget: HEVC at ${mbps(target)} Mbps${dovi ? `, DV profile ${doviProfile} re-injected` : ""}`
+    + `${layer ? " from its enhancement layer" : ""}${hdr10plus ? ", HDR10+ re-injected" : ""}`);
+  return { outputFileObj: args.inputFileObj, outputNumber: 1, variables: args.variables };
+};

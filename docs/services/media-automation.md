@@ -10,11 +10,11 @@ forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
 | Prowlarr | 9696 | Public indexers, synced by tag: `tv` to Sonarr, `movies` to Radarr. Nyaa (anime) has both |
 | FlareSolverr | 8191 | Cloudflare challenges for Prowlarr |
 | Lidarr | 8686 | Music into `music` (artists imported by hand); same clients, SABnzbd category `music` |
-| Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog |
+| Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog. Max sizes: Tdarr's budget less 5% (`docs/decisions.md`) |
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand) |
-| SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`) |
-| Bazarr | 6767 | External English `.srt` from no-account providers; ignores PGS tracks |
-| Tdarr | 8265, 8266 | Re-encodes Movies to AV1 in place where it matches the source ([tdarr.md](tdarr.md)) |
+| SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`); pauses below 2 TB free |
+| Bazarr | 6767 | External English `.srt`, full and forced, from no-account providers; ignores PGS tracks |
+| Tdarr | 8265, 8266 | Rewrites Movies and Series in place: audio and subtitles every client plays, over-budget video to HEVC ([tdarr.md](tdarr.md)) |
 
 Gotchas:
 - Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr;
@@ -22,8 +22,8 @@ Gotchas:
 - English only: `Not English` scores -10000, except in `Ultra-HD (anime)` and
   `Anime (SD era)` (long anime); they score `Foreign subs` (FR/IT tags) -10000.
   Put every non-English original on one (untagged = original). Radarr takes 1080p.
-- Netflix numbers One Piece's seasons unlike TVDB: custom format `Netflix`
-  scores -10000 in both anime profiles (a release profile let a pack through).
+- Netflix numbers One Piece's seasons unlike TVDB: `Netflix` scores -10000 in both anime profiles.
+- API bulk file deletes take every path from the first file's movie/series: one per call.
 - Radarr's `AI upscale or interpolated` (AIUP/upscaled, 48–120 FPS, SVP/RIFE in
   the title) scores -10000 in every profile: a 60 FPS AIUP "upgrade" got grabbed.
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
