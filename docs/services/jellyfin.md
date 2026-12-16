@@ -1,8 +1,7 @@
 # Jellyfin (`jellyfin.alexmayers.co.za`)
 
-Runs in the [proxmox container](proxmox-container.md) on `:8096` with the iGPU
-(Quick Sync, OpenCL for HDR→SDR). Module and managed files:
-`services/jellyfin/`.
+[Proxmox container](proxmox-container.md), `:8096`, iGPU (Quick Sync, OpenCL for
+HDR→SDR). Module and managed files: `services/jellyfin/`.
 
 | Data | Where |
 |---|---|
@@ -12,18 +11,15 @@ Runs in the [proxmox container](proxmox-container.md) on `:8096` with the iGPU
 
 - **Managed files:** every start copies `services/jellyfin/` over
   `/var/lib/jellyfin`, so UI edits to those files don't survive a restart.
-  Throttling stays on.
 - **SSO:** SSO-Auth plugin, Keycloak `roles` claim (`jellyfin:read`, admin =
   group `jellyfin admin`). Users have `InvalidAuthProvider`, so password
-  login always fails; sign in with SSO or Quick Connect. The web login page
-  hides the password form (`config/branding.xml` CustomCss) and is skipped
-  once per tab by a script in a patched jellyfin-web (`default.nix`). A user left on
-  `DefaultAuthenticationProvider` with no password logs in with an empty one. New SSO users exist only on the server until merged:
+  login always fails (one left on `DefaultAuthenticationProvider` logs in with
+  an empty password). The login page hides the password form (`branding.xml`) and
+  a patched jellyfin-web skips it once per tab. New SSO users exist only on the server until merged:
   `ssh -p 2222 root@proxmox cat /var/lib/jellyfin/plugins/configurations/SSO-Auth.xml | scripts/merge_jellyfin_sso_links.py services/jellyfin/plugins/configurations/SSO-Auth.xml -`,
   then commit.
-- **Metadata:** Radarr/Sonarr write NFOs and notify Jellyfin. Anime and
-  Documentaries keep hand-made sidecar NFOs. Never "Replace all metadata" on
-  a library.
+- **Metadata:** Radarr/Sonarr write NFOs and notify Jellyfin; Anime and Documentaries
+  keep hand-made sidecar NFOs. Never "Replace all metadata" on a library.
 
 Gotchas:
 - The database holds paths from the old guest (`/config/...`,

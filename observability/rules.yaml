@@ -1289,11 +1289,13 @@ groups:
           severity: "warning"
       # The daily search runs, but nothing it finds passes the profiles
       # (2026-12-08: 2160p-only movies, anime on the English-only profile).
+      # "Came in" is an hour in which the missing count fell: comparing it to
+      # 7 days ago fired for a week whenever more was monitored (a re-grab).
       - alert: "ArrBacklogStuck"
         annotations:
           description: "{{ $labels.job }} has {{ $value }} missing and none came in for 7 days. Interactive Search on one shows the rejections: profile, language or no indexer that carries it. Grab by hand or unmonitor."
           summary: "{{ $labels.job }} backlog has not shrunk in 7 days"
-        expr: "label_replace((sonarr_episode_missing_total > 0 and sonarr_episode_missing_total >= sonarr_episode_missing_total offset 7d) or (radarr_movie_missing_total > 0 and radarr_movie_missing_total >= radarr_movie_missing_total offset 7d) or (lidarr_albums_missing_total > 0 and lidarr_albums_missing_total >= lidarr_albums_missing_total offset 7d), \"service\", \"$1\", \"job\", \"(.*)\")"
+        expr: "label_replace((sonarr_episode_missing_total > 0 unless max_over_time((sonarr_episode_missing_total offset 1h - sonarr_episode_missing_total)[7d:1h]) > 0) or (radarr_movie_missing_total > 0 unless max_over_time((radarr_movie_missing_total offset 1h - radarr_movie_missing_total)[7d:1h]) > 0) or (lidarr_albums_missing_total > 0 unless max_over_time((lidarr_albums_missing_total offset 1h - lidarr_albums_missing_total)[7d:1h]) > 0), \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "1h"
         labels:
           severity: "warning"

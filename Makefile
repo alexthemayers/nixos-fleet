@@ -84,7 +84,7 @@ updates-proxmox:
 	./scripts/updates-proxmox.sh $(CMD)
 
 # Bump packages/gitlab to a GitLab release (VERSION=X.Y.Z, default latest).
-# Runs on the x86 builder and copies the result back.
+# Runs on root@proxmox and copies the result back.
 update-gitlab:
 	rsync -az --delete --exclude='.git/' --exclude='result' --exclude='.direnv/' ./ root@proxmox:/root/nixos-fleet-gitlab/
 	ssh root@proxmox 'cd /root/nixos-fleet-gitlab && PATH=/nix/var/nix/profiles/default/bin:$$PATH nix develop .#gitlab-update -c python3 scripts/update-gitlab.py $(or $(VERSION),latest)'

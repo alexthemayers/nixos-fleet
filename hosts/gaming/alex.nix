@@ -4,7 +4,7 @@
     packages = with pkgs; [
       firefox
       reaper
-      jetbrains.idea
+      intellij-idea
       spotify
       vlc
       zoom-us
