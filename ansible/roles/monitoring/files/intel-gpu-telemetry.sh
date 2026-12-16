@@ -3,7 +3,7 @@
 set -euo pipefail
 out=/var/lib/prometheus/node-exporter/intel-gpu.prom
 tmp="${out}.tmp.$$"
-# A failed run must not leave its half-written file (110 did, 2026-12-05/09).
+# A failed run must not leave its half-written file (103 did, 2026-12-05 and 09).
 trap 'rm -f "$tmp"' EXIT
 mkdir -p /var/lib/prometheus/node-exporter
 # The iGPU is the host's only DRM card.
