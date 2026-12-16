@@ -224,6 +224,14 @@ in
       }
       tidy /var/lib/sonarr/.config/NzbDrone/config.xml 8989 MissingEpisodeSearch
       tidy /var/lib/radarr/.config/Radarr/config.xml 7878 MissingMoviesSearch
+      # Sundays, upgrades too: Ultra-HD takes 1080p when no 4K passes, and the
+      # RSS feed only brings new releases, so nothing else goes back for the 4K.
+      if [ "$(date +%u)" = 7 ]; then
+        api /var/lib/sonarr/.config/NzbDrone/config.xml 8989 POST command \
+          '{"name":"CutoffUnmetEpisodeSearch","monitored":true}' >/dev/null
+        api /var/lib/radarr/.config/Radarr/config.xml 7878 POST command \
+          '{"name":"CutoffUnmetMoviesSearch","filterKey":"monitored","filterValue":"true"}' >/dev/null
+      fi
     '';
   };
   systemd.timers.arr-missing-search = {
