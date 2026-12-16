@@ -1,19 +1,23 @@
 // Fleet plan (Tdarr Custom JS, after Begin Command). Docs: docs/services/tdarr.md.
 // Decides audio, subtitles and video in one pass over the file's streams.
-// Audio: the original language as the default, plus English. A film's original
-// is in Radarr's movie.nfo, when Jellyfin hasn't rewritten it without one;
-// lacking it, a film with English audio keeps English first (Radarr's profiles
-// demand English but for anime; MULTi releases often put a dub first) and the
-// first track's language second. Episodes (Sonarr writes none) keep the first
-// track's language, commentary aside, first. Per language, the track with the most channels (then
+// Audio: the original language as the default, plus English. The original is
+// in movie.nfo, or the show's tvshow.nfo, when the NFO has one (Jellyfin's
+// saver drops it); an anime NFO without one is Japanese. Lacking it, a file
+// with English audio keeps English first (the profiles demand English but for
+// anime; MULTi releases put a dub first: Peaky Blinders' Italian) and the first
+// track's language second. A file with neither its original nor English (an
+// untagged German Joy of Painting) is the wrong release: the plan fails, and
+// TdarrErrors says so. Per language, the track with the most channels (then
 // lossless, then bitrate). AAC, AC3, E-AC3, MP3 and Opus are copied; anything
 // else (TrueHD, DTS, FLAC, PCM) becomes AAC: 5.1 at 640k from 6 channels up,
 // else 128k a channel, never above a lossy source's bitrate. No DRC and no
 // gain: 7.1 to 5.1 peaks at +1.3 dBFS, 2 samples in 15 min (2026-12-16).
 // Subtitles: text and PGS stay (mov_text becomes SRT); DVD, DVB and those
-// ffmpeg can't read go.
-// Video: kept unless the file would be over its budget: 40 Mbps overall for a
-// 4K film, 20 at 1080p, 10 below; half that for an episode. Over it, the video
+// ffmpeg can't read go. None is default (a client shows it unasked, and the TV
+// app burns PGS into the picture, as SDR); forced only in the default audio's
+// language.
+// Video: kept unless the file would be over its budget by more than 15%: 40 Mbps
+// overall for a 4K film, 20 at 1080p, 10 below; half that for an episode. Over it, the video
 // becomes HEVC Main10 on the iGPU at 95% of the budget less the audio and
 // subtitles; inject-hdr.js then puts back HDR10+ and Dolby Vision 7/8. HDR it
 // can't carry (DV 5, or HDR10+/DV in a video that isn't HEVC) leaves the file alone.
@@ -55,14 +59,18 @@ function canon(language) {
   }
 }
 
-// TMDb's code for the film's original language, or null (episodes have none).
-function nfoLanguage(file) {
-  try {
-    const m = fs.readFileSync(path.join(path.dirname(file), "movie.nfo"), "utf8").match(/<originallanguage>([^<]+)</);
-    return m ? m[1].trim().toLowerCase() : null;
-  } catch (e) {
-    return null;
+// TMDb's code for the original language from the NFO `name` beside the file or
+// a folder up (a season folder's show), or null.
+function nfoLanguage(file, name) {
+  for (const dir of [path.dirname(file), path.dirname(path.dirname(file))]) {
+    try {
+      const m = fs.readFileSync(path.join(dir, name), "utf8").match(/<originallanguage>([^<]+)</);
+      if (m) return m[1].trim().toLowerCase();
+    } catch (e) {
+      // no NFO here
+    }
   }
+  return null;
 }
 
 function bitrate(stream) {
@@ -92,15 +100,23 @@ module.exports = async (args) => {
   const main = audio.filter((s) => !commentary(s));
   const pool = main.length ? main : audio;
   const pick = (want) => pool.filter(want).sort(better)[0];
-  const episode = /\/series\//.test(src);
-  const nfo = episode ? null : nfoLanguage(src);
+  const episode = /\/(series|anime|documentaries)\//.test(src); // Sonarr's root folders
+  const nfoName = episode ? "tvshow.nfo" : "movie.nfo";
+  const fromNfo = nfoLanguage(src, nfoName);
+  const nfo = fromNfo || (/\/anime\//.test(src) ? "ja" : null);
   const want = nfo === "cn" ? ["zh", "yue"] : [canon(nfo)]; // TMDb's "cn" is Cantonese
   const listed = nfo && pool.find((s) => want.includes(lang(s)));
+  const has = (l) => pool.some((s) => lang(s) === l);
+  if (nfo && !listed && !has("en") && !has("und")) { // untagged audio gets the benefit of the doubt
+    throw new Error(`Audio is ${[...new Set(pool.map(lang))].join(", ")}: neither the original (${nfo}) nor English. `
+      + "The wrong release: blocklist it in the arr and search again.");
+  }
   let languages = [lang(pool[0]), "en"];
   if (listed) languages = [lang(listed), "en"];
-  else if (!episode && pool.some((s) => lang(s) === "en")) languages = ["en", lang(pool[0])];
+  else if (has("en")) languages = ["en", lang(pool[0])];
   languages = [...new Set(languages)];
-  log(`Languages: ${languages.join(", ")} (${listed ? "original from movie.nfo" : episode ? "episode: first track first" : "no original in movie.nfo"})`);
+  const from = fromNfo ? nfoName : "the anime folder";
+  log(`Languages: ${languages.join(", ")} (${listed ? `original from ${from}` : nfo ? `original ${nfo}, from ${from}, not in the file` : `no original in ${nfoName}`})`);
   const keep = languages.map((l) => pick((s) => lang(s) === l)).filter(Boolean);
   let restBps = 0; // everything but the video, in the output
   audio.filter((s) => !keep.includes(s)).forEach((s) => { s.removed = true; changed = true; });
@@ -126,6 +142,8 @@ module.exports = async (args) => {
 
   // Subtitles
   const dropped = [];
+  const spoken = keep.length ? lang(keep[0]) : "und";
+  const flag = (s, name) => Boolean(s.disposition && s.disposition[name]);
   live("subtitle").forEach((s) => {
     if (!SUBS.includes(s.codec_name)) {
       s.removed = true;
@@ -137,6 +155,9 @@ module.exports = async (args) => {
         s.outputArgs.push("-c:{outputIndex}", "srt");
         changed = true;
       }
+      const forced = flag(s, "forced") && [spoken, "und"].includes(lang(s));
+      if (flag(s, "default") || flag(s, "forced") !== forced) changed = true;
+      s.outputArgs.push("-disposition:{outputIndex}", forced ? "forced" : "0");
     }
   });
   if (dropped.length) log(`Subtitles dropped: ${dropped.length} ${[...new Set(dropped)].join(", ")}`);
@@ -155,7 +176,10 @@ module.exports = async (args) => {
   const h = Number(video.height);
   const filmMbps = w > 2560 || h > 1440 ? 40 : w > 1280 || h > 720 ? 20 : 10;
   const budget = (episode ? filmMbps / 2 : filmMbps) * 1e6;
-  u.fleetBudgetMbps = String(budget / 1e6);
+  // Up to 15% over it, the video stays: a re-encode for less costs a generation
+  // for little space (83 of 125 over-budget episodes queued, 2026-12-16).
+  const limit = budget * 1.15;
+  u.fleetLimitMbps = String(limit / 1e6); // the output check
   u.fleetArr = episode ? "sonarr" : "radarr";
   u.fleetDovi = "";
   u.fleetHdr10plus = "";
@@ -196,8 +220,9 @@ module.exports = async (args) => {
   }
   if (layer) videoBps += bitrate(layer);
   const mbps = (bps) => (bps / 1e6).toFixed(1);
-  log(`Budget ${mbps(budget)} Mbps (${episode ? "episode" : "film"}, ${w}x${h}): video ${mbps(videoBps)} + rest ${mbps(restBps)}`);
-  if ((videoBps + restBps) * 1.01 <= budget) {
+  log(`Budget ${mbps(budget)} Mbps, ${mbps(limit)} with 15% (${episode ? "episode" : "film"}, ${w}x${h}): `
+    + `video ${mbps(videoBps)} + rest ${mbps(restBps)}`);
+  if ((videoBps + restBps) * 1.01 <= limit) {
     u.fleetVideoNote = "source";
     if (!changed) {
       log("Nothing to change: leave alone");
