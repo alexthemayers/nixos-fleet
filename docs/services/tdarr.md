@@ -9,13 +9,14 @@ The flow is `services/tdarr/` (`flow.py`, `plan.js`, `inject-hdr.js`): `tdarr-fl
 writes it into Tdarr's DB on deploy, so edits in Tdarr's UI are lost; a deploy restarts running jobs.
 
 Per file:
-1. **Leave alone:** below 720p, no video or audio, `FLEET_ENCODE=3` (done), or nothing to change.
+1. **Leave alone:** below 720p, no video or audio, `FLEET_ENCODE=3` (done), nothing to change, or only
+   flags: `mkvpropedit` sets those in place (no rewrite, so no second copy in the day's snapshot).
 2. **Audio:** original language default (`movie.nfo`, `tvshow.nfo`; anime without one: Japanese), plus
    English; none known: English first. Neither in the file: the plan fails (wrong release, TdarrErrors).
    Per language the track with most channels. AAC/AC3/E-AC3/MP3/Opus copied; TrueHD, DTS, FLAC,
    PCM become AAC 5.1 640k (128k a channel below 6). No DRC, no gain, no stereo track.
 3. **Subtitles:** text and PGS kept (`mov_text` becomes SRT); DVD, DVB and unreadable dropped. None
-   default (the TV app burns a PGS in, as SDR); forced only in the default audio's language.
+   default (the TV app burns a PGS in, as SDR); forced only in the default audio's language; SDH kept.
 4. **Video budget**, overall: film 40 Mbps at 4K, 20 at 1080p, 10 below; episodes half. Up to 15% over,
    the video is copied (`FLEET_VIDEO=source`); beyond, HEVC Main10 (`hevc_qsv` VBR, look-ahead) at 95% of
    the budget less audio and subtitles; `inject-hdr.js` puts back HDR10+ and Dolby Vision (profile 7 becomes
@@ -25,6 +26,5 @@ Per file:
    the original's size (a remux writes mkvmerge's zlib PGS raw). Replaced in place; the arr rescans.
 
 Gotchas:
-- Cache `/mnt/nfs/media/tdarr-cache`, on `hdd/media` so a replace is a rename; the original survives only
-  in a 23:30 `hdd/media` snapshot (7 days).
+- Cache `/mnt/nfs/media/tdarr-cache` is on `hdd/media` (a replace is a rename); originals live on 7 days in its snapshot.
 - Jellyfin's NFO saver drops `<originallanguage>` (2026-12-16: 83 of 228 `movie.nfo`, 69 of 92 `tvshow.nfo` kept it).

@@ -15,7 +15,9 @@
 // Subtitles: text and PGS stay (mov_text becomes SRT); DVD, DVB and those
 // ffmpeg can't read go. None is default (a client shows it unasked, and the TV
 // app burns PGS into the picture, as SDR); forced only in the default audio's
-// language.
+// language. Other flags (SDH, original) stay. When flags are all that changes,
+// mkvpropedit sets them in place: no rewrite, and no second copy of the file
+// in the day's snapshot.
 // Video: kept unless the file would be over its budget by more than 15%: 40 Mbps
 // overall for a 4K film, 20 at 1080p, 10 below; half that for an episode. Over it, the video
 // becomes HEVC Main10 on the iGPU at 95% of the budget less the audio and
@@ -32,7 +34,7 @@ const { spawn } = require("child_process");
 const COPY = ["aac", "ac3", "eac3", "mp3", "opus"];
 const SUBS = ["subrip", "ass", "ssa", "webvtt", "text", "mov_text", "hdmv_pgs_subtitle"];
 
-function run(cmd, argv, jobLog) {
+function run(cmd, argv, jobLog, ok = [0]) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, argv, { windowsHide: true });
     let out = "";
@@ -41,7 +43,7 @@ function run(cmd, argv, jobLog) {
     child.stderr.on("data", (d) => { err += d; });
     child.on("error", reject);
     child.on("close", (code) => {
-      if (code === 0) resolve(out);
+      if (ok.includes(code)) resolve(out);
       else {
         jobLog(`${path.basename(cmd)} failed: ${err.slice(-1500)}`);
         reject(new Error(`${path.basename(cmd)} exited ${code}`));
@@ -87,8 +89,21 @@ module.exports = async (args) => {
   const src = args.inputFileObj._id;
   const probe = args.inputFileObj.ffProbeData;
   const live = (type) => cmd.streams.filter((s) => s.codec_type === type && !s.removed);
-  // A different container, or cover art and data streams dropped before this.
-  let changed = path.extname(src).toLowerCase() !== ".mkv" || cmd.streams.some((s) => s.removed);
+  // Why the output differs from the source: logged, and flags alone are set in
+  // place instead (at the end).
+  const changes = new Set();
+  const ext = path.extname(src).toLowerCase();
+  if (ext !== ".mkv") changes.add(`${ext.slice(1)} to mkv`);
+  // Cover art and data streams, dropped by the steps before this, go with a
+  // rewrite but are no reason for one: an MKV's cover art is an attachment.
+  const flag = (s, name) => Boolean(s.disposition && s.disposition[name]);
+  const edits = []; // mkvpropedit's arguments for the flags that change
+  const setFlag = (s, name, on) => {
+    if (flag(s, name) === on) return;
+    changes.add("flags");
+    const nth = probe.streams.filter((x) => x.codec_type === s.codec_type && x.index <= s.index).length;
+    edits.push("--edit", `track:${s.codec_type[0]}${nth}`, "--set", `flag-${name}=${on ? 1 : 0}`);
+  };
 
   // Audio
   const audio = live("audio");
@@ -119,7 +134,7 @@ module.exports = async (args) => {
   log(`Languages: ${languages.join(", ")} (${listed ? `original from ${from}` : nfo ? `original ${nfo}, from ${from}, not in the file` : `no original in ${nfoName}`})`);
   const keep = languages.map((l) => pick((s) => lang(s) === l)).filter(Boolean);
   let restBps = 0; // everything but the video, in the output
-  audio.filter((s) => !keep.includes(s)).forEach((s) => { s.removed = true; changed = true; });
+  audio.filter((s) => !keep.includes(s)).forEach((s) => { s.removed = true; changes.add("audio dropped"); });
   keep.forEach((s, i) => {
     const ch = Number(s.channels);
     const said = `${lang(s)} ${s.codec_name} ${ch}ch ${Math.round(bitrate(s) / 1000) || "?"}k (stream ${s.index})`;
@@ -132,32 +147,33 @@ module.exports = async (args) => {
       s.outputArgs.push("-c:{outputIndex}", "aac", "-ac:{outputIndex}", String(Math.min(ch, 6)),
         "-ar:{outputIndex}", "48000", "-b:{outputIndex}", String(rate), "-metadata:s:{outputIndex}", "title=");
       restBps += rate;
-      changed = true;
+      changes.add(`${s.codec_name} to AAC`);
       log(`Audio: ${said} to AAC ${Math.min(ch, 6)}ch ${rate / 1000}k`);
     }
-    if (Boolean(s.disposition && s.disposition.default) !== (i === 0)) changed = true;
-    s.outputArgs.push("-disposition:{outputIndex}", i === 0 ? "default" : "0");
+    // "+" and "-" change these flags and keep the stream's others.
+    setFlag(s, "default", i === 0);
+    s.outputArgs.push("-disposition:{outputIndex}", i === 0 ? "+default" : "-default");
   });
-  if (keep.length === 2 && cmd.streams.indexOf(keep[1]) < cmd.streams.indexOf(keep[0])) changed = true;
+  if (keep.length === 2 && cmd.streams.indexOf(keep[1]) < cmd.streams.indexOf(keep[0])) changes.add("audio order");
 
   // Subtitles
   const dropped = [];
   const spoken = keep.length ? lang(keep[0]) : "und";
-  const flag = (s, name) => Boolean(s.disposition && s.disposition[name]);
   live("subtitle").forEach((s) => {
     if (!SUBS.includes(s.codec_name)) {
       s.removed = true;
-      changed = true;
+      changes.add("subtitles dropped");
       dropped.push(s.codec_name || "unknown");
     } else {
       restBps += bitrate(s);
       if (s.codec_name === "mov_text") {
         s.outputArgs.push("-c:{outputIndex}", "srt");
-        changed = true;
+        changes.add("mov_text to SRT");
       }
       const forced = flag(s, "forced") && [spoken, "und"].includes(lang(s));
-      if (flag(s, "default") || flag(s, "forced") !== forced) changed = true;
-      s.outputArgs.push("-disposition:{outputIndex}", forced ? "forced" : "0");
+      setFlag(s, "default", false);
+      setFlag(s, "forced", forced);
+      s.outputArgs.push("-disposition:{outputIndex}", forced ? "+forced-default" : "-default-forced");
     }
   });
   if (dropped.length) log(`Subtitles dropped: ${dropped.length} ${[...new Set(dropped)].join(", ")}`);
@@ -208,7 +224,7 @@ module.exports = async (args) => {
   }
   live("video").filter((s) => s !== video && s !== layer).forEach((s) => {
     s.removed = true;
-    changed = true;
+    changes.add("second video dropped");
     log(`Video track ${s.index} (${s.codec_name}) dropped: not this video's Dolby Vision layer`);
   });
   if (layer) log(`Video track ${layer.index} is the Dolby Vision profile ${doviProfile} enhancement layer`);
@@ -222,10 +238,18 @@ module.exports = async (args) => {
   const mbps = (bps) => (bps / 1e6).toFixed(1);
   log(`Budget ${mbps(budget)} Mbps, ${mbps(limit)} with 15% (${episode ? "episode" : "film"}, ${w}x${h}): `
     + `video ${mbps(videoBps)} + rest ${mbps(restBps)}`);
+  if (changes.size) log(`Changes: ${[...changes].join(", ")}`);
   if ((videoBps + restBps) * 1.01 <= limit) {
     u.fleetVideoNote = "source";
-    if (!changed) {
+    if (!changes.size) {
       log("Nothing to change: leave alone");
+      return { outputFileObj: args.inputFileObj, outputNumber: 2, variables: args.variables };
+    }
+    if (changes.size === 1 && changes.has("flags")) {
+      await run("mkvpropedit", ["-q", src, ...edits], log, [0, 1]); // 1: warnings only
+      const said = []; // "s2 flag-default=0" from "--edit track:s2 --set flag-default=0"
+      for (let i = 0; i < edits.length; i += 4) said.push(`${edits[i + 1].slice(6)} ${edits[i + 3]}`);
+      log(`Flags set in place (mkvpropedit): ${said.join(", ")}: leave alone`);
       return { outputFileObj: args.inputFileObj, outputNumber: 2, variables: args.variables };
     }
     return { outputFileObj: args.inputFileObj, outputNumber: 1, variables: args.variables };
