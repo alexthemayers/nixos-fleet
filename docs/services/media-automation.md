@@ -10,7 +10,7 @@ forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
 | Prowlarr | 9696 | Public indexers, synced by tag: `tv` to Sonarr, `movies` to Radarr. Nyaa (anime) has both |
 | FlareSolverr | 8191 | Cloudflare challenges for Prowlarr |
 | Lidarr | 8686 | Music into `music` (artists imported by hand); same clients, SABnzbd category `music` |
-| Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog. Max sizes: Tdarr's budget less 5% (`docs/decisions.md`) |
+| Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog; Sundays, upgrades too. Sizes: `docs/decisions.md`. Shows never released in HD: Sonarr's `Best available` (adds 720p, Unknown) |
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand) |
 | SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`); pauses below 2 TB free |
 | Bazarr | 6767 | External English `.srt`, full and forced, from no-account providers; ignores PGS tracks |
@@ -19,10 +19,10 @@ forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
 Gotchas:
 - Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr;
   removed 2026-12-07. A disabled indexer makes Prowlarr answer 429.
-- English only: `Not English` scores -10000, except in `Ultra-HD (anime)` and
-  `Anime (SD era)` (long anime); they score `Foreign subs` (FR/IT tags) -10000.
-  Put every non-English original on one (untagged = original). Radarr takes 1080p.
-- Netflix numbers One Piece's seasons unlike TVDB: `Netflix` scores -10000 in both anime profiles.
+- English only: `Not English` scores -10000, except in `Ultra-HD (original language)` and the two
+  anime profiles; they score `Foreign subs` (FR/IT tags) -10000, the anime ones `Netflix` too (One
+  Piece's seasons differ from TVDB). Put every non-English original on one (untagged = original). Radarr takes 1080p.
+- Sonarr's series type `anime` searches by absolute number (`Arcane 10`): Arcane, a standard show, found nothing.
 - API bulk file deletes take every path from the first file's movie/series: one per call.
 - `AI upscale or interpolated` (AIUP, AI upscaled/enhanced, `Ai` beside the resolution, 48–120 FPS,
   SVP/RIFE) scores -10000 in every Radarr and Sonarr profile: "2160p.Ai" fakes got grabbed.
