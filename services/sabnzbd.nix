@@ -43,6 +43,11 @@ in
         host_whitelist = "proxmox";
         download_dir = "${dir}/incomplete";
         complete_dir = "${dir}/complete";
+        # Pause below 2 TB free (hdd ~91% full, past ZfsPoolAlmostFull's 90%),
+        # and resume once there is room: Radarr can queue more than the pool
+        # holds (docs/decisions.md).
+        download_free = "2T";
+        fulldisk_autoresume = 1;
         permissions = "775";
         cache_limit = "256M";
       };

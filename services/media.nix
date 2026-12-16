@@ -82,11 +82,11 @@ in
   };
 
   # Web UI :8265, server :8266. State restored from the old guest (2026-12-06).
-  # Its flow, Fleet AV1 v2 (services/tdarr/), re-encodes Movies in place on
-  # the iGPU (av1_qsv). Its cache is /mnt/nfs/media/tdarr-cache, on hdd/media
-  # like the library (the setting lives in Tdarr's database): replacing an
-  # original is then a rename, not a 20 GiB copy, whose write buffers burst to
-  # 37 GiB (2026-12-13).
+  # Its flow, Fleet media v3 (services/tdarr/), rewrites Movies and Series in
+  # place, re-encoding only over-budget video on the iGPU (hevc_qsv). Its
+  # cache is /mnt/nfs/media/tdarr-cache, on hdd/media like the library (the
+  # setting lives in Tdarr's database): replacing an original is then a
+  # rename, not a 20 GiB copy, whose write buffers burst to 37 GiB (2026-12-13).
   # Tdarr and unrar are unfree; the container allows only these.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
@@ -161,14 +161,19 @@ in
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
     # Around the clock (operator, 2026-12-15): the package throttles when hot.
-    # Fleet AV1 v2's VMAF scoring is ~850M of ffmpeg per worker at 4K: at
-    # 1536M two workers sat throttled with 1.6G in swap (2026-12-15). Re-size
-    # from the peak once a week of runs is measured.
+    # Sized for Fleet AV1 v2's VMAF scoring (~850M of ffmpeg per worker at 4K);
+    # v3 scores nothing. Re-size from the peak once a week of runs is measured.
     tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "6144M" "8192M") writesMedia) {
+      # The flow re-injects HDR10+ and Dolby Vision after an encode (mkvmerge
+      # comes with the package).
+      path = [
+        pkgs.hdr10plus_tool
+        pkgs.dovi-tool
+      ];
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
       serviceConfig.SupplementaryGroups = [
         "media"
-        "render" # /dev/dri for av1_qsv
+        "render" # /dev/dri for QSV
         "video"
       ];
     };

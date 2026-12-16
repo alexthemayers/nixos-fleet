@@ -5,8 +5,8 @@
   <FallbackFontPath />
   <EnableFallbackFont>false</EnableFallbackFont>
   <EnableAudioVbr>false</EnableAudioVbr>
-  <DownMixAudioBoost>2</DownMixAudioBoost>
-  <DownMixStereoAlgorithm>None</DownMixStereoAlgorithm>
+  <DownMixAudioBoost>1</DownMixAudioBoost>
+  <DownMixStereoAlgorithm>Rfc7845</DownMixStereoAlgorithm>
   <MaxMuxingQueueSize>2048</MaxMuxingQueueSize>
   <EnableThrottling>true</EnableThrottling>
   <ThrottleDelaySeconds>180</ThrottleDelaySeconds>
