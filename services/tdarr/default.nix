@@ -9,6 +9,13 @@ let
   '';
 in
 {
+  # The plan asks Radarr or Sonarr for a file's original language. Their own
+  # config.xml, handed over as a credential: no copy in sops or the store.
+  systemd.services.tdarr-node-main.serviceConfig.LoadCredential = [
+    "radarr.xml:/var/lib/radarr/.config/Radarr/config.xml"
+    "sonarr.xml:/var/lib/sonarr/.config/NzbDrone/config.xml"
+  ];
+
   # The flow's last step tells Radarr or Sonarr. Their API keys come from their
   # own config.xml at run time: no copy in git, sops or the store. They reach
   # jq on stdin and curl in the request body, never a command line.

@@ -1,11 +1,12 @@
 // Fleet plan (Tdarr Custom JS, after Begin Command). Docs: docs/services/tdarr.md.
 // Decides audio, subtitles and video in one pass over the file's streams.
 // Audio: the original language as the default, plus English. The original is
-// in movie.nfo, or the show's tvshow.nfo, when the NFO has one (Jellyfin's
-// saver drops it); an anime NFO without one is Japanese. Lacking it, a file
-// with English audio keeps English first (the profiles demand English but for
-// anime; MULTi releases put a dub first: Peaky Blinders' Italian) and the first
-// track's language second. A file with neither its original nor English (an
+// TMDb's, from the Radarr or Sonarr that holds the file: never an NFO, which
+// lacks it from an arr's write until Jellyfin's next (The Boy and the Heron
+// went French-only, 2026-12-17). An arr without one: a file with English audio
+// keeps English first (the profiles demand English but for anime; MULTi
+// releases put a dub first: Peaky Blinders' Italian) and the first track's
+// language second. A file with neither its original nor English (an
 // untagged German Joy of Painting) is the wrong release: the plan fails, and
 // TdarrErrors says so. Per language, the track with the most channels (then
 // lossless, then bitrate). AAC, AC3, E-AC3, MP3 and Opus are copied; anything
@@ -61,18 +62,39 @@ function canon(language) {
   }
 }
 
-// TMDb's code for the original language from the NFO `name` beside the file or
-// a folder up (a season folder's show), or null.
-function nfoLanguage(file, name) {
-  for (const dir of [path.dirname(file), path.dirname(path.dirname(file))]) {
+// The original language as Radarr or Sonarr names it ("Japanese"), for the
+// movie or show whose folder holds the file; null if it has none. Each one's
+// config.xml, a credential of this service, holds its API key.
+async function arrLanguage(file, episode) {
+  const [port, list, xml] = episode ? [8989, "series", "sonarr.xml"] : [7878, "movie", "radarr.xml"];
+  const conf = fs.readFileSync(path.join(process.env.CREDENTIALS_DIRECTORY, xml), "utf8");
+  const headers = { "X-Api-Key": conf.match(/<ApiKey>([^<]+)</)[1] };
+  for (let tries = 1; ; tries++) {
     try {
-      const m = fs.readFileSync(path.join(dir, name), "utf8").match(/<originallanguage>([^<]+)</);
-      if (m) return m[1].trim().toLowerCase();
+      const res = await fetch(`http://127.0.0.1:${port}/api/v3/${list}`, { headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const item = (await res.json()).find((x) => file.startsWith(`${x.path}/`));
+      const name = item && item.originalLanguage && item.originalLanguage.name;
+      return name && name !== "Unknown" ? name : null;
     } catch (e) {
-      // no NFO here
+      if (tries === 10) throw new Error(`${list} from 127.0.0.1:${port}: ${e.message}`);
+      await new Promise((ok) => setTimeout(ok, 6000)); // an arr that starts with this node
     }
   }
-  return null;
+}
+
+// ICU's names that the arrs write otherwise; a Cantonese track counts for a
+// Chinese film, a Dutch one for a Flemish.
+const SAME = { Bangla: "Bengali", Filipino: "Tagalog", Cantonese: "Chinese", Flemish: "Dutch" };
+
+// A language code's name as the arrs write it: "Japanese" for "ja".
+function languageName(code) {
+  try {
+    const name = new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+    return SAME[name] || name;
+  } catch (e) {
+    return null; // not a language code
+  }
 }
 
 function bitrate(stream) {
@@ -116,22 +138,21 @@ module.exports = async (args) => {
   const pool = main.length ? main : audio;
   const pick = (want) => pool.filter(want).sort(better)[0];
   const episode = /\/(series|anime|documentaries)\//.test(src); // Sonarr's root folders
-  const nfoName = episode ? "tvshow.nfo" : "movie.nfo";
-  const fromNfo = nfoLanguage(src, nfoName);
-  const nfo = fromNfo || (/\/anime\//.test(src) ? "ja" : null);
-  const want = nfo === "cn" ? ["zh", "yue"] : [canon(nfo)]; // TMDb's "cn" is Cantonese
-  const listed = nfo && pool.find((s) => want.includes(lang(s)));
+  const arr = episode ? "Sonarr" : "Radarr";
+  const named = await arrLanguage(src, episode); // "Portuguese (Brazil)"
+  const base = named && named.replace(/ \(.*\)$/, ""); // "Portuguese"
+  const original = base && (SAME[base] || base);
+  const listed = original && pool.find((s) => languageName(lang(s)) === original);
   const has = (l) => pool.some((s) => lang(s) === l);
-  if (nfo && !listed && !has("en") && !has("und")) { // untagged audio gets the benefit of the doubt
-    throw new Error(`Audio is ${[...new Set(pool.map(lang))].join(", ")}: neither the original (${nfo}) nor English. `
+  if (original && !listed && !has("en") && !has("und")) { // untagged audio gets the benefit of the doubt
+    throw new Error(`Audio is ${[...new Set(pool.map(lang))].join(", ")}: neither the original (${named}) nor English. `
       + "The wrong release: blocklist it and its copies from other indexers in the arr, and search again.");
   }
   let languages = [lang(pool[0]), "en"];
   if (listed) languages = [lang(listed), "en"];
   else if (has("en")) languages = ["en", lang(pool[0])];
   languages = [...new Set(languages)];
-  const from = fromNfo ? nfoName : "the anime folder";
-  log(`Languages: ${languages.join(", ")} (${listed ? `original from ${from}` : nfo ? `original ${nfo}, from ${from}, not in the file` : `no original in ${nfoName}`})`);
+  log(`Languages: ${languages.join(", ")} (${named ? `original ${named}, from ${arr}${listed ? "" : ", not in the file"}` : `no original in ${arr}`})`);
   const keep = languages.map((l) => pick((s) => lang(s) === l)).filter(Boolean);
   let restBps = 0; // everything but the video, in the output
   audio.filter((s) => !keep.includes(s)).forEach((s) => { s.removed = true; changes.add("audio dropped"); });

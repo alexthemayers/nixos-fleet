@@ -11,8 +11,8 @@ writes it into Tdarr's DB on deploy, so edits in Tdarr's UI are lost; a deploy r
 Per file:
 1. **Leave alone:** below 720p, no video or audio, `FLEET_ENCODE=3` (done), nothing to change, or only
    flags: `mkvpropedit` sets those in place (no rewrite, so no second copy in the day's snapshot).
-2. **Audio:** original language default (`movie.nfo`, `tvshow.nfo`; anime without one: Japanese), plus
-   English; none known: English first. Neither in the file: the plan fails (wrong release, TdarrErrors).
+2. **Audio:** original language default (the arr's, by API; its `config.xml` a credential), plus English;
+   none known: English first. Neither in the file: the plan fails (wrong release, TdarrErrors).
    Per language the track with most channels. AAC/AC3/E-AC3/MP3/Opus copied; TrueHD, DTS, FLAC,
    PCM become AAC 5.1 640k (128k a channel below 6). No DRC, no gain, no stereo track.
 3. **Subtitles:** text and PGS kept (`mov_text` becomes SRT); DVD, DVB, unreadable dropped. None default
@@ -27,4 +27,4 @@ Per file:
 
 Gotchas:
 - Cache `/mnt/nfs/media/tdarr-cache` is on `hdd/media` (a replace is a rename); originals live on 7 days in its snapshot.
-- Jellyfin's NFO saver drops `<originallanguage>` (2026-12-16: 83 of 228 `movie.nfo`, 69 of 92 `tvshow.nfo` kept it).
+- Only Jellyfin writes `<originallanguage>` in an NFO; an arr's rewrite (every import) drops it until Jellyfin's next.
