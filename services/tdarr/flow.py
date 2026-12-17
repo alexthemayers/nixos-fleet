@@ -43,9 +43,9 @@ nodes = {
     # the video engine twice (2026-12-15), failing every other GPU job until
     # killed; VAAPI decoded the same file cleanly each time.
     "fHealth": ("runHealthCheck", "1.0.0", "Thorough health check", {"type": "thorough", "gpuAcceleration": "vaapi"}, 0),
-    "fBudget": ("checkOverallBitrate", "1.0.0", "Within its budget?",
-                {"unit": "mbps", "greaterThan": "0", "lessThan": "{{{args.variables.user.fleetBudgetMbps}}}"}, 0),
-    "fFailBudget": ("failFlow", "1.0.0", "Over budget", {"reason": "Output is over its budget (the plan logs it)"}, 1),
+    "fBudget": ("checkOverallBitrate", "1.0.0", "Within its budget, +15%?",
+                {"unit": "mbps", "greaterThan": "0", "lessThan": "{{{args.variables.user.fleetLimitMbps}}}"}, 0),
+    "fFailBudget": ("failFlow", "1.0.0", "Over budget", {"reason": "Output is over its budget +15% (the plan logs it)"}, 1),
     "fAudioCount": ("checkStreamsCount", "1.0.0", "Output has audio?", {"streamType": "audio", "streamsTarget": "1"}, 0),
     "fFailAudio": ("failFlow", "1.0.0", "No audio", {"reason": "Output has no audio"}, 1),
     # 110%: a remux stores mkvmerge's zlib-compressed PGS raw (Sweeney Todd, 40 tracks: +2.1%).
