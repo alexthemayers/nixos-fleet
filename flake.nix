@@ -111,7 +111,7 @@
             pkgs.gnutar
             pkgs.bzip2
             pkgs.nurl
-            pkgs.prefetch-yarn-deps
+            (import ./packages/gitlab pkgs).gitlab-yarn-berry-fetcher
           ];
         };
         # `nix develop -c make ci` runs every CI gate locally.

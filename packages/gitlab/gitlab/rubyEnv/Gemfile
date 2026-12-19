@@ -30,6 +30,10 @@ gem 'zeitwerk', '= 2.6.18', feature_category: :rails_platform
 gem 'activerecord-gitlab', path: 'gems/activerecord-gitlab', feature_category: :rails_platform
 gem 'gitlab-database-data_isolation', path: 'gems/gitlab-database-data_isolation', feature_category: :organization
 gem 'gitlab-platform-database', path: 'gems/gitlab-platform-database', feature_category: :database
+gem 'gitlab-database-upgrade_estimate',
+  path: 'gems/gitlab-database-upgrade_estimate',
+  require: false,
+  feature_category: :database
 
 gem 'action_dispatch-draw_all',
   path: 'gems/action_dispatch-draw_all',
@@ -38,6 +42,8 @@ gem 'action_dispatch-draw_all',
 
 # Need by Rails
 gem 'drb', '~> 2.2', feature_category: :rails_platform
+# ActiveSupport no longer depends on it since Rails 8.1
+gem 'benchmark', '~> 0.5.0', feature_category: :rails_platform
 
 gem 'bootsnap', '~> 1.26.0', require: false, feature_category: :rails_platform
 
@@ -57,6 +63,7 @@ group :monorepo do
   gem 'gitlab-configs', path: 'gems/gitlab-configs', feature_category: :settings
   gem 'gitlab-banzai', path: 'gems/gitlab-banzai', feature_category: :markdown
   gem 'gitlab-diff', path: 'gems/gitlab-diff', feature_category: :source_code_management
+  gem 'gitlab-ci-config', path: 'gems/gitlab-ci-config', require: false, feature_category: :pipeline_composition
   gem 'gitlab-mfe', path: 'gems/gitlab-mfe', feature_category: :compliance_management
 end
 
@@ -69,7 +76,7 @@ gem 'gitlab-secret_detection', '< 1.0', feature_category: :secret_detection
 # Responders respond_to and respond_with
 gem 'responders', '~> 3.0', feature_category: :rails_platform
 
-gem 'sprockets', '~> 3.7.0', feature_category: :rails_platform
+gem 'sprockets', '~> 4.2', feature_category: :rails_platform
 gem 'sprockets-rails', '~>  3.5.1', feature_category: :rails_platform
 
 gem 'view_component', '~> 4.12.0', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
@@ -84,7 +91,7 @@ gem 'logger', '~> 1.7.0', feature_category: :shared # rubocop:todo Gemfile/Missi
 
 # Authorization
 gem 'declarative_policy', '~> 2.3.0', feature_category: :permissions
-gem 'gitlab-glaz', '~> 2.2.0', feature_category: :permissions
+gem 'gitlab-glaz', '~> 2.3.0', feature_category: :permissions
 
 # For source code paths mapping
 gem 'coverband', '6.2.2', require: false, feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
@@ -116,7 +123,7 @@ gem 'omniauth-oauth2-generic', '~> 0.2.2', feature_category: :system_access
 gem 'omniauth-shibboleth-redux', '~> 2.0', require: 'omniauth-shibboleth', feature_category: :system_access
 # See vendor/gems/omniauth_crowd/README.md
 gem 'omniauth_crowd', '~> 2.4.0', path: 'vendor/gems/omniauth_crowd', feature_category: :system_access
-gem 'omniauth_openid_connect', '~> 0.8.0', feature_category: :system_access
+gem 'omniauth_openid_connect', '~> 0.8.2', feature_category: :system_access
 # Locked until Ruby 3.0 upgrade since upgrading will pull in an updated net-smtp gem.
 # See https://docs.gitlab.com/ee/development/emails.html#rationale.
 gem 'openid_connect', '~> 2.3.0', feature_category: :system_access
@@ -155,7 +162,7 @@ gem 'browser', '~> 5.3.1', feature_category: :shared # rubocop:todo Gemfile/Miss
 gem 'ohai', '~> 19.1.16', require: false, feature_category: :service_ping
 
 # GPG
-gem 'gpgme', '~> 2.0.27', feature_category: :source_code_management
+gem 'gpgme', '~> 2.1.2', feature_category: :source_code_management
 
 # LDAP Auth
 # GitLab fork with several improvements to original library. For full list of changes
@@ -167,7 +174,7 @@ gem 'net-ldap', '~> 0.20.0', feature_category: :system_access
 gem 'grape', '~> 3.2', feature_category: :api
 gem 'grape-entity', '~> 1.1.0', feature_category: :api
 gem 'grape-path-helpers', '~> 2.1', feature_category: :api
-gem 'gitlab-grape-openapi', '~> 0.8.0', feature_category: :api
+gem 'gitlab-grape-openapi', '~> 0.12.1', feature_category: :api
 gem 'rack-cors', '~> 2.0.1', require: 'rack/cors', feature_category: :api
 
 # GraphQL API
@@ -179,6 +186,10 @@ gem 'gitlab-iam-grpc',
   path: 'vendor/gems/gitlab-iam-grpc',
   require: 'gitlab-iam-grpc',
   feature_category: :system_access
+gem 'gitlab-policy-platform-grpc',
+  path: 'vendor/gems/gitlab-policy-platform-grpc',
+  require: 'gitlab-policy-platform-grpc',
+  feature_category: :security_policy_management
 
 # Cells
 gem 'gitlab-topology-service-client', '~> 0.1',
@@ -214,7 +225,7 @@ gem 'prawn-svg', feature_category: :vulnerability_management
 # for backups
 gem 'fog-aws', '~> 3.26', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 gem 'fog-core', '~> 2.5', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
-gem 'fog-google', '~> 1.29.0', require: 'fog/google', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
+gem 'fog-google', '~> 1.32.0', require: 'fog/google', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 gem 'fog-local', '~> 0.8', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 # NOTE:
 # the fog-aliyun gem since v0.4 pulls in aliyun-sdk transitively, which monkey-patches
@@ -223,14 +234,14 @@ gem 'fog-local', '~> 0.8', feature_category: :shared # rubocop:todo Gemfile/Miss
 # We may want to update this dependency if this is ever addressed upstream, e.g. via
 # https://github.com/aliyun/aliyun-oss-ruby-sdk/pull/93
 gem 'fog-aliyun', '~> 0.4', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
-gem 'gitlab-fog-azure-rm', '~> 2.5.0', require: 'fog/azurerm', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
+gem 'gitlab-fog-azure-rm', '~> 2.6.0', require: 'fog/azurerm', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 # Azure/Microsoft Entra credential acquisition, used for passwordless Redis
 # authentication. Required explicitly by the code that uses it.
-gem 'az-identity', '~> 0.1', require: false, feature_category: :redis
+gem 'az-identity', '~> 0.2', require: false, feature_category: :redis
 
 # Rotating-token (cloud identity) Redis authentication: the credentials
 # provider registry plus the redis-client re-auth middleware.
-gem 'redis-cloud-auth', '~> 0.1', require: 'redis_cloud_auth', feature_category: :redis
+gem 'redis-cloud-auth', '~> 0.2', require: 'redis_cloud_auth', feature_category: :redis
 
 # for Google storage
 
@@ -261,16 +272,16 @@ gem 'seed-fu', '~> 2.3.7', feature_category: :shared # rubocop:todo Gemfile/Miss
 gem 'elasticsearch-model', '~> 7.2', feature_category: :global_search
 gem 'elasticsearch-rails', '~> 7.2', require: 'elasticsearch/rails/instrumentation', feature_category: :global_search
 gem 'elasticsearch-api', '7.17.11', feature_category: :global_search
-gem 'aws-sdk-core', '~> 3.254.0', feature_category: :global_search
+gem 'aws-sdk-core', '~> 3.269.0', feature_category: :global_search
 gem 'aws-sdk-cloudformation', '~> 1', feature_category: :global_search
-gem 'aws-sdk-s3', '~> 1.229.0', feature_category: :global_search
+gem 'aws-sdk-s3', '~> 1.243.0', feature_category: :global_search
 gem 'faraday-typhoeus', '~> 1.1', feature_category: :global_search
 gem 'faraday_middleware-aws-sigv4', '~> 1.0.1', feature_category: :global_search
 # Used with Elasticsearch to support http keep-alive connections
 gem 'typhoeus', '~> 1.4.0', feature_category: :global_search
 
 gem 'gitlab-active-context', path: 'gems/gitlab-active-context', require: 'active_context',
-  feature_category: :global_search
+  feature_category: :semantic_code_search
 
 # Markdown and HTML processing
 gem 'html-pipeline', '~> 2.14.3', feature_category: :markdown
@@ -288,12 +299,12 @@ gem 'asciidoctor-kroki', '~> 0.10.0', require: false, feature_category: :markdow
 gem 'rouge', '~> 5.0', feature_category: :markdown
 gem 'truncato', '~> 0.7.13', feature_category: :team_planning
 gem 'nokogiri', '~> 1.18', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
-gem 'gitlab-glfm-markdown', '~> 0.0.48', feature_category: :markdown
+gem 'gitlab-glfm-markdown', '~> 0.1.7', feature_category: :markdown
 gem 'tanuki_emoji', '~> 0.13', feature_category: :markdown
 gem 'unicode-emoji', '~> 4.0', feature_category: :markdown
 
 # Calendar rendering
-gem 'icalendar', '~> 2.12.0', feature_category: :team_planning
+gem 'icalendar', '~> 2.13.0', feature_category: :team_planning
 
 # Diffs
 gem 'diffy', '~> 3.4', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
@@ -340,7 +351,8 @@ gem 're2', '~> 2.15', feature_category: :shared # rubocop:todo Gemfile/MissingFe
 
 # Misc
 
-gem 'semver_dialects', '~> 4.1', feature_category: :software_composition_analysis
+# Pinned until the License DB exporter uses the same tokenization: https://gitlab.com/gitlab-org/gitlab/-/work_items/645618
+gem 'semver_dialects', '4.1.3', feature_category: :software_composition_analysis
 gem 'version_sorter', '~> 2.3', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 gem 'csv_builder', path: 'gems/csv_builder', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
@@ -404,7 +416,7 @@ gem 'rack-proxy', '~> 0.8.0', feature_category: :shared # rubocop:todo Gemfile/M
 gem 'cssbundling-rails', '1.4.3', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 gem 'terser', '1.0.2', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
-gem 'click_house-client', '0.12.0', feature_category: :database
+gem 'click_house-client', '0.14.0', feature_category: :database
 
 # NATS JetStream client, used for audit event streaming
 gem 'nats-pure', '~> 2.5.0', feature_category: :audit_events
@@ -447,7 +459,7 @@ gem 'premailer-rails', '~> 1.12.0', feature_category: :notifications
 # Mobile push notifications via APNs (GitLab mobile app prototype)
 gem 'apnotic', '~> 1.8', require: false, feature_category: :notifications
 
-gem 'gitlab-labkit', '~> 5.8.0', feature_category: :error_budgets
+gem 'gitlab-labkit', '~> 5.13.0', feature_category: :error_budgets
 gem 'thrift', '~> 0.22.0', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
 # I18n
@@ -471,7 +483,7 @@ gem 'snowplow-tracker', '~> 0.8.0', feature_category: :application_instrumentati
 
 # Metrics
 gem 'webrick', '~> 1.9.0', require: false, feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
-gem 'prometheus-client-mmap', '~> 1.6.0', require: 'prometheus/client', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
+gem 'prometheus-client-mmap', '~> 1.8.0', require: 'prometheus/client', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
 # Event-driven reactor for Ruby
 # Required manually in config/initializers/require_async_gem
@@ -537,7 +549,7 @@ group :development do
 
   gem 'listen', '~> 3.7', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
-  gem 'ruby-lsp', "~> 0.26.4", require: false, feature_category: :tooling
+  gem 'ruby-lsp', "~> 0.26.11", require: false, feature_category: :tooling
 
   gem 'ruby-lsp-rails', "~> 0.4.8", feature_category: :tooling
 
@@ -573,7 +585,7 @@ group :development, :test do
   gem 'spring', '~> 4.3.0', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
   gem 'spring-commands-rspec', '~> 1.0.4', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
-  gem 'gitlab-styles', '~> 14.1', feature_category: :tooling, require: false
+  gem 'gitlab-styles', '~> 15.0', feature_category: :tooling, require: false
   gem 'haml_lint', '~> 0.75', feature_category: :tooling, require: false
   gem 'keela', '~> 0.6.0', feature_category: :tooling, require: false
 
@@ -605,14 +617,13 @@ group :development, :test do
   gem 'yard', '~> 0.9', require: false, feature_category: :tooling
 
   # Gems required for Dangerfile
-  gem 'gitlab-dangerfiles', '~> 4.14.0', require: false, feature_category: :tooling
+  gem 'gitlab-dangerfiles', '~> 4.16.0', require: false, feature_category: :tooling
   gem 'danger', '~> 9.6', require: false, feature_category: :tooling
   gem 'danger-gitlab', '~> 10.0', require: false, feature_category: :tooling
 
   # Gems required for code coverage
   gem 'simplecov', '~> 1.3', require: false, feature_category: :tooling
   gem 'simplecov-lcov', '~> 0.8.0', require: false, feature_category: :tooling
-  gem 'simplecov-cobertura', '~> 4.0', require: false, feature_category: :tooling
   gem 'undercover', '~> 0.9.0', require: false, feature_category: :tooling
 
   # Gems required in various pipelines
@@ -648,7 +659,7 @@ group :test do
   # Moved in `test` because https://gitlab.com/gitlab-org/gitlab/-/issues/217527
   gem 'derailed_benchmarks', require: false, feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
-  gem 'gitlab_quality-test_tooling', '~> 3.23.1', require: false, feature_category: :tooling
+  gem 'gitlab_quality-test_tooling', '~> 3.25.0', require: false, feature_category: :tooling
 
   # Test execution result export
   gem 'gitlab-rspec-metrics-exporter', '~> 0.2.0', require: false, feature_category: :tooling
@@ -658,7 +669,7 @@ gem 'octokit', '~> 9.0', feature_category: :importers
 # Needed by octokit: https://github.com/octokit/octokit.rb/pull/1688
 gem 'faraday-multipart', '~> 1.0', feature_category: :importers
 
-gem 'gitlab-mail_room', '~> 1.1.0', require: 'mail_room', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
+gem 'gitlab-mail_room', '~> 1.2.1', require: 'mail_room', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
 gem 'email_reply_trimmer', '~> 0.4.0', feature_category: :team_planning
 gem 'html2text', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
@@ -681,13 +692,13 @@ gem 'sys-filesystem', '~> 1.5.0', feature_category: :shared # rubocop:todo Gemfi
 gem 'net-ntp', feature_category: :geo_replication
 
 # SSH keys support
-gem 'ssh_data', '~> 2.0', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
+gem 'ssh_data', '~> 2.1', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
 # Spamcheck GRPC protocol definitions
 gem 'spamcheck', '~> 1.3.0', feature_category: :insider_threat
 
 # Gitaly GRPC protocol definitions
-gem 'gitaly', '~> 19.5.0', feature_category: :gitaly
+gem 'gitaly', '~> 19.6.0', feature_category: :gitaly
 
 # KAS GRPC protocol definitions
 gem 'gitlab-kas-grpc', '~> 19.4.0-rc1', feature_category: :deployment_management
@@ -705,7 +716,7 @@ gem 'toml-rb', '~> 4.1', feature_category: :shared # rubocop:todo Gemfile/Missin
 gem 'flipper', '~> 1.3.6', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 gem 'flipper-active_record', '~> 1.3.6', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 gem 'flipper-active_support_cache_store', '~> 1.3.6', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
-gem 'gitlab-experiment', '~> 2.0.0', feature_category: :acquisition
+gem 'gitlab-experiment', '~> 2.1.0', feature_category: :acquisition
 
 # Structured logging
 gem 'lograge', '~> 0.5', feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
@@ -810,11 +821,11 @@ gem 'paper_trail', '~> 17.0', feature_category: :workspaces
 
 gem "i18n_data", "~> 0.13.1", feature_category: :system_access
 
-gem "gitlab-cloud-connector", "~> 1.54", require: 'gitlab/cloud_connector', feature_category: :plan_provisioning
+gem "gitlab-cloud-connector", "~> 1.56", require: 'gitlab/cloud_connector', feature_category: :plan_provisioning
 
 gem "gvltools", "~> 0.5.0", feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/issues/581839
 
-gem 'gitlab_query_language', '~> 0.42.0', feature_category: :integrations
+gem 'gitlab_query_language', '~> 0.44.0', feature_category: :integrations
 
 # standard Gem, version increase to resolve vulnerabilities
 gem "zlib", "~> 3.2", ">= 3.2.3", feature_category: :shared # rubocop:todo Gemfile/MissingFeatureCategory -- https://gitlab.com/gitlab-org/gitlab/-/work_items/596593

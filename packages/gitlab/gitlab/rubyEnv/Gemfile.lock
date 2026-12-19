@@ -36,6 +36,7 @@ PATH
       activerecord
       activesupport
       aws-sdk-core
+      benchmark
       connection_pool
       elasticsearch
       faraday-typhoeus
@@ -65,7 +66,7 @@ PATH
       mutex_m (~> 0.3)
       parallel (~> 1.19)
       pg (~> 1.6.1)
-      rack (~> 2.2.9)
+      rack (>= 2.2.9, < 4)
       rainbow (~> 3.0)
       rexml (~> 3.4.0)
       thor (~> 1.3)
@@ -114,6 +115,14 @@ PATH
     gitlab-cells-http_router (0.1.0)
 
 PATH
+  remote: gems/gitlab-ci-config
+  specs:
+    gitlab-ci-config (0.1.0)
+      activesupport (>= 7.2)
+      gitlab-safe_request_store (~> 0.1)
+      gitlab-utils (~> 0.1)
+
+PATH
   remote: gems/gitlab-configs
   specs:
     gitlab-configs (0.1.0)
@@ -124,6 +133,11 @@ PATH
   specs:
     gitlab-database-data_isolation (0.1.0)
       activerecord (>= 7)
+
+PATH
+  remote: gems/gitlab-database-upgrade_estimate
+  specs:
+    gitlab-database-upgrade_estimate (0.1.0)
 
 PATH
   remote: gems/gitlab-declarative_enum
@@ -173,18 +187,22 @@ PATH
   remote: gems/gitlab-platform-core
   specs:
     gitlab-platform-core (0.1.0)
+      activesupport (>= 7.2)
+      gitlab-utils (~> 0.1)
 
 PATH
   remote: gems/gitlab-platform-database
   specs:
     gitlab-platform-database (0.1.0)
       activerecord (>= 7.2)
+      pg (~> 1.6.1)
 
 PATH
   remote: gems/gitlab-policy-store
   specs:
     gitlab-policy-store (0.1.0)
-      gitlab-glaz (~> 2.0)
+      gitlab-glaz (~> 2.3)
+      re2 (~> 2.15)
 
 PATH
   remote: gems/gitlab-rspec_flaky
@@ -207,7 +225,7 @@ PATH
   remote: gems/gitlab-safe_request_store
   specs:
     gitlab-safe_request_store (0.1.0)
-      rack (~> 2.2.8)
+      rack (>= 2.2.8, < 4)
       request_store
 
 PATH
@@ -284,6 +302,13 @@ PATH
       grpc
 
 PATH
+  remote: vendor/gems/gitlab-policy-platform-grpc
+  specs:
+    gitlab-policy-platform-grpc (0.1.0)
+      google-protobuf
+      grpc
+
+PATH
   remote: vendor/gems/gitlab-topology-service-client
   specs:
     gitlab-topology-service-client (0.1)
@@ -350,7 +375,7 @@ GEM
       nkf
       rexml
     RedCloth (4.3.4)
-    acme-client (2.0.35)
+    acme-client (2.0.36)
       base64 (~> 0.2)
       faraday (>= 1.0, < 3.0.0)
       faraday-retry (>= 1.0, < 3.0.0)
@@ -475,24 +500,25 @@ GEM
       actionmailer (>= 7.1.0)
       aws-sdk-ses (~> 1, >= 1.50.0)
       aws-sdk-sesv2 (~> 1, >= 1.34.0)
-    aws-eventstream (1.3.0)
+    aws-eventstream (1.4.1)
     aws-partitions (1.1001.0)
     aws-sdk-cloudformation (1.157.0)
       aws-sdk-core (~> 3, >= 3.254.0)
       aws-sigv4 (~> 1.5)
-    aws-sdk-core (3.254.1)
-      aws-eventstream (~> 1, >= 1.3.0)
+    aws-sdk-core (3.269.0)
+      aws-eventstream (~> 1, >= 1.4.1)
       aws-partitions (~> 1, >= 1.992.0)
       aws-sigv4 (~> 1.9)
       base64
       bigdecimal
       jmespath (~> 1, >= 1.6.1)
       logger
+      rexml (~> 3.4, >= 3.4.2)
     aws-sdk-kms (1.76.0)
       aws-sdk-core (~> 3, >= 3.188.0)
       aws-sigv4 (~> 1.1)
-    aws-sdk-s3 (1.229.0)
-      aws-sdk-core (~> 3, >= 3.254.1)
+    aws-sdk-s3 (1.243.0)
+      aws-sdk-core (~> 3, >= 3.269.0)
       aws-sdk-kms (~> 1)
       aws-sigv4 (~> 1.5)
     aws-sdk-ses (1.101.0)
@@ -507,7 +533,7 @@ GEM
       dumb_delegator
     axe-core-rspec (4.12.0)
       axe-core-api (= 4.12.0)
-    az-identity (0.1.0)
+    az-identity (0.3.0)
       base64
       faraday (~> 2.0)
     babosa (2.0.0)
@@ -575,7 +601,7 @@ GEM
       cork
       nap
       open4 (~> 1.3)
-    click_house-client (0.12.0)
+    click_house-client (0.14.0)
       activerecord (>= 7.0, < 9.0)
       activesupport (>= 7.0, < 9.0)
       addressable (~> 2.8)
@@ -617,14 +643,14 @@ GEM
     csv (3.3.0)
     cvss-suite (4.1.3)
       bigdecimal (~> 3.1)
-    danger (9.6.1)
+    danger (9.6.2)
       base64 (~> 0.2)
       claide (~> 1.0)
       claide-plugins (>= 0.9.2)
       colored2 (>= 3.1, < 5)
       cork (~> 0.1)
       faraday (>= 0.9.0, < 3.0)
-      faraday-http-cache (~> 2.0)
+      faraday-http-cache (>= 2.0, < 4.0)
       git (>= 1.13)
       kramdown (>= 2.5.1, < 3.0)
       kramdown-parser-gfm (~> 1.0)
@@ -664,10 +690,10 @@ GEM
       ruby-statistics (>= 4.0.1)
       ruby2_keywords
       thor (>= 0.19, < 2)
-    devfile (0.5.5)
-    devfile (0.5.5-aarch64-linux)
-    devfile (0.5.5-arm64-darwin)
-    devfile (0.5.5-x86_64-linux)
+    devfile (0.5.6)
+    devfile (0.5.6-aarch64-linux)
+    devfile (0.5.6-arm64-darwin)
+    devfile (0.5.6-x86_64-linux)
     device_detector (1.1.3)
     devise (4.9.4)
       bcrypt (~> 3.0)
@@ -718,7 +744,7 @@ GEM
       dry-logic (~> 1.4)
       zeitwerk (~> 2.6)
     dumb_delegator (1.0.0)
-    duo_api (1.5.1)
+    duo_api (1.6.0)
       base64 (>= 0.2.0)
     ed25519 (1.4.0)
     elasticsearch (7.17.11)
@@ -780,11 +806,11 @@ GEM
     faraday-typhoeus (1.1.0)
       faraday (~> 2.0)
       typhoeus (~> 1.4)
-    faraday_middleware-aws-sigv4 (1.0.1)
+    faraday_middleware-aws-sigv4 (1.0.2)
       aws-sigv4 (~> 1.0)
       faraday (>= 2.0, < 3)
     fast_blank (1.0.1)
-    fast_gettext (4.1.0)
+    fast_gettext (4.4.0)
       prime
       racc
     ffaker (2.25.0)
@@ -819,7 +845,7 @@ GEM
       fog-json
       ipaddress (~> 0.8)
       xml-simple (~> 1.1)
-    fog-aws (3.33.4)
+    fog-aws (3.33.5)
       base64 (>= 0.2, < 0.4)
       fog-core (~> 2.6)
       fog-json (~> 1.1)
@@ -829,7 +855,7 @@ GEM
       excon (~> 1.0)
       formatador (>= 0.2, < 2.0)
       mime-types
-    fog-google (1.29.4)
+    fog-google (1.32.0)
       addressable (>= 2.7.0)
       fog-core (~> 2.5)
       fog-json (~> 1.2)
@@ -884,7 +910,7 @@ GEM
     git (1.19.1)
       addressable (~> 2.8)
       rchardet (~> 1.8)
-    gitaly (19.5.2)
+    gitaly (19.6.1)
       grpc (~> 1.0)
     gitlab (6.1.0)
       base64
@@ -892,21 +918,22 @@ GEM
       terminal-table (>= 1.5.1)
     gitlab-chronic (0.10.6)
       numerizer (~> 0.2)
-    gitlab-cloud-connector (1.54.0)
+    gitlab-cloud-connector (1.56.0)
       activesupport (>= 7.0)
       jwt (~> 2.10, >= 2.10.3)
     gitlab-crystalball (1.1.3)
       git (< 4)
       ostruct (< 1)
-    gitlab-dangerfiles (4.14.0)
-      danger (>= 9.3.0)
+    gitlab-dangerfiles (4.16.0)
+      danger (>= 9.6.2)
       danger-gitlab (>= 8.0.0)
       rake (~> 13.0)
     gitlab-email_handler (0.1.0)
-    gitlab-experiment (2.0.0)
+    gitlab-experiment (2.1.0)
       activesupport (>= 3.0)
       request_store (>= 1.0)
-    gitlab-fog-azure-rm (2.5.2)
+    gitlab-fog-azure-rm (2.6.0)
+      az-identity (~> 0.3)
       base64
       faraday (~> 2.0)
       faraday-follow_redirects (~> 0.5.0)
@@ -916,39 +943,39 @@ GEM
       mime-types
       net-http-persistent (~> 4.0)
       nokogiri (~> 1, >= 1.10.8)
-    gitlab-glaz (2.2.0)
+    gitlab-glaz (2.3.0)
       google-protobuf (~> 4.35)
       rb_sys (~> 0.9.128)
-    gitlab-glaz (2.2.0-aarch64-linux-gnu)
+    gitlab-glaz (2.3.0-aarch64-linux-gnu)
       google-protobuf (~> 4.35)
       rb_sys (~> 0.9.128)
-    gitlab-glaz (2.2.0-arm64-darwin)
+    gitlab-glaz (2.3.0-arm64-darwin)
       google-protobuf (~> 4.35)
       rb_sys (~> 0.9.128)
-    gitlab-glaz (2.2.0-x86_64-darwin)
+    gitlab-glaz (2.3.0-x86_64-darwin)
       google-protobuf (~> 4.35)
       rb_sys (~> 0.9.128)
-    gitlab-glaz (2.2.0-x86_64-linux-gnu)
+    gitlab-glaz (2.3.0-x86_64-linux-gnu)
       google-protobuf (~> 4.35)
       rb_sys (~> 0.9.128)
-    gitlab-glfm-markdown (0.0.48)
+    gitlab-glfm-markdown (0.1.7)
       rb_sys (~> 0.9.128)
-    gitlab-glfm-markdown (0.0.48-aarch64-linux-gnu)
+    gitlab-glfm-markdown (0.1.7-aarch64-linux-gnu)
       rb_sys (~> 0.9.128)
-    gitlab-glfm-markdown (0.0.48-arm64-darwin)
+    gitlab-glfm-markdown (0.1.7-arm64-darwin)
       rb_sys (~> 0.9.128)
-    gitlab-glfm-markdown (0.0.48-x86_64-darwin)
+    gitlab-glfm-markdown (0.1.7-x86_64-darwin)
       rb_sys (~> 0.9.128)
-    gitlab-glfm-markdown (0.0.48-x86_64-linux-gnu)
+    gitlab-glfm-markdown (0.1.7-x86_64-linux-gnu)
       rb_sys (~> 0.9.128)
-    gitlab-grape-openapi (0.8.0)
-      grape (>= 2.4, < 3.3)
+    gitlab-grape-openapi (0.12.1)
+      grape (~> 3.2.0)
       grape-entity (~> 1.0)
       js_regex (~> 3.8)
     gitlab-kas-grpc (19.4.0.pre.rc1)
       google-protobuf (>= 3.25, < 5.0)
       grpc (~> 1.81)
-    gitlab-labkit (5.8.0)
+    gitlab-labkit (5.13.0)
       actionpack (>= 5.0.0, < 8.2.0)
       activesupport (>= 5.0.0, < 8.2.0)
       google-protobuf (>= 3.25, < 5.0)
@@ -962,14 +989,17 @@ GEM
       opentracing (>= 0.4, < 1)
       pg_query (>= 6.1.0, < 7.0)
       prometheus-client-mmap (>= 1.2, < 2.0)
+      re2 (>= 2.15, < 3)
       redis (> 3.0.0, < 6.0.0)
       thrift (< 0.25)
     gitlab-license (2.6.0)
-    gitlab-mail_room (1.1.0)
+    gitlab-mail_room (1.2.1)
+      az-identity (~> 0.2)
       jwt (>= 2.0, < 4)
       net-imap (>= 0.5, < 0.7)
       oauth2 (>= 2.0.9, < 3)
       redis (>= 5, < 6)
+      redis-cloud-auth (~> 0.2)
       redis-namespace (>= 1.8.2, < 2)
     gitlab-markup (2.2.0)
       RedCloth (~> 4.3)
@@ -988,7 +1018,7 @@ GEM
       activesupport (>= 5.2.0)
       rake (~> 13.0)
       snowplow-tracker (~> 0.8.0)
-    gitlab-secret_detection (0.47.0)
+    gitlab-secret_detection (0.48.0)
       grpc (>= 1.63.0, < 2)
       grpc_reflection (~> 0.1)
       parallel (~> 1)
@@ -1000,24 +1030,24 @@ GEM
       activesupport (>= 6, < 8.2)
       json_schemer (~> 2.4.0)
       mutex_m (~> 0.3.0)
-    gitlab-styles (14.1.0)
-      rubocop (= 1.81.7)
-      rubocop-capybara (= 2.21.0)
-      rubocop-factory_bot (= 2.26.1)
-      rubocop-graphql (= 1.5.4)
-      rubocop-performance (= 1.23.1)
-      rubocop-rails (= 2.29.1)
-      rubocop-rspec (= 3.4.0)
-      rubocop-rspec_rails (= 2.30.0)
-    gitlab-test-balancing (0.2.0)
-    gitlab_chronic_duration (0.12.0)
+    gitlab-styles (15.0.0)
+      rubocop (= 1.92.1)
+      rubocop-capybara (= 3.1.0)
+      rubocop-factory_bot (= 2.28.0)
+      rubocop-graphql (= 1.8.0)
+      rubocop-performance (= 1.27.0)
+      rubocop-rails (= 2.38.0)
+      rubocop-rspec (= 3.10.2)
+      rubocop-rspec_rails (= 2.33.0)
+    gitlab-test-balancing (0.2.1)
+    gitlab_chronic_duration (0.13.0)
       numerizer (~> 0.2)
     gitlab_omniauth-ldap (2.3.0)
       net-ldap (~> 0.16)
       omniauth (>= 1.3, < 3)
       pyu-ruby-sasl (>= 0.0.3.3, < 0.1)
       rubyntlm (~> 0.5)
-    gitlab_quality-test_tooling (3.23.1)
+    gitlab_quality-test_tooling (3.25.0)
       activesupport (>= 7.0)
       amatch (~> 0.4.1)
       csv (~> 3.0)
@@ -1031,15 +1061,15 @@ GEM
       rspec-parameterized (>= 1.0, < 3.0)
       table_print (= 1.5.7)
       zeitwerk (>= 2, < 3)
-    gitlab_query_language (0.42.0)
+    gitlab_query_language (0.44.0)
       rb_sys (~> 0.9.91)
-    gitlab_query_language (0.42.0-aarch64-linux-gnu)
+    gitlab_query_language (0.44.0-aarch64-linux-gnu)
       rb_sys (~> 0.9.91)
-    gitlab_query_language (0.42.0-arm64-darwin)
+    gitlab_query_language (0.44.0-arm64-darwin)
       rb_sys (~> 0.9.91)
-    gitlab_query_language (0.42.0-x86_64-darwin)
+    gitlab_query_language (0.44.0-x86_64-darwin)
       rb_sys (~> 0.9.91)
-    gitlab_query_language (0.42.0-x86_64-linux-gnu)
+    gitlab_query_language (0.44.0-x86_64-linux-gnu)
       rb_sys (~> 0.9.91)
     globalid (1.1.0)
       activesupport (>= 5.0)
@@ -1105,7 +1135,7 @@ GEM
     google-cloud-location (0.6.0)
       gapic-common (>= 0.20.0, < 2.a)
       google-cloud-errors (~> 1.0)
-    google-cloud-storage (1.62.1)
+    google-cloud-storage (1.62.2)
       addressable (~> 2.8)
       digest-crc (~> 0.4)
       google-apis-core (>= 0.18, < 2)
@@ -1153,7 +1183,7 @@ GEM
       multi_json (~> 1.11)
       os (>= 0.9, < 2.0)
       signet (>= 0.16, < 2.a)
-    gpgme (2.0.27)
+    gpgme (2.1.2)
       mini_portile2 (~> 2.7)
     grape (3.2.1)
       activesupport (>= 7.2)
@@ -1223,7 +1253,7 @@ GEM
     haml (5.2.2)
       temple (>= 0.8.0)
       tilt
-    haml_lint (0.75.0)
+    haml_lint (0.78.0)
       haml (>= 5.0)
       parallel (>= 1.10)
       rainbow
@@ -1267,11 +1297,10 @@ GEM
     i18n (1.14.8)
       concurrent-ruby (~> 1.0)
     i18n_data (0.13.1)
-    icalendar (2.12.5)
+    icalendar (2.13.0)
       base64
       ice_cube (~> 0.16)
       logger
-      ostruct
     ice_cube (0.16.4)
     invisible_captcha (2.3.0)
       rails (>= 5.2)
@@ -1352,7 +1381,7 @@ GEM
       jsonpath (~> 1.0)
       recursive-open-struct (~> 1.1, >= 1.1.1)
       rest-client (~> 2.0)
-    language_server-protocol (3.17.0.5)
+    language_server-protocol (3.17.0.6)
     launchy (2.5.2)
       addressable (~> 2.8)
     lefthook (1.13.6)
@@ -1515,12 +1544,12 @@ GEM
     octokit (9.2.0)
       faraday (>= 1, < 3)
       sawyer (~> 0.9)
-    ohai (19.1.40)
+    ohai (19.1.53)
       base64
       chef-config (>= 14.12, < 20)
       chef-utils (>= 16.0, < 20)
       ffi (>= 1.15.5)
-      ffi-yajl (>= 2.2, < 3.0)
+      ffi-yajl (>= 2.2, < 4.0, != 3.0.0)
       ipaddress
       mixlib-cli (>= 1.7.0)
       mixlib-config (>= 2.0, < 4.0)
@@ -1567,9 +1596,10 @@ GEM
       ruby-saml (~> 1.18)
     omniauth-shibboleth-redux (2.0.0)
       omniauth (>= 2.0.0)
-    omniauth_openid_connect (0.8.0)
+    omniauth_openid_connect (0.8.2)
       omniauth (>= 1.9, < 3)
       openid_connect (~> 2.2)
+      ostruct (~> 0.6.3)
     open3 (0.2.1)
     open4 (1.3.4)
     openid_connect (2.3.1)
@@ -1772,7 +1802,7 @@ GEM
       rubypants (~> 0.2)
     orm_adapter (0.5.0)
     os (1.1.4)
-    ostruct (0.6.1)
+    ostruct (0.6.3)
     pact (1.64.0)
       pact-mock_service (~> 3.0, >= 3.3.1)
       pact-support (~> 1.16, >= 1.16.9)
@@ -1849,31 +1879,31 @@ GEM
       coderay
       parser
       unparser
-    prometheus-client-mmap (1.6.1)
+    prometheus-client-mmap (1.8.0)
       base64
       bigdecimal
       logger
-      rb_sys (~> 0.9.128)
-    prometheus-client-mmap (1.6.1-aarch64-linux-gnu)
+      rb_sys (~> 0.9.130)
+    prometheus-client-mmap (1.8.0-aarch64-linux-gnu)
       base64
       bigdecimal
       logger
-      rb_sys (~> 0.9.128)
-    prometheus-client-mmap (1.6.1-arm64-darwin)
+      rb_sys (~> 0.9.130)
+    prometheus-client-mmap (1.8.0-arm64-darwin)
       base64
       bigdecimal
       logger
-      rb_sys (~> 0.9.128)
-    prometheus-client-mmap (1.6.1-x86_64-darwin)
+      rb_sys (~> 0.9.130)
+    prometheus-client-mmap (1.8.0-x86_64-darwin)
       base64
       bigdecimal
       logger
-      rb_sys (~> 0.9.128)
-    prometheus-client-mmap (1.6.1-x86_64-linux-gnu)
+      rb_sys (~> 0.9.130)
+    prometheus-client-mmap (1.8.0-x86_64-linux-gnu)
       base64
       bigdecimal
       logger
-      rb_sys (~> 0.9.128)
+      rb_sys (~> 0.9.130)
     pry (0.14.2)
       coderay (~> 1.1)
       method_source (~> 1.0)
@@ -1976,12 +2006,12 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    re2 (2.27.0)
+    re2 (2.29.0)
       mini_portile2 (~> 2.8.9)
-    re2 (2.27.0-aarch64-linux-gnu)
-    re2 (2.27.0-arm64-darwin)
-    re2 (2.27.0-x86_64-darwin)
-    re2 (2.27.0-x86_64-linux-gnu)
+    re2 (2.29.0-aarch64-linux-gnu)
+    re2 (2.29.0-arm64-darwin)
+    re2 (2.29.0-x86_64-darwin)
+    re2 (2.29.0-x86_64-linux-gnu)
     recaptcha (5.12.3)
       json
     recursive-open-struct (1.1.3)
@@ -1994,10 +2024,10 @@ GEM
       redis-store (>= 1.1.0, < 2)
     redis-client (0.30.1)
       connection_pool
-    redis-cloud-auth (0.1.1)
+    redis-cloud-auth (0.2.0)
       logger
       redis-client (>= 0.14)
-    redis-cluster-client (0.17.1)
+    redis-cluster-client (0.18.1)
       redis-client (~> 0.28)
     redis-clustering (5.4.1)
       redis (= 5.4.1)
@@ -2086,40 +2116,48 @@ GEM
       activerecord
       get_process_mem
       rails
-    rubocop (1.81.7)
-      json (~> 2.3)
+    rubocop (1.92.1)
+      json (>= 2.3)
       language_server-protocol (~> 3.17.0.2)
       lint_roller (~> 1.1.0)
-      parallel (~> 1.10)
+      parallel (>= 1.10)
       parser (>= 3.3.0.2)
       rainbow (>= 2.2.2, < 4.0)
-      regexp_parser (>= 2.9.3, < 3.0)
-      rubocop-ast (>= 1.47.1, < 2.0)
+      regexp_parser (>= 2.11.3, < 3.0)
+      rubocop-ast (>= 1.49.0, < 2.0)
       ruby-progressbar (~> 1.7)
       unicode-display_width (>= 2.4.0, < 4.0)
-    rubocop-ast (1.49.0)
+    rubocop-ast (1.50.0)
       parser (>= 3.3.7.2)
       prism (~> 1.7)
-    rubocop-capybara (2.21.0)
-      rubocop (~> 1.41)
-    rubocop-factory_bot (2.26.1)
-      rubocop (~> 1.61)
-    rubocop-graphql (1.5.4)
-      rubocop (>= 1.50, < 2)
-    rubocop-performance (1.23.1)
-      rubocop (>= 1.48.1, < 2.0)
-      rubocop-ast (>= 1.31.1, < 2.0)
-    rubocop-rails (2.29.1)
+    rubocop-capybara (3.1.0)
+      lint_roller (~> 1.1)
+      rubocop (~> 1.89)
+    rubocop-factory_bot (2.28.0)
+      lint_roller (~> 1.1)
+      rubocop (~> 1.72, >= 1.72.1)
+    rubocop-graphql (1.8.0)
+      lint_roller (~> 1.1)
+      rubocop (>= 1.89, < 2)
+    rubocop-performance (1.27.0)
+      lint_roller (~> 1.1)
+      rubocop (>= 1.89.0, < 2.0)
+      rubocop-ast (>= 1.47.1, < 2.0)
+    rubocop-rails (2.38.0)
       activesupport (>= 4.2.0)
+      lint_roller (~> 1.1)
       rack (>= 1.1)
-      rubocop (>= 1.52.0, < 2.0)
-      rubocop-ast (>= 1.31.1, < 2.0)
-    rubocop-rspec (3.4.0)
-      rubocop (~> 1.61)
-    rubocop-rspec_rails (2.30.0)
-      rubocop (~> 1.61)
-      rubocop-rspec (~> 3, >= 3.0.1)
-    ruby-lsp (0.26.9)
+      rubocop (>= 1.89.0, < 2.0)
+      rubocop-ast (>= 1.44.0, < 2.0)
+    rubocop-rspec (3.10.2)
+      lint_roller (~> 1.1)
+      regexp_parser (>= 2.0)
+      rubocop (~> 1.86, >= 1.86.2)
+    rubocop-rspec_rails (2.33.0)
+      lint_roller (~> 1.1)
+      rubocop (~> 1.89)
+      rubocop-rspec (~> 3.5)
+    ruby-lsp (0.26.11)
       language_server-protocol (~> 3.17.0)
       prism (>= 1.2, < 2.0)
       rbs (>= 3, < 5)
@@ -2188,9 +2226,6 @@ GEM
       multi_json (~> 1.10)
     simple_po_parser (1.1.6)
     simplecov (1.3.2)
-    simplecov-cobertura (4.0.0)
-      rexml
-      simplecov (~> 1.0)
     simplecov-lcov (0.8.0)
     simplecov_json_formatter (0.1.4)
     simpleidn (0.2.3)
@@ -2242,15 +2277,15 @@ GEM
     spring-commands-rspec (1.0.4)
       spring (>= 0.9.1)
     sprite-factory (1.7.1)
-    sprockets (3.7.5)
-      base64
-      concurrent-ruby (~> 1.0)
-      rack (> 1, < 3)
+    sprockets (4.4.1)
+      concurrent-ruby (~> 1.1)
+      logger
+      rack (>= 2.2.4, < 4)
     sprockets-rails (3.5.2)
       actionpack (>= 6.1)
       activesupport (>= 6.1)
       sprockets (>= 3.0.0)
-    ssh_data (2.0.0)
+    ssh_data (2.1.0)
       base64 (~> 0.1)
     ssrf_filter (1.0.8)
     stackprof (0.2.28)
@@ -2372,7 +2407,7 @@ GEM
     unparser (0.6.7)
       diff-lcs (~> 1.3)
       parser (>= 3.2.0)
-    uri (1.1.1)
+    uri (1.1.2)
     useragent (0.16.11)
     valid_email (0.1.3)
       activemodel
@@ -2478,15 +2513,16 @@ DEPENDENCIES
   auto_freeze!
   aws-actionmailer-ses (~> 1)
   aws-sdk-cloudformation (~> 1)
-  aws-sdk-core (~> 3.254.0)
-  aws-sdk-s3 (~> 1.229.0)
+  aws-sdk-core (~> 3.269.0)
+  aws-sdk-s3 (~> 1.243.0)
   axe-core-rspec (~> 4.12.0)
-  az-identity (~> 0.1)
+  az-identity (~> 0.2)
   babosa (~> 2.0)
   base32 (~> 0.3.0)
   base64 (~> 0.2.0)
   batch-loader (~> 2.0.5)
   bcrypt (~> 3.1, >= 3.1.14)
+  benchmark (~> 0.5.0)
   benchmark-ips (~> 2.15.0)
   benchmark-memory (~> 0.1)
   benchmark-swap (~> 0.2)
@@ -2498,7 +2534,7 @@ DEPENDENCIES
   carrierwave (~> 1.3)
   charlock_holmes (~> 0.7.9)
   circuitbox (= 2.0.0)
-  click_house-client (= 0.12.0)
+  click_house-client (= 0.14.0)
   commonmarker (~> 0.23.10)
   concurrent-ruby (~> 1.1)
   connection_pool (~> 2.5.3)
@@ -2549,14 +2585,14 @@ DEPENDENCIES
   fog-aliyun (~> 0.4)
   fog-aws (~> 3.26)
   fog-core (~> 2.5)
-  fog-google (~> 1.29.0)
+  fog-google (~> 1.32.0)
   fog-local (~> 0.8)
   fugit (= 1.11.2)
   gdk-toogle (~> 1.2)
   gettext (~> 3.5, >= 3.5.1)
   gettext_i18n_rails (~> 1.13.0)
   git (~> 1.8)
-  gitaly (~> 19.5.0)
+  gitaly (~> 19.6.0)
   gitlab (~> 6.1)
   gitlab-active-context!
   gitlab-backup-cli!
@@ -2566,34 +2602,37 @@ DEPENDENCIES
   gitlab-cd-driver-orchestration!
   gitlab-cells-http_router!
   gitlab-chronic (~> 0.10.5)
-  gitlab-cloud-connector (~> 1.54)
+  gitlab-ci-config!
+  gitlab-cloud-connector (~> 1.56)
   gitlab-configs!
   gitlab-crystalball (~> 1.1.3)
-  gitlab-dangerfiles (~> 4.14.0)
+  gitlab-dangerfiles (~> 4.16.0)
   gitlab-database-data_isolation!
+  gitlab-database-upgrade_estimate!
   gitlab-declarative_enum!
   gitlab-deploy-driver-argo-rollouts!
   gitlab-diff!
   gitlab-duo-workflow-service-client (~> 0.16)!
   gitlab-email_handler (~> 0.1.0)
-  gitlab-experiment (~> 2.0.0)
-  gitlab-fog-azure-rm (~> 2.5.0)
-  gitlab-glaz (~> 2.2.0)
-  gitlab-glfm-markdown (~> 0.0.48)
-  gitlab-grape-openapi (~> 0.8.0)
+  gitlab-experiment (~> 2.1.0)
+  gitlab-fog-azure-rm (~> 2.6.0)
+  gitlab-glaz (~> 2.3.0)
+  gitlab-glfm-markdown (~> 0.1.7)
+  gitlab-grape-openapi (~> 0.12.1)
   gitlab-housekeeper!
   gitlab-http!
   gitlab-iam-grpc!
   gitlab-kas-grpc (~> 19.4.0.pre.rc1)
-  gitlab-labkit (~> 5.8.0)
+  gitlab-labkit (~> 5.13.0)
   gitlab-license (~> 2.6)
-  gitlab-mail_room (~> 1.1.0)
+  gitlab-mail_room (~> 1.2.1)
   gitlab-markup (~> 2.2.0)
   gitlab-mfe!
   gitlab-net-dns (~> 0.15.0)
   gitlab-orbit-proto (~> 1.2.1)
   gitlab-platform-core!
   gitlab-platform-database!
+  gitlab-policy-platform-grpc!
   gitlab-policy-store!
   gitlab-rspec!
   gitlab-rspec-metrics-exporter (~> 0.2.0)
@@ -2605,14 +2644,14 @@ DEPENDENCIES
   gitlab-secret_detection (< 1.0)
   gitlab-security_report_schemas (= 0.2.1.min15.0.0.max15.2.4)
   gitlab-sidekiq-fetcher!
-  gitlab-styles (~> 14.1)
+  gitlab-styles (~> 15.0)
   gitlab-test-balancing (~> 0.2.0)
   gitlab-topology-service-client (~> 0.1)!
   gitlab-utils!
   gitlab_chronic_duration (~> 0.12)
   gitlab_omniauth-ldap (~> 2.3.0)
-  gitlab_quality-test_tooling (~> 3.23.1)
-  gitlab_query_language (~> 0.42.0)
+  gitlab_quality-test_tooling (~> 3.25.0)
+  gitlab_query_language (~> 0.44.0)
   gon (~> 6.6.0)
   google-apis-androidpublisher_v3 (~> 0.107.0)
   google-apis-cloudbilling_v1 (~> 0.41.0)
@@ -2630,7 +2669,7 @@ DEPENDENCIES
   google-cloud-storage (~> 1.62.0)
   google-protobuf (>= 3.25, < 5.0)
   googleauth (~> 1.14)
-  gpgme (~> 2.0.27)
+  gpgme (~> 2.1.2)
   grape (~> 3.2)
   grape-entity (~> 1.1.0)
   grape-path-helpers (~> 2.1)
@@ -2651,7 +2690,7 @@ DEPENDENCIES
   html2text
   httparty (~> 0.24.0)
   i18n_data (~> 0.13.1)
-  icalendar (~> 2.12.0)
+  icalendar (~> 2.13.0)
   invisible_captcha (~> 2.3.0)
   io-event (~> 1.14)
   ipaddress (~> 0.8.3)
@@ -2713,7 +2752,7 @@ DEPENDENCIES
   omniauth-saml (~> 2.2.1)
   omniauth-shibboleth-redux (~> 2.0)
   omniauth_crowd (~> 2.4.0)!
-  omniauth_openid_connect (~> 0.8.0)
+  omniauth_openid_connect (~> 0.8.2)
   openid_connect (~> 2.3.0)
   openssl (~> 3.3.2)
   opentelemetry-exporter-otlp
@@ -2753,7 +2792,7 @@ DEPENDENCIES
   prawn
   prawn-svg
   premailer-rails (~> 1.12.0)
-  prometheus-client-mmap (~> 1.6.0)
+  prometheus-client-mmap (~> 1.8.0)
   pry-byebug
   pry-rails (~> 0.3.9)
   pry-shell (~> 0.7.0)
@@ -2774,7 +2813,7 @@ DEPENDENCIES
   redis (~> 5.4.1)
   redis-actionpack (~> 5.5.0)
   redis-client (~> 0.25)
-  redis-cloud-auth (~> 0.1)
+  redis-cloud-auth (~> 0.2)
   redis-cluster-client (~> 0.13, >= 0.17.1)
   redis-clustering (~> 5.4.0)
   request_store (~> 1.7.0)
@@ -2790,7 +2829,7 @@ DEPENDENCIES
   rspec_junit_formatter
   rspec_profiling (~> 0.0.9)
   rubocop
-  ruby-lsp (~> 0.26.4)
+  ruby-lsp (~> 0.26.11)
   ruby-lsp-rails (~> 0.4.8)
   ruby-lsp-rspec (~> 0.1.28)
   ruby-magic (~> 0.6)
@@ -2802,7 +2841,7 @@ DEPENDENCIES
   sd_notify (~> 0.1.0)
   seed-fu (~> 2.3.7)
   selenium-webdriver (~> 4.21, >= 4.21.1)
-  semver_dialects (~> 4.1)
+  semver_dialects (= 4.1.3)
   sentry-rails (~> 5.23.0)
   sentry-ruby (~> 5.23.0)
   sentry-sidekiq (~> 5.23.0)
@@ -2812,7 +2851,6 @@ DEPENDENCIES
   sigdump (~> 0.2.4)
   simple_po_parser (~> 1.1.6)
   simplecov (~> 1.3)
-  simplecov-cobertura (~> 4.0)
   simplecov-lcov (~> 0.8.0)
   slack-messenger (~> 2.3.5)
   snowplow-tracker (~> 0.8.0)
@@ -2822,9 +2860,9 @@ DEPENDENCIES
   spring (~> 4.3.0)
   spring-commands-rspec (~> 1.0.4)
   sprite-factory (~> 1.7)
-  sprockets (~> 3.7.0)
+  sprockets (~> 4.2)
   sprockets-rails (~> 3.5.1)
-  ssh_data (~> 2.0)
+  ssh_data (~> 2.1)
   stackprof (~> 0.2.26)
   state_machines-activerecord (~> 0.100.0)
   state_machines-rspec (~> 0.6)
@@ -2864,7 +2902,7 @@ DEPENDENCIES
 CHECKSUMS
   CFPropertyList (3.0.7) sha256=c45721614aca8d5eb6fa216f2ec28ec38de1a94505e9766a20e98745492c3c4c
   RedCloth (4.3.4) sha256=5231b2fdd91a933915cba330e5fd1a74025e77b56f57b7404c7191ebf2812297
-  acme-client (2.0.35) sha256=b34fc70e119a128cf1d8b38218d4aa5e86fa3c09e76df18470359fd216ac9172
+  acme-client (2.0.36) sha256=28e7103bb6e8e64d9508f784855f8a7f9f290fe7ad5756355a2e15ba2fef827e
   action_dispatch-draw_all (0.1.0)
   actioncable (8.0.5.2) sha256=6841f8f3e2e605b8ac95369cbcd5a323ebc4b399e65b60fba309ec6e16b22b76
   actionmailbox (8.0.5.2) sha256=45fa1d741696c0939d3724b660286f247fd1b676e084b22e68cb22c38486b78c
@@ -2903,18 +2941,18 @@ CHECKSUMS
   auto_freeze (0.3.0)
   awesome_print (1.9.2) sha256=e99b32b704acff16d768b3468680793ced40bfdc4537eb07e06a4be11133786e
   aws-actionmailer-ses (1.2.0) sha256=e01ccfcc5bf1449abb91bb8b15e7945e97310144c7f67fee8d9b76de2e89107f
-  aws-eventstream (1.3.0) sha256=f1434cc03ab2248756eb02cfa45e900e59a061d7fbdc4a9fd82a5dd23d796d3f
+  aws-eventstream (1.4.1) sha256=ceb6a99c61df4bb00344e54aed0351574beca24f87a0d1487d1d2ed80929ce96
   aws-partitions (1.1001.0) sha256=2979f3317d3a757508d35d0f322839f422cbc8459589b7cc4a3889d0085a8307
   aws-sdk-cloudformation (1.157.0) sha256=6855e258cbe5e4044267e0365bac587d8c640b79374d2f7beba7755392ee7767
-  aws-sdk-core (3.254.1) sha256=518089e32134c3478cd4ec63d07fb966546a45e9e4cbf5f80d2cf16d5699d29b
+  aws-sdk-core (3.269.0) sha256=ad9e2b4bf9a11339cebb3a039ae8557944dd60c851abba5000bb7fa48923faa8
   aws-sdk-kms (1.76.0) sha256=e7f75013cba9ba357144f66bbc600631c192e2cda9dd572794be239654e2cf49
-  aws-sdk-s3 (1.229.0) sha256=7dd11a111875b3505d2ec0a0a383a6aab6c1badb3d4e94e7fbb958a24451f596
+  aws-sdk-s3 (1.243.0) sha256=56a17292cb32b549012ebcb7f306f613433cc90f0d4ccb0fee351152c3876f8c
   aws-sdk-ses (1.101.0) sha256=e570c9f0805d4ac423da0a2641395fdb0f58039edbc50e592041bee1cf2d2620
   aws-sdk-sesv2 (1.102.0) sha256=eb8a7101d28fb383a4db1aa4b2840eea895a4eb85612923c5c29f1d6879111bc
   aws-sigv4 (1.9.1) sha256=7753e320c39f80f82f9e0883b30de0e7b99e756adbaedc80c50b6ad59d49c379
   axe-core-api (4.12.0) sha256=9d0284681faacfc0d8609f13da389483814e9ab545b01e99909a6d8fdc312d72
   axe-core-rspec (4.12.0) sha256=0ddd7af16b2959bfa24562bc8ebdcbbe4d7aa2e3b495591f3cd9969033f01021
-  az-identity (0.1.0) sha256=bee96353546e3f571488c7f238b4d72a96f572f0732343363414d9ccac40b3f9
+  az-identity (0.3.0) sha256=4edeb7b8ae9753b3aae5d1117a6d0a1d990e10778c80829043e7189027319843
   babosa (2.0.0) sha256=a6218db8a4dc8fd99260dde8bc3d5fa1a0c52178196e236ebb31e41fbdcdb8a6
   backport (1.2.0) sha256=912c7dfdd9ee4625d013ddfccb6205c3f92da69a8990f65c440e40f5b2fc7f75
   base32 (0.3.4) sha256=cb9810ab7c79862ed6ead254b3a44fa2535d088396cd412eef38bdc206055aba
@@ -2950,7 +2988,7 @@ CHECKSUMS
   citrus (3.0.2) sha256=4ec2412fc389ad186735f4baee1460f7900a8e130ffe3f216b30d4f9c684f650
   claide (1.1.0) sha256=6d3c5c089dde904d96aa30e73306d0d4bd444b1accb9b3125ce14a3c0183f82e
   claide-plugins (0.9.2) sha256=c7ea78bc067ab23bce8515497cdcdcb8f01c86dadfbe13c44644e382922c1c2e
-  click_house-client (0.12.0) sha256=951974a8bd3850171e4b0d65fcd230e918258906655eed500882d1211111a9b0
+  click_house-client (0.14.0) sha256=4496900112f5990984b01600d0dd94bae140b55a4117bd7d976bcfd28d21b7a7
   coderay (1.1.3) sha256=dc530018a4684512f8f38143cd2a096c9f02a1fc2459edcfe534787a7fc77d4b
   colored2 (3.1.2) sha256=b13c2bd7eeae2cf7356a62501d398e72fde78780bd26aec6a979578293c28b4a
   commander (5.0.0) sha256=22ca42866ce5ed1a7f3e9a9c831a23d03b75b3743c7ad0302c3cbcd9eb5f257d
@@ -2971,7 +3009,7 @@ CHECKSUMS
   csv (3.3.0) sha256=0bbd1defdc31134abefed027a639b3723c2753862150f4c3ee61cab71b20d67d
   csv_builder (0.1.0)
   cvss-suite (4.1.3) sha256=625cdebdf2a1a940450d11bb8c8637b96c7004fb48559d59700079ca7a6f875c
-  danger (9.6.1) sha256=ca1b870fd8e9f27add22c5649e976efcfb3c76a57f5c7739bb3f1a72ce0506b7
+  danger (9.6.2) sha256=6c5529f23346ca0c5a24d34c6a9d7705c8bd71ab5cf697f931789792031a6685
   danger-gitlab (10.0.0) sha256=a1ee7e778d634edcbf589adc6070a4ef14d398379d28e88a1bb76953733e7c0c
   database_cleaner-active_record (2.2.2) sha256=88296b9f3088c31f7c0d4fcec10f68e4b71c96698043916de59b04debec10388
   database_cleaner-core (2.0.1) sha256=8646574c32162e59ed7b5258a97a208d3c44551b854e510994f24683865d846c
@@ -2982,10 +3020,10 @@ CHECKSUMS
   declarative (0.0.20) sha256=8021dd6cb17ab2b61233c56903d3f5a259c5cf43c80ff332d447d395b17d9ff9
   declarative_policy (2.3.0) sha256=d2a464496bbb4317ee8fac6b10efce5c99c7add74c3102afdcfc4b4d0cdbdd79
   derailed_benchmarks (2.2.1) sha256=654280664fded41c9cd8fc27fc0fcfaf096023afab90eb4ac1185ba70c5d4439
-  devfile (0.5.5) sha256=b719be258d19919a696295178121d55b9724a7873f0f1162ace8f3b21a7bc993
-  devfile (0.5.5-aarch64-linux) sha256=c6c5800c852ad2f496aa313d921269995c5f2678dd452e0fceacfcc9315be6b2
-  devfile (0.5.5-arm64-darwin) sha256=72d3f593df22dbe8aba14f0928e8cf5ee8d856ee2b250e8b3273bf562a84048f
-  devfile (0.5.5-x86_64-linux) sha256=ca904f99decbfa045a4331d6daf22bc4a8310912bdee4475e1426c97c748bf3e
+  devfile (0.5.6) sha256=9ee6657b5cc7200b1831e99aae93d0062e8e9bf75c7561a9e69f2b3859555d23
+  devfile (0.5.6-aarch64-linux) sha256=eef632ff20768626faa6c6577b3789bff6731dae0348c3134f664c4986dabf11
+  devfile (0.5.6-arm64-darwin) sha256=c5aad14106c7246018412e69a4e72d672e6222f637ccc8fa3fb5206aaed711ff
+  devfile (0.5.6-x86_64-linux) sha256=727fdff0f9a42994c8ddc3addf6a73bbce08c97ae493773bace33dce5696a3df
   device_detector (1.1.3) sha256=c5fe3fe42cab2e8aa01f193b2074b8bb1510373ce47127206f28c7dea75a9c79
   devise (4.9.4) sha256=920042fe5e704c548aa4eb65ebdd65980b83ffae67feb32c697206bfd975a7f8
   devise-pbkdf2-encryptable (0.0.0)
@@ -3007,7 +3045,7 @@ CHECKSUMS
   dry-logic (1.6.0) sha256=da6fedbc0f90fc41f9b0cc7e6f05f5d529d1efaef6c8dcc8e0733f685745cea2
   dry-types (1.8.3) sha256=b5d97a45e0ed273131c0c3d5bc9f5633c2d1242e092ee47401ce7d5eab65c1bc
   dumb_delegator (1.0.0) sha256=ff5e411816d2d8ad8e260b269e712ae3839dddb0f9f8e18d3b1a3fe08f6d2e94
-  duo_api (1.5.1) sha256=77ff891716970f07fb83d28a7562cbe364b6037fa84643dc67a6787e0db5ba9e
+  duo_api (1.6.0) sha256=eb5cf15dded6602628b296caf301e52245abe527c4eb0384a20318d4844452b9
   ed25519 (1.4.0) sha256=16e97f5198689a154247169f3453ef4cfd3f7a47481fde0ae33206cdfdcac506
   elasticsearch (7.17.11) sha256=ed080f085d939f21d07f424ebcea95326e4bdb5f770a8f33aac699374f2ffc86
   elasticsearch-api (7.17.11) sha256=fed8f7b64493c97cf3984a33396a798204b54b8e1b01c5b6c099fa3fd4209107
@@ -3037,9 +3075,9 @@ CHECKSUMS
   faraday-net_http_persistent (2.1.0) sha256=b41720b13f56dae77114d9de54baef2d76d0b06ab40d695b2a98e254b56ade0b
   faraday-retry (2.4.0) sha256=7b79c48fb7e56526faf247b12d94a680071ff40c9fda7cf1ec1549439ad11ebe
   faraday-typhoeus (1.1.0) sha256=24c6147c213818dde3ebc50ae47ab92f9a7e554903aa362707126f749c6890e7
-  faraday_middleware-aws-sigv4 (1.0.1) sha256=a001ea4f687ca1c60bad8f2a627196905ce3dbf285e461dc153240e92eaabe8f
+  faraday_middleware-aws-sigv4 (1.0.2) sha256=f459e5c6655a5be02a59435236144c5d3b2a1cced7395424a83217184ec93bbc
   fast_blank (1.0.1) sha256=269fc30414fed4e6403bc4a49081e1ea539f8b9226e59276ed1efaefabaa17ea
-  fast_gettext (4.1.0) sha256=8e6b612676d601209662d2cd793ed4a067f834c8ca65ede793bacc9bcc1c2763
+  fast_gettext (4.4.0) sha256=517e2b8a8e59889568d1ab3d445c9e569c444837535faa6fcf1b9a76be60553a
   ffaker (2.25.0) sha256=e485c5adf8195aac55662875b7f515469bca46d77b60d0e7d08db6861bcbec40
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   ffi (1.17.4-aarch64-linux-gnu) sha256=b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df
@@ -3057,9 +3095,9 @@ CHECKSUMS
   flipper-active_record (1.3.6) sha256=0c172224e4024637abd47fbd1429ded2cd2042693757f3caa7b80f4bb06b2abe
   flipper-active_support_cache_store (1.3.6) sha256=c03c2d231e7f1f39b94b772fb856b4e5274697f87268497822cb117150cd1037
   fog-aliyun (0.4.1) sha256=88c8bf8dbf6c01ada34ec6241e44a18cd80696cdb455acf4618a17936313c803
-  fog-aws (3.33.4) sha256=2177b4eff210644e64ba4c1934ed653c4cc920bad0c8e108a033f1776305ba80
+  fog-aws (3.33.5) sha256=b16f2b818156f632abf044cdcfe68b563babc5e09fb5807de97d3672eb880f1b
   fog-core (2.6.0) sha256=3fe08aa83a23cddce42f4ba412040c08f890d7ff04c175c0ee59119371245be6
-  fog-google (1.29.4) sha256=5185b727cedbdd7710d0703cd513b4b80c2aa356d3616839f6a2b841fd467ce3
+  fog-google (1.32.0) sha256=2aab8557554fc4c905282a4063c97cd81d21bb7558f0ef76467becee550b4407
   fog-json (1.2.0) sha256=dd4f5ab362dbc72b687240bba9d2dd841d5dfe888a285797533f85c03ea548fe
   fog-local (0.9.0) sha256=2bb5ffb153343a2d641018e2571155ebabd11908a7133504ead7ee03586a6a1c
   fog-xml (0.1.5) sha256=52b9fea10701461dd3eaf9d9839702169b418dbbf50426786b9b74fade373bd6
@@ -3074,7 +3112,7 @@ CHECKSUMS
   gettext (3.5.2) sha256=ada02c59aa7e9f56bd2522faedaed16421dd2f3ddb5fe28628c0be5abcbf3c74
   gettext_i18n_rails (1.13.0) sha256=d4a4739d928b6ce52a2d694d33a831dcb06c7c8e197b3172fc73dfaa20ac8ee6
   git (1.19.1) sha256=b0a422d9f6517353c48a330d6114de4db9e0c82dbe7202964a1d9f1fbc827d70
-  gitaly (19.5.2) sha256=d190959101d0b1df0477b44cad7004fff1c272cba0acd1f10d3e7b9d3d16cf10
+  gitaly (19.6.1) sha256=d66ac41b92afbe700212b9f3e89d778f2230215f3307b48a1c83b203df284bf1
   gitlab (6.1.0) sha256=4ae1f866a1f5ae07aa1125e86c0a656b2ad0fe1d78d5ad91b8bc3b67d66063a5
   gitlab-active-context (0.0.1)
   gitlab-backup-cli (0.0.1)
@@ -3084,42 +3122,45 @@ CHECKSUMS
   gitlab-cd-driver-orchestration (0.7.0)
   gitlab-cells-http_router (0.1.0)
   gitlab-chronic (0.10.6) sha256=a244d11a1396d2aac6ae9b2f326adf1605ec1ad20c29f06e8b672047d415a9ac
-  gitlab-cloud-connector (1.54.0) sha256=46c93e3ce7d26ba8df37d31ea068770e0c8b23cf0fd9375b48d27d301ec7571e
+  gitlab-ci-config (0.1.0)
+  gitlab-cloud-connector (1.56.0) sha256=dbbbb80d939b8855fe6fd024a52474c76bb46ea58d26961ef69aad2626c9183c
   gitlab-configs (0.1.0)
   gitlab-crystalball (1.1.3) sha256=ea9a90d659704a042d763ce6d343a9f664cd650e0787a19adec7036ea4390861
-  gitlab-dangerfiles (4.14.0) sha256=941503ef991829ef3edd2ff26a82e689bc4f2af3aa498a7e4912d835329ee3bf
+  gitlab-dangerfiles (4.16.0) sha256=6c721ed90ca270df12cd177d4bff61fda8eed3183a02360f77bb2fa785de0698
   gitlab-database-data_isolation (0.1.0)
+  gitlab-database-upgrade_estimate (0.1.0)
   gitlab-declarative_enum (0.1.0)
   gitlab-deploy-driver-argo-rollouts (0.7.0)
   gitlab-diff (0.1.0)
   gitlab-duo-workflow-service-client (0.16)
   gitlab-email_handler (0.1.0) sha256=832527c08d57b335396ff01fc82d7c2d63d3d26188e35f0740ed79dd904ef520
-  gitlab-experiment (2.0.0) sha256=05183dee7ddad1ef183de43c2c330e57a1457f679744c19c61f637e1135d3c76
-  gitlab-fog-azure-rm (2.5.2) sha256=075f28509c83e717f39eaaea44c4c877ded5808e7b06150b37b99876ae50fbed
-  gitlab-glaz (2.2.0) sha256=9d1cb94324c3d3604b2bd732c878a725c2aca32ac7f64023e44a1a58aebd9510
-  gitlab-glaz (2.2.0-aarch64-linux-gnu) sha256=480b3ef74a404b3f710f9d5f5c323faee2b446e5162f9e38e428f20f697a713f
-  gitlab-glaz (2.2.0-arm64-darwin) sha256=e73f946d72c8880c2cafb7ad43c7972b239279fb760975774cb84eec50b55007
-  gitlab-glaz (2.2.0-x86_64-darwin) sha256=768750f13e6105bc7ee5661f7d1545f665bd9de5a682dc5926af999213be638d
-  gitlab-glaz (2.2.0-x86_64-linux-gnu) sha256=807f857b55d4f831c97a8bd0795a21d6d78086eaeb33fbf8a61f1e67fb196888
-  gitlab-glfm-markdown (0.0.48) sha256=6341dd3dc839e3ed82345c51608c3f7f5a6955e9dc472bd123034bedcd5275b2
-  gitlab-glfm-markdown (0.0.48-aarch64-linux-gnu) sha256=5ddaa28fefa0857302c2575beda965bff38c51132140fdbe5b04a03270014368
-  gitlab-glfm-markdown (0.0.48-arm64-darwin) sha256=cbe266206251cd702b8b96ac1049aa9920e08f34bda1ebf9b21cb5c6338afa3d
-  gitlab-glfm-markdown (0.0.48-x86_64-darwin) sha256=efc5e88dfc328754cad911a11a2d97116f3d2917401daf53afe25192dd241271
-  gitlab-glfm-markdown (0.0.48-x86_64-linux-gnu) sha256=4c4f6c72308ada1ae9c980cdc479756036a83708ff04e05f931df883facc3c87
-  gitlab-grape-openapi (0.8.0) sha256=ee5e324cea2f5ad4a83a9b60ad54c40943e0687059083f91b8bc70e81968eb00
+  gitlab-experiment (2.1.0) sha256=f9cc83c279556dfb84b13589bc207c1ca052dcd214ef513f54ac91510503b66e
+  gitlab-fog-azure-rm (2.6.0) sha256=b3a2516d2c7cf8e5827338c86e2592faad343398f76ebfaa2fa1ab342261ac1c
+  gitlab-glaz (2.3.0) sha256=f7e43a0971ada8c9ed2791dc2120564b8a8e97a92ad84e53a8001d49edf07700
+  gitlab-glaz (2.3.0-aarch64-linux-gnu) sha256=13f3e6933c58c88bdff94bf9200f181fb95fcf27ee99b301827c0e273291f41c
+  gitlab-glaz (2.3.0-arm64-darwin) sha256=aa4252153f74fa8157461f179124ea1b162eb306945e6aa8e0c072f8bc39eea6
+  gitlab-glaz (2.3.0-x86_64-darwin) sha256=c87c66803939bebd43b37adea1ebfae7762c761cdeada384c523ed546efb6fb4
+  gitlab-glaz (2.3.0-x86_64-linux-gnu) sha256=e80f97a232f353143e227661f4fa37e8b5911087dee6cb334a90b089a8805480
+  gitlab-glfm-markdown (0.1.7) sha256=a36f075c6ceee685c6b60d3baebe2894c04524e5687b14c43628d6657cb92ace
+  gitlab-glfm-markdown (0.1.7-aarch64-linux-gnu) sha256=9d190d0b98ba3d061c356d7fe5f6b6bd2af83fb17bbd5589f0f513f75d97cd1d
+  gitlab-glfm-markdown (0.1.7-arm64-darwin) sha256=fd0c4b158bfe775006ccb68fe72db10608ce2b726b2668d1118719bfa2dc416c
+  gitlab-glfm-markdown (0.1.7-x86_64-darwin) sha256=8aab702ccaa3a4ceb9930e1edb3a715000da287afab0dc2b8aeea9162bfeb2d5
+  gitlab-glfm-markdown (0.1.7-x86_64-linux-gnu) sha256=5ab68e3fc6a01c0ed346cfc40357e9a372d55f3f6029a3f093fcaeb84554ec33
+  gitlab-grape-openapi (0.12.1) sha256=e98b6ca4485aff132c9d184415102bc65d2364ea5d7497bdd3b217b6ced8f628
   gitlab-housekeeper (0.1.0)
   gitlab-http (0.1.0)
   gitlab-iam-grpc (0.1.0)
   gitlab-kas-grpc (19.4.0.pre.rc1) sha256=ebe94f6a8611d43ab1f09967bb997185a1745716caa429a4f359387a79ec8a91
-  gitlab-labkit (5.8.0) sha256=62cf6bd8c30a1738862f45e439ad82e1aa10a4be45caf908f53eec391e862bd0
+  gitlab-labkit (5.13.0) sha256=2517e6c8c9ab522ce742019690143002b6f74fb30be3f049daef26760ab6bc29
   gitlab-license (2.6.0) sha256=2c1f8ae73835640ec77bf758c1d0c9730635043c01cf77902f7976e826d7d016
-  gitlab-mail_room (1.1.0) sha256=784847b914a6636b30264fd8a042c15e39f3473f3acd78ebd254ac0a885a5878
+  gitlab-mail_room (1.2.1) sha256=588e10f1aee6ed91091b224ff15d7643b2be609ef02d76f14e3158f4ad610250
   gitlab-markup (2.2.0) sha256=a6f494202983262961e8a68f95018a8f971aaa60f396552337e0fb910f6e68d7
   gitlab-mfe (0.1.0)
   gitlab-net-dns (0.15.0) sha256=d229aae205055b86b2ad166981257eb589ce6d6a146aa79b3ea2b1e5d9741f46
   gitlab-orbit-proto (1.2.1) sha256=f91235a49bac564f730e832d5f4b122a14979446843b85d82d441a1a72e02a34
   gitlab-platform-core (0.1.0)
   gitlab-platform-database (0.1.0)
+  gitlab-policy-platform-grpc (0.1.0)
   gitlab-policy-store (0.1.0)
   gitlab-rspec (0.1.0)
   gitlab-rspec-metrics-exporter (0.2.0) sha256=9d05ee0437d30cc59d78437e795916e13746f070ea2423e88e9325e96bd09c63
@@ -3128,21 +3169,21 @@ CHECKSUMS
   gitlab-safe_string_conversion (0.1.0)
   gitlab-schema-validation (0.1.0)
   gitlab-sdk (0.3.1) sha256=48ba49084f4ab92df7c7ef9f347020d9dfdf6ed9c1e782b67264e98ffe6ea710
-  gitlab-secret_detection (0.47.0) sha256=7e6cae7a677a2641f78120efe372a7c16135a79de5c45cefb8a18e5a46dd5361
+  gitlab-secret_detection (0.48.0) sha256=28e6666de8c5eac00a2d854d4cfa546ee9e178d9118defb44c4ac90ad3ab6537
   gitlab-security_report_schemas (0.2.1.min15.0.0.max15.2.4) sha256=4a9fc031d6c5374ab2bc6a8ae82ca27659b55e5fd712b61993ae527361579d17
   gitlab-sidekiq-fetcher (0.12.1)
-  gitlab-styles (14.1.0) sha256=f39bc5619636bad3690d574438d70b865f48e38d57a38d7823bdeff2a90d2d5a
-  gitlab-test-balancing (0.2.0) sha256=992d7a2f85d7bdbc4ed2ddb00641f146bb5a8e72ecd0251c5023ea77fd6e6a82
+  gitlab-styles (15.0.0) sha256=e24b48a5c4f4a715991918859b6976579c08575aa6afd8700b849baca4e57994
+  gitlab-test-balancing (0.2.1) sha256=1f9492e3bcd19f27294a690c2530dbfa7671cb2ec92120f1fc974f6e7687e4d2
   gitlab-topology-service-client (0.1)
   gitlab-utils (0.2.0)
-  gitlab_chronic_duration (0.12.0) sha256=0d766944d415b5c831f176871ee8625783fc0c5bfbef2d79a3a616f207ffc16d
+  gitlab_chronic_duration (0.13.0) sha256=59f1b4f4c909d109937fe6b5b45bbcc1078ba26fd733969ca5bccc80444b13f3
   gitlab_omniauth-ldap (2.3.0) sha256=167036fe37c2711f2e1d2047260766e4c9b31ac37dfc873b101bcd4ea2a3a3b4
-  gitlab_quality-test_tooling (3.23.1) sha256=d37e0be2f1948fe8054ccd64ff1894b186396a0ee750ff0a771b7f3cd75de91b
-  gitlab_query_language (0.42.0) sha256=bf4eebe978b638b776722c30d3fd768674e0e20043fb22ed26426c737b130ce0
-  gitlab_query_language (0.42.0-aarch64-linux-gnu) sha256=e91a8ef3a3cb7eb1ea246608a9312c5d4851e80ff4631be015747553edca0fb2
-  gitlab_query_language (0.42.0-arm64-darwin) sha256=8cac4287c65996fc5490877e97b91e0e781ba603b2a4bf1c71be4b998d80a94e
-  gitlab_query_language (0.42.0-x86_64-darwin) sha256=deda73665dbef89d339d171284514749a13e82950e9eea65f0768cc6b5ba4113
-  gitlab_query_language (0.42.0-x86_64-linux-gnu) sha256=007dbf1f9797d963ec92c1e7a342bf87b897e79892261009c8ae687966e38f0b
+  gitlab_quality-test_tooling (3.25.0) sha256=84d0ec505ef55a92cd03c5e2ad323de0d8db4ffcd812a1256005f4c519b023bd
+  gitlab_query_language (0.44.0) sha256=916b0416bbf2e91808a0530138aa1c2c1e6e022fb786a195b421d8908795d94b
+  gitlab_query_language (0.44.0-aarch64-linux-gnu) sha256=6dff8f801fcaa0df6dad2501e8f3b5f23b62e08255bb0709e5656a9e7980cc75
+  gitlab_query_language (0.44.0-arm64-darwin) sha256=751528017e345864cc1e4fbea63195ccfbe673040d3ec8c2c2ce6cfb341352ec
+  gitlab_query_language (0.44.0-x86_64-darwin) sha256=34956bde8ce10ee8a69145dd35f63c93049937cca9fcc30179886a83753df502
+  gitlab_query_language (0.44.0-x86_64-linux-gnu) sha256=9ca05a208460e88a8a9971496bf05f3a0f0f680e6cec037a531d12a49d79236e
   globalid (1.1.0) sha256=b337e1746f0c8cb0a6c918234b03a1ddeb4966206ce288fbb57779f59b2d154f
   gon (6.6.0) sha256=4c0be4e4f05fc8eb5db5ac2f7d47ae28ee04826f2b153338f7fb03c0e8f6ecd1
   google-apis-androidpublisher_v3 (0.107.0) sha256=b8207eecc89e6a9f7ea11aa88a07bccdcae5ca90121330079db4ef4696a2f3ff
@@ -3167,7 +3208,7 @@ CHECKSUMS
   google-cloud-env (2.2.1) sha256=3c6062aee0b5c863b83f3ce125ea7831507aadf1af7c0d384b74a116c4f649cf
   google-cloud-errors (1.3.0) sha256=450b681e24c089a20721a01acc4408bb4a7b0df28c175aaab488da917480d64b
   google-cloud-location (0.6.0) sha256=386c99ca156e5cac413731c055d7d9c55629860129ad7658a2bf39ea5004d2d0
-  google-cloud-storage (1.62.1) sha256=10dbf2ebda3af1b4b841335364cb889827c6cb17bf6c9f8bc5313b6bef7a4d3c
+  google-cloud-storage (1.62.2) sha256=4605fe7946575a0df5ce9809324b966a49c153cf305ce6e592e432219ff0bfa2
   google-cloud-storage_transfer (1.2.0) sha256=132901f50889e02a0d378e6117c6408cbfc4fdbd15c9d31fabec4f4189ef1658
   google-cloud-storage_transfer-v1 (0.8.0) sha256=9dbef80275db556e046bb24139ca6559affe641d1e38b2537b8caaf2f8896176
   google-logging-utils (0.1.0) sha256=70950b1e49314273cf2e167adb47b62af7917a4691b580da7e9be67b9205fcd5
@@ -3180,7 +3221,7 @@ CHECKSUMS
   googleapis-common-protos (1.7.0) sha256=b684c0b9e1800c6bb89ad64e0dcabb377a01a31ff7aec1bfebd26c183b2c9241
   googleapis-common-protos-types (1.23.0) sha256=992e740a523794d9fc5f29a504465d8fc737aaa16c930fe7228e3346860faf0a
   googleauth (1.14.0) sha256=62e7de11791890c3d3dc70582dfd9ab5516530e4e4f56d96451fd62c76475149
-  gpgme (2.0.27) sha256=4f04231de4ba1c9557a340e08acbdbf7aa1ddda4ba965f4a99e2fe351a08b01f
+  gpgme (2.1.2) sha256=983123f83110bb68bb45ce8a5e7836129dcc3c9acb011b8b0fb366e752f63790
   grape (3.2.1) sha256=448072f55904e5a4dca2e3781f0a373942514be65402cafb6177f5bc73db1b94
   grape-entity (1.1.0) sha256=ab6a1004e57791834e8497d5e85a3c101b72144d8ca31462a26e6d0a380c3d89
   grape-path-helpers (2.1.0) sha256=908155cdc6e33fbca28bd44b4e1467d904fe36b45ef61bee62b7bfa28f5c7726
@@ -3202,7 +3243,7 @@ CHECKSUMS
   guard-rspec (4.7.3) sha256=a47ba03cbd1e3c71e6ae8645cea97e203098a248aede507461a43e906e2f75ca
   gvltools (0.5.0) sha256=a15e480b3860e7e9661e5e53aff9b1802fe9018fa42a5e845adc2a19a7bcc65d
   haml (5.2.2) sha256=6e759246556145642ef832d670fc06f9bd8539159a0e600847a00291dd7aae0c
-  haml_lint (0.75.0) sha256=d1e8c36deb96e3b23aae16da35b5b72c44236a66c1261b89edfae1b8306064c7
+  haml_lint (0.78.0) sha256=e8840e3c3b43345eced88ea2c46adcb253be8b940b095f9e0abf4512cdad40a6
   hamlit (3.0.3) sha256=5beafd7834a0f99fd3c041a7dfd3cfa3688159bddc905083c1866f2519f5ceea
   hana (1.3.7) sha256=5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
   hashdiff (1.2.1) sha256=9c079dbc513dfc8833ab59c0c2d8f230fa28499cc5efb4b8dd276cf931457cd1
@@ -3223,7 +3264,7 @@ CHECKSUMS
   httpclient (2.9.0) sha256=4b645958e494b2f86c2f8a2f304c959baa273a310e77a2931ddb986d83e498c8
   i18n (1.14.8) sha256=285778639134865c5e0f6269e0b818256017e8cde89993fdfcbfb64d088824a5
   i18n_data (0.13.1) sha256=e5aa99b09a69b463bb0443fc1f9540351a49f3d1541c5e91316bafa035c63f66
-  icalendar (2.12.5) sha256=bda963d46bb08d9de1366eff05308c1e60a178532422fcc11d60360f84f58156
+  icalendar (2.13.0) sha256=dbfad06c1db3e85f20fa66271fb6b500e5a8915b20f3fb84e5389659e23cf1da
   ice_cube (0.16.4) sha256=da117e5de24bdc33931be629f9b55048641924442c7e9b72fedc05e5592531b7
   invisible_captcha (2.3.0) sha256=309ee5a5e891ecfb732c85b12f1aa9252a648df6f2761b3b41205e824e30ff15
   io-console (0.8.2) sha256=d6e3ae7a7cc7574f4b8893b4fca2162e57a825b223a177b7afa236c5ef9814cc
@@ -3253,7 +3294,7 @@ CHECKSUMS
   kramdown (2.5.2) sha256=1ba542204c66b6f9111ff00dcc26075b95b220b07f2905d8261740c82f7f02fa
   kramdown-parser-gfm (1.1.0) sha256=fb39745516427d2988543bf01fc4cf0ab1149476382393e0e9c48592f6581729
   kubeclient (4.12.0) sha256=8610b90f8c767303a633b0aafa53d9f61af03f5d9fca96fc0f21380843c309bd
-  language_server-protocol (3.17.0.5) sha256=fd1e39a51a28bf3eec959379985a72e296e9f9acfce46f6a79d31ca8760803cc
+  language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
   launchy (2.5.2) sha256=8aa0441655aec5514008e1d04892c2de3ba57bd337afb984568da091121a241b
   lefthook (1.13.6) sha256=87625da61ede93261eaa85e27181a96b4fd9666ba834b0ee8dcbde2b46f784e9
   letter_opener (1.10.0) sha256=2ff33f2e3b5c3c26d1959be54b395c086ca6d44826e8bf41a14ff96fdf1bdbb2
@@ -3327,7 +3368,7 @@ CHECKSUMS
   oauth2 (2.0.25) sha256=2f736a2f93c2caa67c1b08dc3c9889bb907d62643f3183fefaa1723cba6a82ac
   observer (0.1.2) sha256=d8a3107131ba661138d748e7be3dbafc0d82e732fffba9fccb3d7829880950ac
   octokit (9.2.0) sha256=4fa47ff35ce654127edf2c836ab9269bcc8829f5542dc1e86871f697ce7f4316
-  ohai (19.1.40) sha256=ea9ace2ebac2a193061315c39e49f63f3304b8ae56ecbd3daa005149d195ed7b
+  ohai (19.1.53) sha256=09d932cc5aac9cd544865bc2f7ff77426a1321e490ab3012e08085be2c147a15
   oj (3.17.8) sha256=6a2d9b93ef289cba6abf8c33173c72920d8dac2799bd89f73c3539947a730306
   oj-introspect (0.9.0) sha256=b7af4974654e8733902bb7707ec96155c1c577d0ba2564eb1d72cd091546834f
   omniauth (2.1.4) sha256=42a05b0496f0d22e1dd85d42aaf602f064e36bb47a6826a27ab55e5ba608763c
@@ -3344,7 +3385,7 @@ CHECKSUMS
   omniauth-saml (2.2.5) sha256=552ad464564d711f0dfd169e0ad801de809cf3ac71c4bc9094f152d5a0d7ab59
   omniauth-shibboleth-redux (2.0.0) sha256=e9b353fd103405fcc8549e8510b9cad857acf0b286d764fac5dba8a93ab8ffe1
   omniauth_crowd (2.4.0)
-  omniauth_openid_connect (0.8.0) sha256=1f2f3890386e2a742221cee0d2e903b78d874e6fab9ea3bfa31c1462f4793d25
+  omniauth_openid_connect (0.8.2) sha256=28f5ae421935b70b12b68c38f4e483ed350881280d4a1ff7efe880c57fed88cb
   open3 (0.2.1) sha256=8e2d7d2113526351201438c1aa35c8139f0141c9e8913baa007c898973bf3952
   open4 (1.3.4) sha256=a1df037310624ecc1ea1d81264b11c83e96d0c3c1c6043108d37d396dcd0f4b1
   openid_connect (2.3.1) sha256=5d808380cff80d78e3d3d54cfaebe2d6461d835c674faa29e2314a402c1b2182
@@ -3411,7 +3452,7 @@ CHECKSUMS
   org-ruby (0.9.12) sha256=93cbec3a4470cb9dca6a4a98dc276a6434ea9d9e7bc2d42ea33c3aedd5d1c974
   orm_adapter (0.5.0) sha256=aa5d0be5d540cbb46d3a93e88061f4ece6a25f6e97d6a47122beb84fe595e9b9
   os (1.1.4) sha256=57816d6a334e7bd6aed048f4b0308226c5fb027433b67d90a9ab435f35108d3f
-  ostruct (0.6.1) sha256=09a3fb7ecc1fa4039f25418cc05ae9c82bd520472c5c6a6f515f03e4988cb817
+  ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   pact (1.64.0) sha256=0bdd848888580db7f29a7d8789b861b8067370c0ac0eb36ffc4bb7ff3f5f6ea8
   pact-mock_service (3.11.2) sha256=42d9e54546a10229d7915da5383daeb322764c2876a84b4ea521f53c6f1fba51
   pact-support (1.20.0) sha256=41c343a3124fb379684b9ad9f1a0766c5fa18d3b78d433a52e5552d8b9475871
@@ -3440,11 +3481,11 @@ CHECKSUMS
   prime (0.1.3) sha256=baf031c50d6ce923594913befc8ac86a3251bffb9d6a5e8b03687962054e53e3
   prism (1.9.0) sha256=7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85
   proc_to_ast (0.1.0) sha256=92a73fa66e2250a83f8589f818b0751bcf227c68f85916202df7af85082f8691
-  prometheus-client-mmap (1.6.1) sha256=db2994fd547c49631fda38019cc19acf163bdf9a7dcba2ba2f497c53e0256e51
-  prometheus-client-mmap (1.6.1-aarch64-linux-gnu) sha256=47b43352a00a5536a510b6b24063b4897b6d432cf109f0a510d3145ea1433419
-  prometheus-client-mmap (1.6.1-arm64-darwin) sha256=759b512fc5b0c1928da7e8201567fea8fb7f7ca9a3b5e5b7f9f36f6825a85ca8
-  prometheus-client-mmap (1.6.1-x86_64-darwin) sha256=7daa7eac077f24eb88796b106f0e39551874f1fc316512ab2b27472021763df3
-  prometheus-client-mmap (1.6.1-x86_64-linux-gnu) sha256=7146bcc8e7285cc1b3ca87c1a96c987c26ea8e30d61326e1706a2d129b10dadb
+  prometheus-client-mmap (1.8.0) sha256=4f800f2ec1c68103a1309271b8c5e56fe80c61515884ab636dff143c72c3c801
+  prometheus-client-mmap (1.8.0-aarch64-linux-gnu) sha256=20e466451ae48e6ee4b9b20e7facfdffea11453bbec36968d821e1fca3da27a1
+  prometheus-client-mmap (1.8.0-arm64-darwin) sha256=856d2709a0700e07db5039325694d09e2095cf045fc4bce807b66ec89f63125a
+  prometheus-client-mmap (1.8.0-x86_64-darwin) sha256=c764cd8e9180a46690ef7f50dce6b29cb13987997819a1356a8eb02cf7f77957
+  prometheus-client-mmap (1.8.0-x86_64-linux-gnu) sha256=6dffe20754b02dbb3b87009b8dc5c035bdb3d0621a7431a425599ccf2dac5b5f
   pry (0.14.2) sha256=c4fe54efedaca1d351280b45b8849af363184696fcac1c72e0415f9bdac4334d
   pry-byebug (3.11.0) sha256=0b0abb7d309bc7f00044d512a3c8567274f7012b944b38becc8440439a1cea72
   pry-rails (0.3.11) sha256=a69e28e24a34d75d1f60bcf241192a54253f8f7ef8a62cba1e75750a9653593d
@@ -3481,19 +3522,19 @@ CHECKSUMS
   rbtrace (0.5.5) sha256=ed0200ffeac4251f3464412e52f36cd64c473673c2739129e0b48c568672fe68
   rchardet (1.8.0) sha256=693acd5253d5ade81a51940697955f6dd4bb2f0d245bda76a8e23deec70a52c7
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
-  re2 (2.27.0) sha256=0a99378f3bc4c9a8c9f9b9875499dc999aaf20a4b174ccbb50854925bff3a385
-  re2 (2.27.0-aarch64-linux-gnu) sha256=2a650f340a3d472bc696ac03cd952089557cfc70bbaf5294ce76d789d09826be
-  re2 (2.27.0-arm64-darwin) sha256=8cc46fb0e565fbcf96ccf34add174471352bc567bb0360f4d299d5d6bb4de0d0
-  re2 (2.27.0-x86_64-darwin) sha256=1a8c8288e725b331e366b4de6ef5fae72c688128fe2464bc7d85145c56e31428
-  re2 (2.27.0-x86_64-linux-gnu) sha256=653bdb99d88c5a426f5fd7630b259501cd4b00e481a3f4dc8af790d2da023219
+  re2 (2.29.0) sha256=7b48666b40d17abf5fe14521cbb388dd715123a3579740e486552b21c82313d3
+  re2 (2.29.0-aarch64-linux-gnu) sha256=cac9d649c62ebc38ed9f51e3f71473b651eefe41230147a99a395f0607c90ba7
+  re2 (2.29.0-arm64-darwin) sha256=632d8a463340148926fa9b18ca40c1e5d06ba25d95ee0470ec80599a6e5440ce
+  re2 (2.29.0-x86_64-darwin) sha256=718135bdd3cd252e93715ba13b2eda3dda4203f5e94b8866af2ed96606a808b3
+  re2 (2.29.0-x86_64-linux-gnu) sha256=4dd009e1358298c68d09bd4560535870b30b8bac0d2ce2c7405d7a2fffef79af
   recaptcha (5.12.3) sha256=37d1894add9e70a54d0c6c7f0ecbeedffbfa7d075acfbd4c509818dfdebdb7ee
   recursive-open-struct (1.1.3) sha256=a3538a72552fcebcd0ada657bdff313641a4a5fbc482c08cfb9a65acb1c9de5a
   redcarpet (3.6.0) sha256=8ad1889c0355ff4c47174af14edd06d62f45a326da1da6e8a121d59bdcd2e9e9
   redis (5.4.1) sha256=b5e675b57ad22b15c9bcc765d5ac26f60b675408af916d31527af9bd5a81faae
   redis-actionpack (5.5.0) sha256=dc0570b78c14ec62b35c17b97fab778ee5986bc55e695bfb6826488088693311
   redis-client (0.30.1) sha256=5151bc5c7bbfe48623732cdae3b900d8a22dc691cc7cdfacfb351ac55116522d
-  redis-cloud-auth (0.1.1) sha256=1ee536956753fd5b6211659363c5e059f4025cae8891fa8a672e199459b1c3b6
-  redis-cluster-client (0.17.1) sha256=78059b7810cd5afa62b3dc44c6aa24f42d23276406d69d660b6010361d96cd4a
+  redis-cloud-auth (0.2.0) sha256=2dec018bae87db4a6335b67537e31237adcb3adf346b108c01ecf8adcd50e0f3
+  redis-cluster-client (0.18.1) sha256=d409e6f545d5b0cf379d1dbfa82b0de4954639b726457d04ac391bf28f555cae
   redis-clustering (5.4.1) sha256=87444bb101fda5f1ef73b87243759224ca5952f3fe3c73842a2b8f78e45844ea
   redis-namespace (1.11.0) sha256=e91a1aa2b2d888b6dea1d4ab8d39e1ae6fac3426161feb9d91dd5cca598a2239
   redis-rack (3.0.0) sha256=abb50b82ae10ad4d11ca2e4901bfc2b98256cdafbbd95f80c86fc9e001478380
@@ -3528,16 +3569,16 @@ CHECKSUMS
   rspec-support (3.13.8) sha256=e4160030309b7e3e9d9863dfe720a35dfcc577162f5402cd68fc8c5258a0ffd6
   rspec_junit_formatter (0.6.0) sha256=40dde674e6ae4e6cc0ff560da25497677e34fefd2338cc467a8972f602b62b15
   rspec_profiling (0.0.9) sha256=6199be2daeaa14bac3d10d704dbb0a8df052cf046332c505603263aea24f7590
-  rubocop (1.81.7) sha256=6fb5cc298c731691e2a414fe0041a13eb1beed7bab23aec131da1bcc527af094
-  rubocop-ast (1.49.0) sha256=49c3676d3123a0923d333e20c6c2dbaaae2d2287b475273fddee0c61da9f71fd
-  rubocop-capybara (2.21.0) sha256=5d264efdd8b6c7081a3d4889decf1451a1cfaaec204d81534e236bc825b280ab
-  rubocop-factory_bot (2.26.1) sha256=8de13cd4edcee5ca800f255188167ecef8dbfc3d1fae9f15734e9d2e755392aa
-  rubocop-graphql (1.5.4) sha256=2d888d40b08577daf1e74ca4623be1e3058c1a93543d5a7220818f561a254192
-  rubocop-performance (1.23.1) sha256=f22f86a795f5e6a6180aac2c6fc172534b173a068d6ed3396d6460523e051b82
-  rubocop-rails (2.29.1) sha256=41c2fcf48d5d62f4a5f574d5f1c97bbaf4cba88ee367936c98b3422d047b17aa
-  rubocop-rspec (3.4.0) sha256=8721c13b6a8c9530a7ac481cea9423022f946fcf72428bda8289f8b57e4d4885
-  rubocop-rspec_rails (2.30.0) sha256=888112e83f9d7ef7ad2397e9d69a0b9614a4bae24f072c399804a180f80c4c46
-  ruby-lsp (0.26.9) sha256=33a01c001c00a76b4e821efc04ed7572983430f31ca5d6f3e343d0b6ccab4129
+  rubocop (1.92.1) sha256=a905381a5344215a79abcfe80f6c94366447e6a55347c9a525b5a24990e33f62
+  rubocop-ast (1.50.0) sha256=b9ca88300da0803ee222ad20cdb30494c0a784eed06fdc35d254b06d662788db
+  rubocop-capybara (3.1.0) sha256=1712900b04178272b643f7bffa385f7b1d157c4f83a0ad502ae10690e18f5096
+  rubocop-factory_bot (2.28.0) sha256=4b17fc02124444173317e131759d195b0d762844a71a29fe8139c1105d92f0cb
+  rubocop-graphql (1.8.0) sha256=b3714aa5d9bbd1680d928439de71a0aa21e31318a0ae808d591ba8b40eb94745
+  rubocop-performance (1.27.0) sha256=eeeb1374d062a368ee1c787b70eb0b0cc4b184cb1f8565f424760946146d61ce
+  rubocop-rails (2.38.0) sha256=6e2b7c532efa95e3050371bec20b8f5b025662acead8bc70ee31f0e3e6fa2f06
+  rubocop-rspec (3.10.2) sha256=0b3e2ecc592cd10ecbf0095bb58d1e357905276e069643523cc19eb7495f65e2
+  rubocop-rspec_rails (2.33.0) sha256=669e0a7a9a5fca6d6ccaf853ac65b5b8bdfde3519f604616f2c5278cbf565689
+  ruby-lsp (0.26.11) sha256=4cc8f1587237ff8c9031680b5491df901a82559eeaa1ae96863ffe700b32583d
   ruby-lsp-rails (0.4.8) sha256=f09d1f926d4063deeb2f3049311925c20dfe6c912371e3bcd04a265a865c44ae
   ruby-lsp-rspec (0.1.28) sha256=0db3b3ffba08c6d70eb7831e79090a1863f572fe131ed0ecfce8a2f7d01bf491
   ruby-magic (0.6.0) sha256=7b2138877b7d23aff812c95564eba6473b74b815ef85beb0eb792e729a2b6101
@@ -3569,7 +3610,6 @@ CHECKSUMS
   signet (0.19.0) sha256=537f3939f57f141f691e6069a97ec40f34fadafc4c7e5ba94edb06cf4350dd31
   simple_po_parser (1.1.6) sha256=122687d44d3de516a0e69e2f383a4180f5015e8c5ed5a7f2258f2b376f64cbf3
   simplecov (1.3.2) sha256=2a22ec1759f1b8db60881a2e038758956fc69ef93ed669be0bde0678de6d0e85
-  simplecov-cobertura (4.0.0) sha256=e4fb3159b1ecea545b44f5452a8611305323e78ad23eae8aed35924d072e01ea
   simplecov-lcov (0.8.0) sha256=0115f31cb7ef5ec4334f5d9382c67fd43de2e5270e21b65bfc693da82dd713c1
   simplecov_json_formatter (0.1.4) sha256=529418fbe8de1713ac2b2d612aa3daa56d316975d307244399fa4838c601b428
   simpleidn (0.2.3) sha256=08ce96f03fa1605286be22651ba0fc9c0b2d6272c9b27a260bc88be05b0d2c29
@@ -3586,9 +3626,9 @@ CHECKSUMS
   spring (4.3.0) sha256=0aaaf3bcce38e8528275854881d1922660d76cbd19a9a3af4a419d95b7fe7122
   spring-commands-rspec (1.0.4) sha256=6202e54fa4767452e3641461a83347645af478bf45dddcca9737b43af0dd1a2c
   sprite-factory (1.7.1) sha256=5586524a1aec003241f1abc6852b61433e988aba5ee2b55f906387bf49b01ba2
-  sprockets (3.7.5) sha256=72c20f256548f8a37fe7db41d96be86c3262fddaf4ebe9d69ec8317394fed383
+  sprockets (4.4.1) sha256=fbd665edad0916de5c7abefef0fc616866a60c5e48ce2846f39ac3fc5df9e184
   sprockets-rails (3.5.2) sha256=a9e88e6ce9f8c912d349aa5401509165ec42326baf9e942a85de4b76dbc4119e
-  ssh_data (2.0.0) sha256=2ae8327a91ffee5df779e861fc04180eea616772cc7eb7f408acdc1602095bdb
+  ssh_data (2.1.0) sha256=6ad52fed5beb3a60f994237c052f8865e41093c268c453b5ca7576fbea2eb3ce
   ssrf_filter (1.0.8) sha256=03f49f54837e407d43ee93ec733a8a94dc1bcf8185647ac61606e63aaedaa0db
   stackprof (0.2.28) sha256=4ec2ace02f386012b40ca20ef80c030ad711831f59511da12e83b34efb0f9a04
   state_machines (0.100.4) sha256=dd4e555ebb061569dd8fe18a5f39b51d10be6306b89a0c315a9697671d752565
@@ -3647,7 +3687,7 @@ CHECKSUMS
   unicode_utils (1.4.0) sha256=b922d0cf2313b6b7136ada6645ce7154ffc86418ca07d53b058efe9eb72f2a40
   uniform_notifier (1.16.0) sha256=99b39ee4a0864e3b49f375b5e5803eb26d35ed6eb1719c96407573a87bc4dbb5
   unparser (0.6.7) sha256=ae42e73edfa273766e66c166368fb75ca5972cd8ec50c536253e0f6299a9dec8
-  uri (1.1.1) sha256=379fa58d27ffb1387eaada68c749d1426738bd0f654d812fcc07e7568f5c57c6
+  uri (1.1.2) sha256=89292e98eabbef6248b0a0ed5e7e398e152f83f17560023a6d94a7f492b169fb
   useragent (0.16.11) sha256=700e6413ad4bb954bb63547fa098dddf7b0ebe75b40cc6f93b8d54255b173844
   valid_email (0.1.3) sha256=b81452b51b64c4beb67913f68db52c20ecb4d73d45512f5b282ab4a3f4416570
   validate_url (1.0.15) sha256=72fe164c0713d63a9970bd6700bea948babbfbdcec392f2342b6704042f57451

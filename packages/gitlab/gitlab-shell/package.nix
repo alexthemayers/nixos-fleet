@@ -9,14 +9,14 @@
 
 buildGoModule (finalAttrs: {
   pname = "gitlab-shell";
-  version = "14.61.0";
+  version = "14.63.0";
 
   # nixpkgs-update: no auto update
   src = fetchFromGitLab {
     owner = "gitlab-org";
     repo = "gitlab-shell";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-xnejThcqY+u/N0DKcE5CPH7CqZUupwKuJP+AG3SIVdo=";
+    hash = "sha256-ivaVk0EjKFAXsWlWYSgss9PSiGesKHe5v9jZg/krzYU=";
   };
 
   nativeBuildInputs = [ makeWrapper ];
@@ -30,7 +30,7 @@ buildGoModule (finalAttrs: {
     ./remove-hardcoded-locations.patch
   ];
 
-  vendorHash = "sha256-JYqfJJUMYFzJwtGPuhFIPv5F2/J8YPsuxQQ6w8uoqII=";
+  vendorHash = "sha256-NAEoH4HTbeNDMfrLGKS5ZWg63W/9oSU4lNOOq8KPhfg=";
 
   subPackages = [
     "cmd/gitlab-shell"
