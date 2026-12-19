@@ -56,13 +56,14 @@ in
 
   virtualisation.oci-containers.backend = "podman";
   virtualisation.oci-containers.containers.hermes = {
-    image = "docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b";
+    image = "docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f";
     podman.user = "hermes";
     ports = [ "9119:9119" ];
     volumes = [ "/var/lib/hermes/data:/opt/data" ];
     # With --pid=host the entrypoint isn't PID 1, so the image skips its s6
     # supervisor (and HERMES_DASHBOARD): the dashboard is the one process.
-    # It starts a sessions-only gateway for the Chat tab. --skip-build: the
+    # Its Chat tab runs in an on-demand gateway with no bots or scheduled jobs
+    # (v1.0 dashboard.sessions default). --skip-build: the
     # image ships the web UI built and has no pnpm to rebuild it.
     cmd = [
       "dashboard"
