@@ -94,6 +94,9 @@ in
       # 1,480 pages/s at the old 768M (2026-12-16). Twice that peak.
       MemoryHigh = "1536M";
       MemoryMax = "2G";
+      # On stop it writes every job's admin files over NFS: 71s for ~2,800
+      # jobs (2026-12-17), close to the 90s default. Grows with the queue.
+      TimeoutStopSec = "5min";
     };
   };
 

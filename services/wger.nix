@@ -152,6 +152,9 @@ in
       "user@2002.service"
     ];
     requires = [ "postgresql.target" ];
+    # Its container sometimes dies on SIGTERM rather than exiting: podman
+    # then exits 143 on a clean stop (2026-12-17), as hermes does.
+    serviceConfig.SuccessExitStatus = [ 143 ];
     preStart = ''
       install -d -m 755 /var/lib/wger/static /var/lib/wger/media
     '';

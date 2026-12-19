@@ -126,7 +126,12 @@ in
       writesMedia
       onPostgres
     ];
-    prowlarr = lib.recursiveUpdate (limits "352M" "448M") onPostgres;
+    # After FlareSolverr is listening: it tests its proxies once at start and
+    # keeps a failed one failed (lost the race by 1s on 2026-12-17).
+    prowlarr = lib.foldl lib.recursiveUpdate (limits "352M" "448M") [
+      onPostgres
+      { after = [ "flaresolverr.service" ]; }
+    ];
     bazarr = lib.foldl lib.recursiveUpdate (limits "512M" "640M") [
       writesMedia
       onPostgres
@@ -155,7 +160,13 @@ in
         };
       }
     );
-    flaresolverr = lib.recursiveUpdate (limits "1024M" "1280M") { unitConfig.RequiresMountsFor = [ ]; };
+    # Started only once its port answers, so units ordered after it get a
+    # working proxy (Prowlarr).
+    flaresolverr = lib.recursiveUpdate (limits "1024M" "1280M") {
+      unitConfig.RequiresMountsFor = [ ];
+      serviceConfig.ExecStartPost = "${pkgs.bash}/bin/bash -c 'until ${pkgs.netcat}/bin/nc -z 127.0.0.1 8191; do sleep 1; done'";
+      serviceConfig.TimeoutStartSec = "120s";
+    };
     tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "416M" "544M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
@@ -171,6 +182,11 @@ in
         pkgs.dovi-tool
       ];
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
+      # Its launcher sometimes exits 255 on SIGTERM (5 of ~25 stops,
+      # 2026-12-10..17), failing a clean stop. Always restart, so a crash
+      # that exits 255 still comes back.
+      serviceConfig.SuccessExitStatus = [ 255 ];
+      serviceConfig.Restart = lib.mkForce "always";
       serviceConfig.SupplementaryGroups = [
         "media"
         "render" # /dev/dri for QSV
