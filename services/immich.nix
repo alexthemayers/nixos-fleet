@@ -41,16 +41,18 @@
     serviceConfig.MemoryHigh = "4G";
     serviceConfig.MemoryMax = "5G";
   };
+  # 56M peak at 56M, swapping (2026-12-19).
   systemd.services.redis-immich.serviceConfig = {
-    MemoryHigh = "56M";
-    MemoryMax = "80M";
+    MemoryHigh = "80M";
+    MemoryMax = "100M";
     Restart = "on-failure";
     RestartSec = "5s";
   };
   systemd.services.immich-machine-learning = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/model-cache" ];
     serviceConfig.ReadWritePaths = [ "/mnt/nfs/immich/model-cache" ];
-    serviceConfig.MemoryHigh = "1792M";
-    serviceConfig.MemoryMax = "2304M";
+    # 1790M peak (1518M its own) at 1792M (2026-12-19).
+    serviceConfig.MemoryHigh = "2432M";
+    serviceConfig.MemoryMax = "3040M";
   };
 }

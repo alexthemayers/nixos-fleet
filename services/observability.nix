@@ -262,8 +262,9 @@ in
   };
   systemd.services.grafana.after = [ "postgresql.target" ];
   systemd.services.grafana.requires = [ "postgresql.target" ];
-  systemd.services.grafana.serviceConfig.MemoryHigh = "1536M";
-  systemd.services.grafana.serviceConfig.MemoryMax = "1920M";
+  # 654M 7-day peak (2026-12-19).
+  systemd.services.grafana.serviceConfig.MemoryHigh = "896M";
+  systemd.services.grafana.serviceConfig.MemoryMax = "1120M";
 
   # ---- Exporters ----
   # blackbox (:9115). The token lets probes past oauth2-proxy.

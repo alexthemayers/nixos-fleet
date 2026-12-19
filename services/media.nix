@@ -117,7 +117,8 @@ in
       writesMedia
       onPostgres
     ];
-    radarr = lib.foldl lib.recursiveUpdate (limits "768M" "960M") [
+    # 767M peak (624M its own) and swapping at 768M (2026-12-19).
+    radarr = lib.foldl lib.recursiveUpdate (limits "1024M" "1280M") [
       writesMedia
       onPostgres
     ];
@@ -167,14 +168,15 @@ in
       serviceConfig.ExecStartPost = "${pkgs.bash}/bin/bash -c 'until ${pkgs.netcat}/bin/nc -z 127.0.0.1 8191; do sleep 1; done'";
       serviceConfig.TimeoutStartSec = "120s";
     };
-    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "416M" "544M") writesMedia) {
+    # 413M peak at 416M (2026-12-19).
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "576M" "720M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
     # Around the clock (operator, 2026-12-15): the package throttles when hot.
-    # Sized for Fleet AV1 v2's VMAF scoring (~850M of ffmpeg per worker at 4K);
-    # v3 scores nothing. Re-size from the peak once a week of runs is measured.
-    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "6144M" "8192M") writesMedia) {
+    # Fleet media v3 peaked at 1133M (999M its own) over its first 3 days
+    # (2026-12-19); the 6G was for v2's VMAF scoring. Re-size from the 7-day peak.
+    tdarr-node-main = lib.recursiveUpdate (lib.recursiveUpdate (limits "2048M" "2560M") writesMedia) {
       # The flow re-injects HDR10+ and Dolby Vision after an encode (mkvmerge
       # comes with the package).
       path = [

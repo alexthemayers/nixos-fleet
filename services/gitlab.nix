@@ -200,9 +200,10 @@ in
     MemoryHigh = "112M";
     MemoryMax = "144M";
   };
+  # 113M peak, throttled at 112M (2026-12-19).
   systemd.services.gitlab-container-registry.serviceConfig = {
-    MemoryHigh = "112M";
-    MemoryMax = "144M";
+    MemoryHigh = "160M";
+    MemoryMax = "200M";
     Restart = "on-failure";
     RestartSec = "5s";
   };
