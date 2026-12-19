@@ -74,17 +74,34 @@ in
       # the way back in when Keycloak is down.
       RUSTFIN_PASSWORD_SIGNIN = "true";
       RUSTFIN_PASSWORD_SIGNIN_ALLOW = "100.64.0.0/10,fd7a:115c:a1e0::/48";
+      # Encode on the iGPU (h264_vaapi). It still falls back to libx264 when
+      # a hardware start fails: RustfinSoftwareTranscode catches that.
+      RUSTFIN_HARDWARE_ENCODE = "true";
+      # Segments on disk. The default, its private /tmp, is RAM charged to
+      # this unit: a 25 h CPU transcode left 6.7 GiB there, all of it in the
+      # host's swap (2026-12-18).
+      RUSTFIN_HLS_DIR = "/var/cache/rustfin/hls";
+      RUSTFIN_HLS_DISK_CAP = toString (8 * 1024 * 1024 * 1024);
+      # Prometheus job rustfin, loopback only.
+      RUSTFIN_METRICS_ENABLED = "true";
+      RUSTFIN_METRICS_LISTEN = "127.0.0.1:9712";
     };
     serviceConfig = {
       ExecStart = "${rustfin}/bin/rustfin-server";
       EnvironmentFile = config.sops.templates."rustfin.env".path;
       DynamicUser = true;
       StateDirectory = "rustfin";
+      CacheDirectory = "rustfin";
+      # renderD128 for VAAPI. Without it every encode was libx264.
+      SupplementaryGroups = [ "render" ];
       BindReadOnlyPaths = [ "/mnt/nfs/media/movies:/media" ];
       Restart = "always";
       RestartSec = "10s";
-      MemoryHigh = "96M";
-      MemoryMax = "128M";
+      # ffmpeg and ffprobe run in this cgroup. 96M throttled library scans
+      # (4 ffprobes) and transcodes. Not measured with VAAPI: sized for one
+      # 4K encode; re-size from the 7-day peak.
+      MemoryHigh = "384M";
+      MemoryMax = "480M";
     };
   };
 }

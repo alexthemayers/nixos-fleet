@@ -322,6 +322,13 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:8945"
+  # Its own metrics listener, loopback only (services/rustfin.nix).
+  - job_name: "rustfin"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:9712"
   # Loopback only: compress-proxy hides /prometheus/ from the edge.
   - job_name: "wger"
     metrics_path: "/prometheus/metrics"

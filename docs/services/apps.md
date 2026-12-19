@@ -13,11 +13,11 @@ container's [Postgres](postgres.md); logins are Keycloak OIDC.
 | Pinchflat | 8945 | `pinchflat` (forward-auth) | see [pinchflat.md](pinchflat.md) |
 | Mealie | 9925 | `mealie` (forward-auth) | see [mealie.md](mealie.md) |
 | Actual | 5006 | `budget` (forward-auth) | `/var/lib/actual` |
-| rustfin | 8097 | `rustfin` | DB `rustfin`; movies read-only; built from source in `services/rustfin.nix` |
+| rustfin | 8097, metrics 9712 | `rustfin` | DB `rustfin`; movies read-only; HLS segments in `/var/cache/rustfin/hls` (8 GiB cap); built from source in `services/rustfin.nix` |
 
 Gotchas:
-- Immich machine learning runs on the iGPU through OpenVINO; it needs `/dev/dri`'s
-  gids ([proxmox-container.md](proxmox-container.md)).
+- Immich ML (OpenVINO) and rustfin (VAAPI) use the iGPU; both need `/dev/dri`'s gids
+  ([proxmox-container.md](proxmox-container.md)). rustfin falls back to libx264 on a failed start.
 - Immich's edge has no health check (see [caddy.md](caddy.md)).
 - Vaultwarden `/admin` is tailnet-only at the edge; there is no failover.
 - Vikunja's `/login` jumps to Keycloak (but right after a logout). CalDAV needs an API token.
