@@ -761,6 +761,25 @@ groups:
         for: "1m"
         labels:
           severity: "critical"
+      # Video never encodes on the CPU (CLAUDE.md). rustfin falls back to
+      # libx264 when a VAAPI start fails, and stays on it until restarted.
+      - alert: "RustfinSoftwareTranscode"
+        annotations:
+          description: "rustfin started {{ $value | printf \"%.0f\" }} libx264 (CPU) transcode(s) in the last hour. Find why VAAPI failed: `journalctl -M proxmox -u rustfin | grep -i vaapi`, and `ls -l /dev/dri` (rustfin needs group render). Kill the ffmpeg under rustfin.service and restart rustfin to retry the hardware path."
+          summary: "rustfin is transcoding on the CPU"
+        expr: "increase(rustfin_transcode_jobs_total{kind=\"software\"}[1h]) > 0"
+        labels:
+          severity: "warning"
+      # A film is at most ~3 h; a CPU job once ran 25 h with no one watching
+      # (2026-12-18).
+      - alert: "RustfinTranscodeStuck"
+        annotations:
+          description: "rustfin has had a {{ $labels.kind }} transcode running for 4 hours. Check `systemctl -M proxmox status rustfin` for the ffmpeg; if nobody is watching, kill it and empty /var/cache/rustfin/hls."
+          summary: "A rustfin transcode has run for 4 hours"
+        expr: "rustfin_transcode_jobs_active{kind=~\"software|hardware\"} > 0"
+        for: "4h"
+        labels:
+          severity: "warning"
   - name: "postgres"
     rules:
       - alert: "PostgresTooManyConnections"

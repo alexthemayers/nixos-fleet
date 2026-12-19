@@ -22,6 +22,9 @@ Gotchas:
 - YouTube's bot check ("Sign in to confirm you're not a bot") is per IP:
   it stops Invidious and Pinchflat alike (alert `YoutubeBlocked`, from the
   companion's counters). Bump the companion image first, and slow Pinchflat.
+  No bot check in Pinchflat's log means it isn't the IP: an upstream PO-token
+  bug did this for weeks (iv-org/invidious-companion#413, Dec 2026).
 - The companion's container runs under `user@2003.service`, not
   `podman-invidious-companion`: its memory cap and graphs are there.
+  Restarting `user@2003` stops the companion cleanly: start it again after.
 - compress-proxy sends `/companion/` to the companion, unbuffered.
