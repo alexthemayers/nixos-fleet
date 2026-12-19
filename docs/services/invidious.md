@@ -24,4 +24,5 @@ Gotchas:
   companion's counters). Bump the companion image first, and slow Pinchflat.
 - The companion's container runs under `user@2003.service`, not
   `podman-invidious-companion`: its memory cap and graphs are there.
+  Restarting `user@2003` stops the companion cleanly: start it again after.
 - compress-proxy sends `/companion/` to the companion, unbuffered.

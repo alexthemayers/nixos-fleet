@@ -129,10 +129,10 @@ in
     ];
     # After FlareSolverr is listening: it tests its proxies once at start and
     # keeps a failed one failed (lost the race by 1s on 2026-12-17).
-    prowlarr = lib.foldl lib.recursiveUpdate (limits "352M" "448M") [
-      onPostgres
-      { after = [ "flaresolverr.service" ]; }
-    ];
+    # (recursiveUpdate replaces lists: extend onPostgres's, don't overwrite it.)
+    prowlarr = lib.recursiveUpdate (limits "352M" "448M") (
+      onPostgres // { after = onPostgres.after ++ [ "flaresolverr.service" ]; }
+    );
     bazarr = lib.foldl lib.recursiveUpdate (limits "512M" "640M") [
       writesMedia
       onPostgres
