@@ -10,7 +10,7 @@ in
 buildGoModule (finalAttrs: {
   pname = "gitlab-workhorse";
 
-  version = "19.6.4";
+  version = "19.7.0";
 
   # nixpkgs-update: no auto update
   src = fetchFromGitLab {
@@ -22,7 +22,7 @@ buildGoModule (finalAttrs: {
 
   sourceRoot = "${finalAttrs.src.name}/workhorse";
 
-  vendorHash = "sha256-dN2Q1sFpXcwOV6dBQy3G5M64Qi1mMFC82ykb25U+Egc=";
+  vendorHash = "sha256-reF4aV8WsEP7SmcSjS1Hh0DgqrI15g5iPUZl9aKL5Js=";
   buildInputs = [ git ];
   ldflags = [ "-X main.Version=${finalAttrs.version}" ];
   doCheck = false;

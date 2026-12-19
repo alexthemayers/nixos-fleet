@@ -3,8 +3,8 @@
   cacert,
   defaultGemConfig,
   fetchFromGitLab,
-  fetchYarnDeps,
-  yarnConfigHook,
+  yarn-berry_4,
+  gitlab-yarn-berry-fetcher,
   git,
   gitlabEnterprise ? false,
   lib,
@@ -25,6 +25,7 @@
 
   # gitlab-glaz
   buildPackages,
+  aws-lc,
 
   # gpgme
   pkg-config,
@@ -80,7 +81,7 @@ let
               unpackPhase
               nativeBuildInputs
               ;
-            hash = "sha256-CYZdihvA+oIvmY44AqVXoQjIG09jJD5DBUZCmWqy48E=";
+            hash = "sha256-psq22skUWacttBL4UIoDo+7zxOOFhf8PCEonXP2S+uI=";
           };
 
           dontBuild = false;
@@ -90,7 +91,11 @@ let
             rustc
             rustPlatform.cargoSetupHook
             rustPlatform.bindgenHook
+            pkg-config
           ];
+          # cargoSetupHook sets AWS_LC_SYS_USE_SYSTEM=1; glaz 2.3 (GitLab 19.7)
+          # pulls in aws-lc-sys (fleet change).
+          buildInputs = [ aws-lc ];
 
           disallowedReferences = [
             rustc.unwrapped
@@ -122,7 +127,7 @@ let
             unpackPhase
             nativeBuildInputs
             ;
-          hash = "sha256-9nNz0BK3Cqh000UGABKvZypda2Bmk4zPPDnzNro8Bzw=";
+          hash = "sha256-B5LQfSk9mXdQQ9R/H06cDsCuC2RvhskfndUpD4qNn/w=";
         };
 
         dontBuild = false;
@@ -166,7 +171,7 @@ let
               cargo fetch
             '';
 
-            hash = "sha256-ex1diMlJXZf7SxMrqM4uEhw4fYwuhjlVE3p+SPs+u80=";
+            hash = "sha256-N+mgKhMSJhNJSzG7fOZlvRJ/UgnwvKUa0PVtsZTmwP0=";
           };
 
         postPatch = ''
@@ -220,7 +225,7 @@ let
             unpackPhase
             nativeBuildInputs
             ;
-          hash = "sha256-pEgmtBnvLjc2xG26hdLQnJOJDFv8YaYlOW/OYqJL98I=";
+          hash = "sha256-swrj7hKzWv08mR0mzq2ZM71dRf3Cx+H0Ql9A2BiJdXk=";
         };
 
         nativeBuildInputs = [
@@ -276,19 +281,16 @@ let
     pname = "gitlab-assets";
     inherit version src;
 
-    yarnOfflineCache = fetchYarnDeps {
-      yarnLock = src + "/yarn.lock";
-      hash = data.yarn_hash;
-    };
-    # Enterprise only. GitLab 19.6 has no ee/frontend_islands (fleet change).
-    frontendIslandsYarnOfflineCache =
-      if gitlabEnterprise then
-        fetchYarnDeps {
-          yarnLock = src + "/ee/frontend_islands/yarn.lock";
-          hash = data.frontend_islands_yarn_hash;
-        }
-      else
-        null;
+    # GitLab 19.7 moved to Yarn 4 (fleet change). missing-hashes.json covers
+    # the lockfile's patch: entries; update-gitlab.py writes both.
+    missingHashes = ./missing-hashes.json;
+    offlineCache =
+      (yarn-berry_4.fetchYarnBerryDeps.override { yarn-berry-fetcher = gitlab-yarn-berry-fetcher; })
+        {
+          yarnLock = src + "/yarn.lock";
+          missingHashes = ./missing-hashes.json;
+          hash = data.yarn_hash;
+        };
 
     nativeBuildInputs = [
       rubyEnv.wrappedRuby
@@ -296,7 +298,8 @@ let
       nodejs_24
       git
       cacert
-      yarnConfigHook
+      yarn-berry_4
+      yarn-berry_4.yarnBerryConfigHook
     ];
 
     patches = [
@@ -316,7 +319,10 @@ let
       # of rake tasks fails.
       GITLAB_LOG_PATH = "log";
       FOSS_ONLY = !gitlabEnterprise;
-      SKIP_FRONTEND_ISLANDS_BUILD = lib.optionalString (!gitlabEnterprise) "true";
+      # 19.7 has no ee/frontend_islands.
+      SKIP_FRONTEND_ISLANDS_BUILD = "true";
+      # As Yarn 1's --ignore-scripts: the postinstalls run by hand below.
+      YARN_ENABLE_SCRIPTS = "0";
 
       SKIP_YARN_INSTALL = 1;
       NODE_OPTIONS = "--max-old-space-size=16384";
@@ -332,35 +338,13 @@ let
 
       patchShebangs scripts/frontend/
       patchShebangs scripts/
-    ''
-    + lib.optionalString gitlabEnterprise ''
-      # Get node modules for frontend islands
-      export HOME=$(mktemp -d)
-      pushd ee/frontend_islands
-      yarn config --offline set yarn-offline-mirror "$frontendIslandsYarnOfflineCache"
-      fixup-yarn-lock yarn.lock
-      yarn install \
-          --frozen-lockfile \
-          --force \
-          --production=false \
-          --ignore-engines \
-          --ignore-platform \
-          --ignore-scripts \
-          --no-progress \
-          --non-interactive \
-          --offline
-      patchShebangs node_modules
-      popd
     '';
 
     buildPhase = ''
       runHook preBuild
 
-      # TODO: Try to yarn install without --ignore-scripts
-      # Needed for the js dependency pinia to work
-      pushd node_modules/vue-demi
-      yarn run postinstall
-      popd
+      # Needed for the js dependency pinia to work (scripts are off)
+      node node_modules/vue-demi/scripts/postinstall.js
 
       # Apply node_modules patches
       node scripts/frontend/postinstall.js
@@ -371,9 +355,6 @@ let
       if [ -e "$dart" ]; then
         patchelf --set-interpreter "$(cat $NIX_CC/nix-support/dynamic-linker)" "$dart"
       fi
-
-      # Creates a `infection_scanner.json` needed for the assets compiler to succeed.
-      node scripts/frontend/infection_scanner/infection_scanner.mjs
 
       bundle exec rake gitlab:assets:compile RAILS_ENV=production NODE_ENV=production SKIP_YARN_INSTALL=true
 

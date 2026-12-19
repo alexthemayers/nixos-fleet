@@ -42,16 +42,14 @@ def latest_tag():
     return max(tags, key=lambda t: Version(t[1:].removesuffix("-ee")))
 
 
-def yarn_hash(rev, path):
-    """The SRI hash of a yarn.lock's dependencies, or None if the release has none."""
-    r = requests.get(f"https://gitlab.com/gitlab-org/gitlab/raw/{rev}/{path}", timeout=60)
-    if r.status_code == 404:
-        return None
-    r.raise_for_status()
+def yarn_hash(rev):
+    """Write missing-hashes.json for the Yarn 4 yarn.lock; return its offline cache's hash."""
+    missing = GITLAB / "missing-hashes.json"
     with tempfile.TemporaryDirectory() as tmp:
         lock = pathlib.Path(tmp) / "yarn.lock"
-        lock.write_text(r.text)
-        return run("nix-hash", "--type", "sha256", "--to-sri", run("prefetch-yarn-deps", lock))
+        lock.write_text(raw("gitlab", rev, "yarn.lock"))
+        missing.write_text(run("yarn-berry-fetcher", "missing-hashes", lock) + "\n")
+        return run("yarn-berry-fetcher", "prefetch", lock, missing, cwd=tmp).splitlines()[-1]
 
 
 def update_data(rev):
@@ -65,8 +63,7 @@ def update_data(rev):
     data = {
         "version": version,
         "repo_hash": json.loads(run("nix", "store", "prefetch-file", "--unpack", "--json", archive))["hash"],
-        "yarn_hash": yarn_hash(rev, "yarn.lock"),
-        "frontend_islands_yarn_hash": yarn_hash(rev, "ee/frontend_islands/yarn.lock"),
+        "yarn_hash": yarn_hash(rev),
         "owner": "gitlab-org",
         "repo": "gitlab",
         "rev": rev,
