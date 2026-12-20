@@ -5,7 +5,7 @@ container's [Postgres](postgres.md); logins are Keycloak OIDC.
 
 | App | Port | Public name | Data |
 |---|---|---|---|
-| Immich (+ ML) | 2283 / 3003, metrics 8091 / 8092 | `immich` | `/mnt/nfs/immich/photos` (`hdd/photos`) with its `thumbs` and `encoded-video` on `ssd/immich/*`, `/mnt/nfs/immich/model-cache` (`ssd/immich/model-cache`), owned by `immich`; DB `immich` (needs `vector`/`vchord`); local Redis |
+| Immich (+ ML) | 2283 / 3003, metrics 8091 / 8092 | `immich` | `/mnt/nfs/immich/photos` (`hdd/photos`) with its `thumbs` and `encoded-video` on `ssd/immich/*`, `/mnt/nfs/immich/model-cache` (`ssd/immich/model-cache`), owned by `immich`; DB `immich` (needs `vector`/`vchord`); local Redis; our package (`packages/immich`) |
 | Vaultwarden | 8222 | `vaultwarden` | DB `vaultwarden`; attachments and keys in `/var/lib/vaultwarden` |
 | Vikunja | 3456 | `tasks` | DB `vikunja`; no Redis (one instance); files in `/var/lib/vikunja/files` |
 | WriteFreely | 8098 | `blog` | SQLite, keys and `config.ini` in `/var/lib/writefreely` (state-backup) |

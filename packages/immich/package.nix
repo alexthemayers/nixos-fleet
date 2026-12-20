@@ -4,9 +4,9 @@
   fetchFromGitHub,
   fetchPnpmDeps,
   pnpmConfigHook,
-  pnpm_11,
+  pnpm_12,
   python3,
-  nodejs,
+  nodejs_26,
   node-gyp,
   runCommand,
   nix-update-script,
@@ -37,9 +37,15 @@
   runtimeShellPackage,
   vips,
   buildPackages,
+  rustPlatform,
+  cargo,
+  rustc,
+  nasm,
 }:
 let
-  pnpm = pnpm_11;
+  # v4 pins pnpm 12 and Node 26 (fleet change).
+  pnpm = pnpm_12;
+  nodejs = nodejs_26;
 
   esbuild' = buildPackages.esbuild.override {
     buildGoModule =
@@ -112,7 +118,7 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "immich";
-  version = "3.4.3";
+  version = "4.0.0";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -121,14 +127,23 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "immich-app";
     repo = "immich";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-VRvivPBG5gx8EoJo5wVnWssHW7NoGYAgotaezHrGM5k=";
+    hash = "sha256-NfzI++Jtn06baiAoOML4N89Tne2g+TMTPY5U9a+haHo=";
   };
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     inherit pnpm;
     fetcherVersion = 4;
-    hash = "sha256-dDGolfTZ8sa/MXsjcVEYxaBV5DRAdmMukAMDw9qvEj4=";
+    hash = "sha256-zt4C/JcFldbZKox57ESXHkt95+ONMqaHzzUO19j128s=";
+  };
+
+  # v4 builds a Rust workspace (native/, @immich/native-core) through napi
+  # during the pnpm build (fleet change).
+  cargoRoot = "native";
+  cargoDeps = rustPlatform.fetchCargoVendor {
+    inherit (finalAttrs) pname version src;
+    sourceRoot = "${finalAttrs.src.name}/native";
+    hash = "sha256-AgCk9zjWUhJfFvw5TWCcPWQlW6/LdRJbLNWKEvYTqTg=";
   };
 
   postPatch = ''
@@ -146,6 +161,10 @@ stdenv.mkDerivation (finalAttrs: {
     python3
     makeWrapper
     node-gyp # for building node_modules/sharp from source
+    cargo
+    rustc
+    rustPlatform.cargoSetupHook
+    nasm # rav1d's x86 kernels
   ];
 
   buildInputs = [
@@ -191,8 +210,7 @@ stdenv.mkDerivation (finalAttrs: {
     # upstream uses pnpm deploy to build their docker images
     pnpm --filter immich deploy --prod --no-optional "$packageOut"
 
-    # build sharp from source
-    pnpm --dir "$packageOut/node_modules/sharp" exec npm run build
+    # v4 has no sharp: images go through @immich/native-core (fleet change).
 
     # remove build artifacts that bloat the closure
     find "$packageOut/node_modules" \( \

@@ -5,6 +5,8 @@
 # docs/services/apps.md
 { config, lib, ... }:
 {
+  # Our copy (packages/immich): nixpkgs lags majors.
+  nixpkgs.overlays = [ (final: prev: import ../packages/immich final) ];
   services.immich = {
     enable = true;
     host = "0.0.0.0";
