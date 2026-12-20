@@ -202,8 +202,8 @@ in
   # the library's group from the directory instead.
   systemd.tmpfiles.rules = [ "d /mnt/nfs/media/tdarr-cache 2775 tdarr media -" ];
 
-  # Sonarr and Radarr only watch RSS for new releases; nothing searches the
-  # backlog, and a dead torrent sits in the queue forever. Daily, in both:
+  # Sonarr, Radarr and Lidarr only watch RSS for new releases; nothing searches
+  # the backlog, and a dead torrent sits in the queue forever. Daily, in each:
   # blocklist downloads grabbed over 7 days ago that are stalled (no peers),
   # then "Search All Missing" (monitored items). A full run is ~250 indexer
   # queries, well inside the public indexers' limits. The API key goes to
@@ -212,6 +212,7 @@ in
     after = [
       "sonarr.service"
       "radarr.service"
+      "lidarr.service"
     ];
     path = [
       pkgs.curl
@@ -222,12 +223,14 @@ in
     script = ''
       # api <config.xml> <port> <method> <path> [json body]
       api() {
+        version=v3
+        if [ "$2" = 8686 ]; then version=v1; fi # Lidarr
         key=$(sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' "$1")
         body=()
         if [ -n "''${5:-}" ]; then body=(-d "$5"); fi
         printf 'header = "X-Api-Key: %s"\n' "$key" |
           curl -fsS -K - -H 'Content-Type: application/json' -X "$3" "''${body[@]}" \
-            "http://127.0.0.1:$2/api/v3/$4"
+            "http://127.0.0.1:$2/api/$version/$4"
       }
       # tidy <config.xml> <port> <search command>
       tidy() {
@@ -242,13 +245,17 @@ in
       }
       tidy /var/lib/sonarr/.config/NzbDrone/config.xml 8989 MissingEpisodeSearch
       tidy /var/lib/radarr/.config/Radarr/config.xml 7878 MissingMoviesSearch
+      tidy /var/lib/lidarr/.config/Lidarr/config.xml 8686 MissingAlbumSearch
       # Sundays, upgrades too: Ultra-HD takes 1080p when no 4K passes, and the
       # RSS feed only brings new releases, so nothing else goes back for the 4K.
+      # Lidarr: lossy grabs go back for lossless.
       if [ "$(date +%u)" = 7 ]; then
         api /var/lib/sonarr/.config/NzbDrone/config.xml 8989 POST command \
           '{"name":"CutoffUnmetEpisodeSearch","monitored":true}' >/dev/null
         api /var/lib/radarr/.config/Radarr/config.xml 7878 POST command \
           '{"name":"CutoffUnmetMoviesSearch","filterKey":"monitored","filterValue":"true"}' >/dev/null
+        api /var/lib/lidarr/.config/Lidarr/config.xml 8686 POST command \
+          '{"name":"CutoffUnmetAlbumSearch","monitored":true}' >/dev/null
       fi
     '';
   };
