@@ -1,6 +1,6 @@
 # PostgreSQL (proxmox container)
 
-`services/postgres.nix`. PostgreSQL 17, one cluster for every app. Moved here
+`services/postgres.nix`. PostgreSQL 19, one cluster for every app. Moved here
 from the cloud VM `xcloud-postgres` on 2026-12-11: the apps were 21 ms away
 from it, and GitLab makes ~60 queries a request.
 
@@ -26,5 +26,5 @@ Gotchas:
   `indcollation` includes 100 (`indrelid >= 16384`), check
   `select count(*) from pg_index where not indisvalid` is 0, then
   `ALTER DATABASE "<db>" REFRESH COLLATION VERSION`.
-- The cluster carries roles from the cloud era (passwords, `pgbouncer_exporter`).
-  They are unused and harmless.
+- **Major upgrade:** snapshot `ssd/postgres`, `pg_upgrade --link`, switch (keeps PowerSync's slot).
+- Cloud-era roles (passwords, `pgbouncer_exporter`) are unused and harmless.
