@@ -16,7 +16,7 @@ Dumps: daily at 02:00, `all_<timestamp>.sql.zstd` in
    `grafana`, `immich-server`, `vikunja`, `vaultwarden`, `rustfin`, `mealie`,
    `sonarr`, `radarr`, `lidarr`, `prowlarr`, `bazarr`, `ntfy-sh`, `invidious`, `pinchflat`,
    `podman-wger-powersync`, `podman-wger`.
-2. Stop `postgresql`. Move `/var/lib/postgresql/17` aside.
+2. Stop `postgresql`. Move `/var/lib/postgresql/19` aside.
 3. `systemctl start postgresql` alone: it comes up empty and makes the app
    roles and databases.
 4. `zstd -d -c all_<timestamp>.sql.zstd | sudo -u postgres psql -d postgres`

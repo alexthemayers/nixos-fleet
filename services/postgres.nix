@@ -1,4 +1,4 @@
-# PostgreSQL 17 for every app, in the proxmox container (docs/services/postgres.md).
+# PostgreSQL 19 for every app, in the proxmox container (docs/services/postgres.md).
 # Data is the ssd/postgres dataset (recordsize 16K), bound in at
 # /var/lib/postgresql. Apps connect over the Unix socket with peer auth (no
 # passwords); Keycloak's JDBC driver can't, so it alone uses 127.0.0.1.
@@ -32,7 +32,7 @@ in
 {
   services.postgresql = {
     enable = true;
-    package = pkgs.postgresql_17;
+    package = pkgs.postgresql_19;
     ensureDatabases = databases;
     ensureUsers = map (name: {
       inherit name;
