@@ -203,11 +203,9 @@ in
   systemd.tmpfiles.rules = [ "d /mnt/nfs/media/tdarr-cache 2775 tdarr media -" ];
 
   # Sonarr, Radarr and Lidarr only watch RSS for new releases; nothing searches
-  # the backlog, and a dead torrent sits in the queue forever. Daily, in each:
-  # blocklist downloads grabbed over 7 days ago that are stalled (no peers),
-  # then "Search All Missing" (monitored items). A full run is ~250 indexer
-  # queries, well inside the public indexers' limits. The API key goes to
-  # curl on stdin, never on its command line.
+  # the backlog. Daily, in each: "Search All Missing" (monitored items). A full
+  # run is ~250 indexer queries, well inside the public indexers' limits. The
+  # API key goes to curl on stdin, never on its command line.
   systemd.services.arr-missing-search = {
     after = [
       "sonarr.service"
@@ -232,20 +230,13 @@ in
           curl -fsS -K - -H 'Content-Type: application/json' -X "$3" "''${body[@]}" \
             "http://127.0.0.1:$2/api/$version/$4"
       }
-      # tidy <config.xml> <port> <search command>
-      tidy() {
-        week_ago=$(date -u -d '-7 days' +%FT%TZ)
-        stalled=$(api "$1" "$2" GET 'queue?pageSize=1000' | jq -c --arg t "$week_ago" \
-          '{ids: [.records[] | select((.errorMessage // "") | test("stalled")) | select(.added < $t) | .id]}')
-        echo "blocklisting stalled: $stalled"
-        if [ "$(jq '.ids | length' <<<"$stalled")" -gt 0 ]; then
-          api "$1" "$2" DELETE 'queue/bulk?removeFromClient=true&blocklist=true&skipRedownload=true' "$stalled"
-        fi
+      # search <config.xml> <port> <search command>
+      search() {
         api "$1" "$2" POST command "{\"name\":\"$3\",\"monitored\":true}" >/dev/null
       }
-      tidy /var/lib/sonarr/.config/NzbDrone/config.xml 8989 MissingEpisodeSearch
-      tidy /var/lib/radarr/.config/Radarr/config.xml 7878 MissingMoviesSearch
-      tidy /var/lib/lidarr/.config/Lidarr/config.xml 8686 MissingAlbumSearch
+      search /var/lib/sonarr/.config/NzbDrone/config.xml 8989 MissingEpisodeSearch
+      search /var/lib/radarr/.config/Radarr/config.xml 7878 MissingMoviesSearch
+      search /var/lib/lidarr/.config/Lidarr/config.xml 8686 MissingAlbumSearch
       # Sundays, upgrades too: Ultra-HD takes 1080p when no 4K passes, and the
       # RSS feed only brings new releases, so nothing else goes back for the 4K.
       # Lidarr: lossy grabs go back for lossless.
@@ -262,6 +253,26 @@ in
   systemd.timers.arr-missing-search = {
     wantedBy = [ "timers.target" ];
     timerConfig.OnCalendar = "*-*-* 10:00:00";
+  };
+
+  # qBittorrent downloads 6 torrents at a time (set by hand). Every 10 min,
+  # one that averaged under 1 MB/s for 30 min of its turn is removed,
+  # blocklisted, and its app searches for another release.
+  systemd.services.arr-torrent-speed = {
+    after = [
+      "qbittorrent.service"
+      "sonarr.service"
+      "radarr.service"
+      "lidarr.service"
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.python3}/bin/python3 ${../scripts/arr-torrent-speed.py}";
+    };
+  };
+  systemd.timers.arr-torrent-speed = {
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "*:0/10";
   };
 
   # Metrics, loopback only; Prometheus is in this container (jobs sonarr,
