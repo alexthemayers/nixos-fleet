@@ -255,8 +255,8 @@ in
     timerConfig.OnCalendar = "*-*-* 10:00:00";
   };
 
-  # qBittorrent downloads 6 torrents at a time (set by hand). Every 10 min,
-  # one that averaged under 1 MB/s for 30 min of its turn is removed,
+  # qBittorrent downloads 6 torrents at a time (set by hand). Every 5 min,
+  # one that averaged under 1 MB/s for 15 min of its turn is removed,
   # blocklisted, and its app searches for another release.
   systemd.services.arr-torrent-speed = {
     after = [
@@ -272,7 +272,7 @@ in
   };
   systemd.timers.arr-torrent-speed = {
     wantedBy = [ "timers.target" ];
-    timerConfig.OnCalendar = "*:0/10";
+    timerConfig.OnCalendar = "*:0/5";
   };
 
   # Metrics, loopback only; Prometheus is in this container (jobs sonarr,

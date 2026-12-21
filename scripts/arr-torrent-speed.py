@@ -1,7 +1,7 @@
 """Blocklist slow torrents so the arr apps grab another release.
 
-Runs every 10 minutes. qBittorrent downloads 6 torrents at a time; one that
-averages under 1 MB/s for three runs in a row (30 minutes of its turn) is
+Runs every 5 minutes. qBittorrent downloads 6 torrents at a time; one that
+averages under 1 MB/s for three runs in a row (15 minutes of its turn) is
 removed with its files, blocklisted in its app, and the app searches again.
 Queued or paused torrents are not measured. A Lidarr album that fails to
 import (no close MusicBrainz match) is removed and blocklisted the same way.
