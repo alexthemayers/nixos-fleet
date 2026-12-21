@@ -1,5 +1,5 @@
-# SABnzbd, the Usenet downloader (Eweka). Web UI :8085, tailnet only (the
-# host firewall); Sonarr and Radarr add jobs over its API. Downloads land in
+# SABnzbd, the Usenet downloader (Eweka). Web UI :8085 on the tailnet, and
+# sabnzbd.alexmayers.co.za behind forward-auth; the arrs add jobs over its API. Downloads land in
 # hdd/media's downloads folder beside qBittorrent's, so an import is a rename
 # on the same dataset, not a copy. docs/services/media-automation.md
 { config, lib, ... }:
@@ -14,6 +14,8 @@ in
       [
         "sabnzbd/eweka_username"
         "sabnzbd/eweka_password"
+        "sabnzbd/eweka2_username"
+        "sabnzbd/eweka2_password"
         "sabnzbd/api_key"
         "sabnzbd/nzb_key"
       ]
@@ -30,6 +32,8 @@ in
     secretValues = {
       "@eweka_username@" = secret "eweka_username";
       "@eweka_password@" = secret "eweka_password";
+      "@eweka2_username@" = secret "eweka2_username";
+      "@eweka2_password@" = secret "eweka2_password";
       "@api_key@" = secret "api_key";
       "@nzb_key@" = secret "nzb_key";
     };
@@ -40,7 +44,11 @@ in
         api_key = "@api_key@";
         nzb_key = "@nzb_key@";
         # A request by name must use one of these Host headers.
-        host_whitelist = "proxmox";
+        host_whitelist = "proxmox, sabnzbd.alexmayers.co.za";
+        # Edge requests carry the client's public IP in X-Forwarded-For,
+        # which SABnzbd would refuse; they reach it from 127.0.0.1 (the
+        # compress proxy), behind forward-auth.
+        verify_xff_header = 0;
         download_dir = "${dir}/incomplete";
         complete_dir = "${dir}/complete";
         # Pause below 2 TB free (hdd ~91% full, past ZfsPoolAlmostFull's 90%),
@@ -50,6 +58,9 @@ in
         fulldisk_autoresume = 1;
         permissions = "775";
         cache_limit = "256M";
+        # nixpkgs pins 4, so SABnzbd's step 5 ran on every start and reset
+        # pipelining_requests to 1.
+        config_conversion_version = 5;
       };
       # Eweka: unlimited plan, NL servers. A block account on another
       # backbone goes here later with a higher priority number. Each
@@ -62,9 +73,27 @@ in
         port = 563;
         ssl = true;
         connections = 50;
+        # Articles requested ahead per connection: SABnzbd advises 5-10
+        # above 50 ms, and NL is 157 ms away. 1 to 8: 16 to 26 MB/s
+        # (2026-12-21).
+        pipelining_requests = 8;
         priority = 0;
         username = "@eweka_username@";
         password = "@eweka_password@";
+      };
+      # A second Eweka account: connections are capped at 50 per account and
+      # each one is held back by the route to NL, so more connections, more speed.
+      servers."news.eweka.nl-2" = {
+        name = "news.eweka.nl-2";
+        displayname = "Eweka 2";
+        host = "news.eweka.nl";
+        port = 563;
+        ssl = true;
+        connections = 50;
+        pipelining_requests = 8;
+        priority = 0;
+        username = "@eweka2_username@";
+        password = "@eweka2_password@";
       };
       # Sonarr, Radarr and Lidarr send these; each finishes in its own folder.
       categories = {
@@ -90,10 +119,11 @@ in
       # Like the arr apps that write the library: files 775/664.
       UMask = "0002";
       Restart = "on-failure";
-      # Grows with the queue: 695M anonymous at ~2,900 jobs (15.7 TB) swapped
-      # 1,480 pages/s at the old 768M (2026-12-16). Twice that peak.
-      MemoryHigh = "1536M";
-      MemoryMax = "2G";
+      # Grows with the queue and the articles in flight: 100 connections
+      # with pipelining 8 sat at the old 1536M, 1.9G swapped and ~50% I/O
+      # stall, down to 9.6 MB/s (2026-12-21).
+      MemoryHigh = "4G";
+      MemoryMax = "5G";
       # On stop it writes every job's admin files over NFS: 71s for ~2,800
       # jobs (2026-12-17), close to the 90s default. Grows with the queue.
       TimeoutStopSec = "5min";

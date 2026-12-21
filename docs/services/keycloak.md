@@ -16,7 +16,7 @@ Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
   `<app>:<level>`; higher levels include lower ones. Groups:
   `jellyfin reader|admin`, `grafana reader|editor|admin`, `immich user`,
   `vikunja user`, `actual user`, `gitlab user`, `rustfin user|admin`, `wger user`, `mealie user|admin`, `invidious user`, `pinchflat user`, `hermes`
-  (shell), `sonarr|radarr|lidarr|bazarr reader|editor|admin` and `tdarr admin`
+  (shell), `sonarr|radarr|lidarr|bazarr reader|editor|admin`, `tdarr admin` and `sabnzbd admin`
   (enforced at the edge, see caddy.md). A new user gets nothing.
 - **Deny:** clients jellyfin, grafana, immich, vikunja, actualbudget, gitlab,
   rustfin, wger and mealie (not writefreely) run `<client> access` as browser flow: `Deny

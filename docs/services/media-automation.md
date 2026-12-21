@@ -2,8 +2,8 @@
 
 [Proxmox container](proxmox-container.md), no VPN, `services/media.nix`. Arr DBs in
 [Postgres](postgres.md), the rest in `/var/lib/<app>`; `hdd/media` at `/mnt/nfs/media`,
-group `media` (setgid, umask 002). Sonarr, Radarr, Lidarr, Bazarr, Tdarr: public behind
-forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
+group `media` (setgid, umask 002). Sonarr, Radarr, Lidarr, Bazarr, Tdarr, SABnzbd: public behind
+forward-auth (`<app> reader|editor|admin`; Tdarr, SABnzbd `admin` only); own login off (tailnet: open).
 
 | App | Port | Does |
 |---|---|---|
@@ -27,4 +27,4 @@ Gotchas:
 - `AI upscale or interpolated` (AIUP, AI upscaled/enhanced, `Ai` beside the resolution, 48–120 FPS,
   SVP/RIFE) scores -10000 in every Radarr and Sonarr profile: "2160p.Ai" fakes got grabbed.
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
-- Usenet first (default delay profiles): torrents wait 60 min unless best quality.
+- Usenet first (delay profiles, set by hand): torrents wait 60 min unless best quality.
