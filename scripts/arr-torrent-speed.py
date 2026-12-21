@@ -3,13 +3,15 @@
 Runs every 5 minutes. qBittorrent downloads 6 torrents at a time; one that
 averages under 1 MB/s for three runs in a row (15 minutes of its turn) is
 removed with its files, blocklisted in its app, and the app searches again.
-Queued or paused torrents are not measured. A Lidarr album that fails to
+One the tracker reports no seeders for goes after two runs. Queued or
+paused torrents are not measured. A Lidarr album that fails to
 import (no close MusicBrainz match) is removed and blocklisted the same way.
 """
 
 import json
 import re
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -64,11 +66,18 @@ def main():
             rate = (t["downloaded"] - old[h]["b"]) / max(now - old[h]["t"], 1)
             slow = old[h]["slow"] + 1 if rate < MIN_RATE else 0
         new[h] = {"t": now, "b": t["downloaded"], "slow": slow}
-        if slow >= SLOW_RUNS and h in owners:
+        limit = SLOW_RUNS - 1 if t["num_complete"] == 0 else SLOW_RUNS
+        if slow >= limit and h in owners:
             app, base, hdr, ids = owners[h]
-            print(f"{app}: blocklisting slow torrent ({slow} runs under 1 MB/s): {t['name']}", flush=True)
-            get(f"{base}/queue/bulk?removeFromClient=true&blocklist=true&skipRedownload=false",
-                hdr, "DELETE", {"ids": ids})
+            print(f"{app}: blocklisting slow torrent ({slow} runs under 1 MB/s, "
+                  f"{t['num_complete']} seeders): {t['name']}", flush=True)
+            try:
+                get(f"{base}/queue/bulk?removeFromClient=true&blocklist=true&skipRedownload=false",
+                    hdr, "DELETE", {"ids": sorted(set(ids))})
+            except urllib.error.HTTPError as e:
+                # Sonarr sometimes lists two queue items under one id and refuses.
+                print(f"{app}: could not remove it: {e.read()[:200]!r}", flush=True)
+                continue
             new.pop(h)
 
     STATE.parent.mkdir(exist_ok=True)
