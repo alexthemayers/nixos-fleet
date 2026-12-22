@@ -23,7 +23,8 @@ Edge: `gitlab.alexmayers.co.za` → nginx `:8080` → Workhorse socket;
 - Email is off: the container has no mailer. To turn it on, set `services.gitlab.smtp`
   and `email_enabled`.
 - Metrics: `:8080/-/metrics`, Sidekiq on `:8082`, registry on `:5001`. nixpkgs sets
-  `sidekiq_exporter.enable`; GitLab reads `enabled`.
+  `sidekiq_exporter.enable`; GitLab reads `enabled`. Puma's files are in `/run/gitlab`,
+  Sidekiq's in `/run/gitlab-sidekiq`: sharing one directory mixes and wipes them.
 - API reads (glab, MR reviews): project token `fleet-api-read`, read_api, expires
   2027-12-09 (the instance maximum is 365 days), in sops as `gitlab/api_read_token`:
   `sops -d --extract '["gitlab"]["api_read_token"]' secrets/proxmox/secrets.yaml | glab auth login --hostname gitlab.alexmayers.co.za --stdin`

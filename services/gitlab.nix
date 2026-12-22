@@ -186,7 +186,12 @@ in
     MemoryHigh = "4352M";
     MemoryMax = "5504M";
   };
+  # Its own metrics directory: nixpkgs shares /run/gitlab with Puma, so both
+  # scrapes return everything twice and each start wipes the other's metrics.
+  systemd.services.gitlab-sidekiq.environment.prometheus_multiproc_dir =
+    lib.mkForce "/run/gitlab-sidekiq";
   systemd.services.gitlab-sidekiq.serviceConfig = {
+    RuntimeDirectory = "gitlab-sidekiq";
     MemoryHigh = "2688M";
     MemoryMax = "3456M";
   };
