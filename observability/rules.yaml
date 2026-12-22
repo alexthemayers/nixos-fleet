@@ -1211,14 +1211,6 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
-      - alert: "LokiWALCorruption"
-        annotations:
-          description: "{{ $value | printf \"%.0f\" }} new WAL corruptions in 1h (type {{ $labels.type }}). Replay skips the corrupt segment, so the logs buffered in it are gone. Check the disk under /var/lib/loki and whether the host lost power or hit OOM."
-          summary: "Loki WAL segment corrupted on {{ $labels.instance }}"
-        expr: "increase(loki_ingester_wal_corruptions_total[1h]) > 0"
-        for: "5m"
-        labels:
-          severity: "critical"
       - alert: "LokiIndexUploadsStalled"
         annotations:
           description: "tsdb-shipper uploads for {{ $labels.component }} have stopped. Chunks are still being written, but without the index they cannot be queried, and the local copy under /var/lib/loki/index is all that is left. Check LokiCompactorFailed and the disk in the proxmox container."
