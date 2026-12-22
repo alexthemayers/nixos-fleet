@@ -95,5 +95,7 @@ in
       TimeoutStopSec = 45;
     };
     environment.JELLYFIN_PublishedServerUrl = "https://${app.edge.domain}";
+    # Errors only: every ffmpeg run printed 8 lines of driver info.
+    environment.LIBVA_MESSAGING_LEVEL = "1";
   };
 }
