@@ -23,6 +23,8 @@ Gotchas:
   anime profiles; they score `Foreign subs` (FR/IT tags) -10000, the anime ones `Netflix` too (One
   Piece's seasons differ from TVDB). Put every non-English original on one (untagged = original). Radarr takes 1080p.
 - Sonarr's series type `anime` searches by absolute number (`Arcane 10`): Arcane, a standard show, found nothing.
+- Deleting a series in Sonarr leaves its downloads in SABnzbd, which fetches them all and can't import them
+  (315 jobs, ~780 GB, 2026-12-22): remove them in Activity > Queue first.
 - API bulk file deletes take every path from the first file's movie/series: one per call.
 - `AI upscale or interpolated` (AIUP, AI upscaled/enhanced, `Ai` beside the resolution, 48–120 FPS,
   SVP/RIFE) scores -10000 in every Radarr and Sonarr profile: "2160p.Ai" fakes got grabbed.
