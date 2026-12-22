@@ -139,6 +139,8 @@ lowered = [
   {"service": "grafana", "text": ["job cleanup controller failed", "context canceled"], "level": "info"},
   # The UI asks for quota usage, which this Grafana doesn't serve (501).
   {"service": "grafana", "text": ["Request Completed", "quotas.grafana.app"], "level": "info"},
+  # The home page asks Prometheus for its series count; the plugin refuses (403).
+  {"service": "grafana", "text": ["the requested resource path is not supported by this datasource"], "level": "info"},
   # Grafana cancelled the query (dashboard refreshed or closed).
   {"service": "loki", "text": ["context canceled"], "level": "info"},
   {"service": "loki", "text": ["error notifying scheduler about finished query"], "level": "info"},
