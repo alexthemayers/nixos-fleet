@@ -2,7 +2,7 @@
 Description=Systemd Exporter
 
 [Service]
-User=nobody
+DynamicUser=yes
 ExecStart=/usr/local/bin/systemd_exporter
 Restart=on-failure
 MemoryHigh=48M
