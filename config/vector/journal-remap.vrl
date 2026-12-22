@@ -57,7 +57,8 @@ message = replace(message, r'(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{16,}', "${1}RED
 # written (unescaped, key order kept), logfmt turned into JSON, anything else
 # as plain text. Only lines that start like logfmt (time=, level=, …) and
 # hold three or more keys are logfmt; a sentence with a key=value in it
-# stays text.
+# stays text. So does wger's level=INFO … message=AXES: BEGIN version …: the
+# text isn't quoted, so its words would become keys ("BEGIN": true).
 fields = {}
 is_structured = false
 if starts_with(message, "{") {
@@ -68,7 +69,7 @@ if starts_with(message, "{") {
   }
 } else if match(message, r'^(?:time|ts|t|level|lvl)=') {
   parsed, err = parse_logfmt(message)
-  if err == null && length(parsed) >= 3 {
+  if err == null && length(parsed) >= 3 && !includes(values(parsed), true) {
     fields = parsed
     is_structured = true
     message = encode_json(parsed)
