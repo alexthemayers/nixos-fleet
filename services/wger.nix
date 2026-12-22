@@ -151,7 +151,12 @@ in
       "postgresql.target"
       "user@2002.service"
     ];
-    requires = [ "postgresql.target" ];
+    # Without its user manager podman fails every 5 s ("sd-bus call:
+    # Permission denied") until someone starts it (Invidious, 2026-12-21).
+    requires = [
+      "postgresql.target"
+      "user@2002.service"
+    ];
     # Its container sometimes dies on SIGTERM rather than exiting: podman
     # then exits 143 on a clean stop (2026-12-17), as hermes does.
     serviceConfig.SuccessExitStatus = [ 143 ];
