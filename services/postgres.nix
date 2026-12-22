@@ -79,6 +79,8 @@ in
       max_slot_wal_keep_size = "10GB";
 
       # To the journal; the host's Vector ships it.
+      # user@database on every client's line: an error names its app.
+      log_line_prefix = "[%p] %q%u@%d ";
       log_min_duration_statement = 1000;
       log_checkpoints = "on";
       log_lock_waits = "on";
