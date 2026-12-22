@@ -18,7 +18,7 @@ container's [Postgres](postgres.md); logins are Keycloak OIDC.
 Gotchas:
 - Immich ML (OpenVINO) and rustfin (VAAPI) use the iGPU; both need `/dev/dri`'s gids
   ([proxmox-container.md](proxmox-container.md)). rustfin falls back to libx264 on a failed start.
-- Immich's edge has no health check (see [caddy.md](caddy.md)).
+- Immich's edge has no health check (see [caddy.md](caddy.md)). Its integrity page: deleting a "missing" report trashes the photo; an "untracked" file can be the only copy.
 - Vaultwarden `/admin` is tailnet-only at the edge; there is no failover.
 - Vikunja's `/login` jumps to Keycloak (but right after a logout). CalDAV needs an API token.
 - rustfin: Keycloak group `rustfin user` lets a person in, `rustfin admin` makes

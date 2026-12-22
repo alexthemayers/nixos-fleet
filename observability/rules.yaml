@@ -658,6 +658,15 @@ groups:
         expr: "max_over_time(hermes_egress_drops_total[1h]) > 0"
         labels:
           severity: "warning"
+      - alert: "ImmichPhotoCheckFailing"
+        annotations:
+          description: "Immich's nightly integrity check found a missing or changed photo, or crashed. Logs: journalctl -M proxmox -u immich-server -g 'missing file|Failed to process|Integrity'. Look for the file elsewhere (snapshots, untracked files) before deleting anything on Immich's integrity page."
+          summary: "Immich photos are missing or changed, or the check failed"
+        # Counted by the host's Vector (roles/vector). The check runs once a
+        # night and its series goes a minute later, so look back a day.
+        expr: "max_over_time(immich_photo_check_failures_total[26h]) > 0"
+        labels:
+          severity: "warning"
       - alert: "HardwareMCEError"
         annotations:
           description: "rasdaemon recorded {{ $value }} hardware MCE events. Check `ras-mc-ctl --summary` or dmesg."

@@ -88,6 +88,21 @@ transforms:
       - type: counter
         field: message
         name: hermes_egress_drops_total
+  # Immich's nightly check of the photos: a missing or changed file, or the
+  # check itself failing, for the ImmichPhotoCheckFailing alert.
+  immich_photo_check_failures:
+    type: filter
+    inputs:
+      - journal_remap
+    condition: '.labels.service == "immich-server" && match(string!(.message), r''found [1-9][0-9]* missing file|Failed to process a file: |Unable to run job handler \(Integrity'')'
+  immich_photo_check_failure_count:
+    type: log_to_metric
+    inputs:
+      - immich_photo_check_failures
+    metrics:
+      - type: counter
+        field: message
+        name: immich_photo_check_failures_total
 
 sinks:
   loki:
@@ -98,4 +113,5 @@ sinks:
       - internal_metrics
       - jellyfin_ffmpeg_failure_count
       - hermes_egress_drop_count
+      - immich_photo_check_failure_count
     address: "0.0.0.0:9598"
