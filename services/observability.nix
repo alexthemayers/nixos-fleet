@@ -224,6 +224,14 @@ in
       enable = true;
       datasources.settings = {
         apiVersion = 1;
+        # A second copy of Prometheus, left from before this config. It is
+        # read-only in the UI; drop this once it is gone.
+        deleteDatasources = [
+          {
+            name = "Prometheus (local)";
+            orgId = 1;
+          }
+        ];
         datasources = [
           {
             name = "Prometheus";
