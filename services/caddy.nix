@@ -355,6 +355,9 @@ let
     {
       name = "${e.scheme}://${e.domain}";
       value = {
+        # commonLog is the only log. NixOS's default adds a second one, a file
+        # per vhost in /var/log/caddy that skips commonLog's redaction.
+        logFormat = null;
         # encode compresses text for the client; binary types (video,
         # images, registry blobs) and responses already compressed upstream
         # pass through untouched.
@@ -442,6 +445,7 @@ in
 
       virtualHosts = {
         "http://:2019" = {
+          logFormat = null; # no file of every Prometheus scrape
           extraConfig = ''
             metrics
           '';
