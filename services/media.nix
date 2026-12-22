@@ -285,6 +285,37 @@ in
     timerConfig.AccuracySec = "1s";
   };
 
+  # What exportarr can't show: Usenet imports that wait, downloads whose series
+  # is gone, the same release grabbed again and again (textfile arr.prom).
+  systemd.services.arr-telemetry = {
+    after = [
+      "sonarr.service"
+      "radarr.service"
+      "lidarr.service"
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.python3}/bin/python3 ${../scripts/arr-telemetry.py}";
+      DynamicUser = true;
+      # Writes /var/lib/prometheus-node-exporter (0775 root:node-exporter).
+      SupplementaryGroups = [ "node-exporter" ];
+      ReadWritePaths = [ "/var/lib/prometheus-node-exporter" ];
+      LoadCredential = [
+        "sonarr.xml:/var/lib/sonarr/.config/NzbDrone/config.xml"
+        "radarr.xml:/var/lib/radarr/.config/Radarr/config.xml"
+        "lidarr.xml:/var/lib/lidarr/.config/Lidarr/config.xml"
+      ];
+      # Peaked at 42M (5,800 Sonarr grabs in 7 days).
+      MemoryHigh = "64M";
+      MemoryMax = "80M";
+      MemorySwapMax = 0;
+    };
+  };
+  systemd.timers.arr-telemetry = {
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "hourly";
+  };
+
   # Metrics, loopback only; Prometheus is in this container (jobs sonarr,
   # radarr, prowlarr, qbittorrent). exportarr takes the API key from the app's
   # own config.xml, handed over as a credential: no copy in sops or the store.

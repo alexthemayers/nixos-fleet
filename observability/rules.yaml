@@ -653,7 +653,7 @@ groups:
           description: "Jellyfin logged `FFmpeg exited with code` and a non-zero code in the last hour. If it is `Device creation failed`, the apps can't open /dev/dri/renderD128: compare `ls -ln /dev/dri` with the container's render/video gids (hosts/proxmox/default.nix). Logs: journalctl -M proxmox -u jellyfin."
           summary: "Jellyfin transcodes are failing"
         # Counted by the host's Vector (roles/vector). Its exporter drops the
-        # series a minute after the last failure, so look back an hour.
+        # series 15-30 min after the last failure, so look back an hour.
         expr: "max_over_time(jellyfin_ffmpeg_failures_total[1h]) > 0"
         labels:
           severity: "warning"
@@ -672,7 +672,7 @@ groups:
           description: "The host firewall dropped Hermes's connections to a private, tailnet or local address in the last hour: the agent tried to reach something inside. Destinations: journalctl -k -g hermes-egress-drop on the Proxmox host. Sessions: the Hermes dashboard."
           summary: "Hermes tried to reach the internal network"
         # Counted by the host's Vector (roles/vector) from the firewall's log
-        # (roles/firewall). The series goes a minute after the last drop.
+        # (roles/firewall). The series goes 15-30 min after the last drop.
         expr: "max_over_time(hermes_egress_drops_total[1h]) > 0"
         labels:
           severity: "warning"
@@ -681,7 +681,7 @@ groups:
           description: "Immich's nightly integrity check found a missing or changed photo, or crashed. Logs: journalctl -M proxmox -u immich-server -g 'missing file|Failed to process|Integrity'. Look for the file elsewhere (snapshots, untracked files) before deleting anything on Immich's integrity page."
           summary: "Immich photos are missing or changed, or the check failed"
         # Counted by the host's Vector (roles/vector). The check runs once a
-        # night and its series goes a minute later, so look back a day.
+        # night and its series goes 15-30 min later, so look back a day.
         expr: "max_over_time(immich_photo_check_failures_total[26h]) > 0"
         labels:
           severity: "warning"
