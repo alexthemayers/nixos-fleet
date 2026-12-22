@@ -64,6 +64,11 @@ in
         # nixpkgs pins 4, so SABnzbd's step 5 ran on every start and reset
         # pipelining_requests to 1.
         config_conversion_version = 5;
+        # The ini is read-only. SABnzbd sets these itself when they are
+        # missing, then fails to save them every 30 s, for ever.
+        fixed_ports = 1;
+        direct_unpack = 1;
+        direct_unpack_tested = 1;
       };
       # Eweka: unlimited plan, NL servers. A block account on another
       # backbone goes here later with a higher priority number. Each
@@ -71,6 +76,8 @@ in
       # 9.4 MB/s, 50 (the plan's limit) 16-17 MB/s (2026-12-13).
       servers."news.eweka.nl" = {
         name = "news.eweka.nl";
+        # nixpkgs writes its default, null, as "None": "expiring in 0 days".
+        expire_date = "";
         displayname = "Eweka";
         host = "news.eweka.nl";
         port = 563;
@@ -88,6 +95,7 @@ in
       # each one is held back by the route to NL, so more connections, more speed.
       servers."news.eweka.nl-2" = {
         name = "news.eweka.nl-2";
+        expire_date = "";
         displayname = "Eweka 2";
         host = "news.eweka.nl";
         port = 563;
