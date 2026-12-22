@@ -113,6 +113,15 @@ in
       };
       # Sonarr, Radarr and Lidarr send these; each finishes in its own folder.
       categories = {
+        # The default. Without it SABnzbd adds its own categories at start:
+        # they replace tv and movies, folders lost, and can't be saved.
+        "*" = {
+          name = "*";
+          order = 0;
+          pp = 3;
+          script = "None";
+          priority = 0;
+        };
         tv = {
           name = "tv";
           dir = "tv";
