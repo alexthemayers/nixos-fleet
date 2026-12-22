@@ -42,7 +42,7 @@ nodes = {
     # VAAPI, as every other decode here: a QSV decode of Inception's remux hung
     # the video engine twice (2026-12-15), failing every other GPU job until
     # killed; VAAPI decoded the same file cleanly each time.
-    "fHealth": ("runHealthCheck", "1.0.0", "Thorough health check", {"type": "thorough", "gpuAcceleration": "vaapi"}, 0),
+    "fHealth": ("customFunction", "1.0.0", "Thorough health check", {"code": (here / "health-check.js").read_text()}, 0),
     "fBudget": ("checkOverallBitrate", "1.0.0", "Within its budget, +15%?",
                 {"unit": "mbps", "greaterThan": "0", "lessThan": "{{{args.variables.user.fleetLimitMbps}}}"}, 0),
     "fFailBudget": ("failFlow", "1.0.0", "Over budget", {"reason": "Output is over its budget +15% (the plan logs it)"}, 1),
