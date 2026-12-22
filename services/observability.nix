@@ -170,6 +170,9 @@ in
         root_url = "https://grafana.alexmayers.co.za/";
       };
       live.allowed_origins = "https://grafana.alexmayers.co.za";
+      # Grafana installs this advert by itself. Its sidebar reopens on every
+      # page and covers the whole screen on a phone.
+      plugins.disable_plugins = "grafana-assistantonboarding-app";
       "log.console".format = "json";
       # Warns twice a minute that it found zero search manifests.
       log.filters = "search-manifest-watcher:error";
