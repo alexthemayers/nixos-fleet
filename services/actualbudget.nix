@@ -22,6 +22,8 @@
     };
   };
 
+  # It reads Keycloak's discovery document once, at start, and never retries.
+  systemd.services.actual.after = [ "keycloak.service" ];
   systemd.services.actual.serviceConfig = {
     EnvironmentFile = config.sops.templates."actual.env".path;
     MemoryHigh = "176M";
