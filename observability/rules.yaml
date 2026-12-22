@@ -1340,6 +1340,16 @@ groups:
         for: "30m"
         labels:
           severity: "warning"
+      # An errored torrent stays stopped, and arr-torrent-speed skips it. Most
+      # likely ssd/torrents-incomplete is at its 400 GB quota.
+      - alert: "QbittorrentErrored"
+        annotations:
+          description: "{{ $value }} torrents are in state {{ $labels.name }}. On the Proxmox host, check `zfs list ssd/torrents-incomplete` against its quota; free space, then Resume them in qBittorrent."
+          summary: "qBittorrent has stopped torrents on an error"
+        expr: "label_replace(qbittorrent_torrent_states{name=~\"error|missingFiles\"} > 0, \"service\", \"$1\", \"job\", \"(.*)\")"
+        for: "15m"
+        labels:
+          severity: "warning"
       # Not paused (SABnzbd pauses itself below 2 TB free) and jobs waiting,
       # yet nothing came down for 45 min: every provider is refusing us
       # (login, account expired) or SABnzbd is wedged.
