@@ -47,7 +47,11 @@ in
     ];
     requires = [ "postgresql.target" ];
     wants = [ "network-online.target" ];
-    unitConfig.RequiresMountsFor = [ "/mnt/nfs/media" ];
+    unitConfig = {
+      RequiresMountsFor = [ "/mnt/nfs/media" ];
+      # Without the bind the segments would fill the container's root volume.
+      AssertPathIsMountPoint = "/var/cache/private/rustfin";
+    };
     path = [ pkgs.ffmpeg-headless ];
     environment = {
       RUSTFIN_SERVER_NAME = "Rustfin";
@@ -79,9 +83,13 @@ in
       RUSTFIN_HARDWARE_ENCODE = "true";
       # Segments on disk. The default, its private /tmp, is RAM charged to
       # this unit: a 25 h CPU transcode left 6.7 GiB there, all of it in the
-      # host's swap (2026-12-18).
+      # host's swap (2026-12-18). /var/cache/rustfin is the ssd/rustfin-cache
+      # dataset; hls must stay a directory in it, since rustfin deletes and
+      # recreates it at every start, which a mount point refuses.
       RUSTFIN_HLS_DIR = "/var/cache/rustfin/hls";
-      RUSTFIN_HLS_DISK_CAP = toString (8 * 1024 * 1024 * 1024);
+      # A film plays over HLS only if what is in there plus its size plus 10%
+      # fits. The biggest (40.1 GiB) needs 44.1; the rest is for a second film.
+      RUSTFIN_HLS_DISK_CAP = toString (64 * 1024 * 1024 * 1024);
       # Prometheus job rustfin, loopback only.
       RUSTFIN_METRICS_ENABLED = "true";
       RUSTFIN_METRICS_LISTEN = "127.0.0.1:9712";

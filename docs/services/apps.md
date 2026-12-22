@@ -13,7 +13,7 @@ container's [Postgres](postgres.md); logins are Keycloak OIDC.
 | Pinchflat | 8945 | `pinchflat` (forward-auth) | see [pinchflat.md](pinchflat.md) |
 | Mealie | 9925 | `mealie` (forward-auth) | see [mealie.md](mealie.md) |
 | Actual | 5006 | `budget` (forward-auth) | `/var/lib/actual` |
-| rustfin | 8097, metrics 9712 | `rustfin` | DB `rustfin`; movies read-only; HLS segments in `/var/cache/rustfin/hls` (8 GiB cap); built from source in `services/rustfin.nix` |
+| rustfin | 8097, metrics 9712 | `rustfin` | DB `rustfin`; movies read-only; HLS segments in `/var/cache/rustfin/hls` (`ssd/rustfin-cache`: 64 GiB cap, 100 GiB quota, not snapshotted, emptied at every start); built from source in `services/rustfin.nix` |
 
 Gotchas:
 - Immich ML (OpenVINO) and rustfin (VAAPI) use the iGPU; both need `/dev/dri`'s gids

@@ -138,6 +138,10 @@ zfs_datasets:
   # qBittorrent's unfinished torrents: small scattered writes, the HDDs' worst
   # case. The quota keeps them from filling the pool Postgres is on.
   - { name: ssd/torrents-incomplete, recordsize: "131072", quota: "429496729600" }  # 128K, 400G
+  # rustfin's HLS segments, never snapshotted. Two of the biggest films at once
+  # (44 GiB each with rustfin's margin) fit the quota; services/rustfin.nix has
+  # the cap.
+  - { name: ssd/rustfin-cache, recordsize: "524288", quota: "107374182400" }  # 512K, 100G
   # Immich's thumbnails and transcodes: random reads off the HDDs.
   - { name: ssd/immich/thumbs, recordsize: "131072" }  # 128K
   - { name: ssd/immich/encoded-video, recordsize: "524288" }  # 512K, as hdd/media
@@ -219,6 +223,8 @@ container_binds:
   - { src: /mnt/ssd/ntfy, path: /var/lib/private/ntfy-sh }
   - { src: /mnt/ssd/tdarr, path: /var/lib/tdarr }
   - { src: /mnt/ssd/writefreely, path: /var/lib/writefreely }
+  # CacheDirectory= of a DynamicUser: the real directory is under private/.
+  - { src: /mnt/ssd/rustfin-cache, path: /var/cache/private/rustfin }
 
 # ---------------------------------------------------------------------------
 # NFS exports to laptops over the tailnet (roles/zfs)
