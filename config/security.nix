@@ -31,6 +31,14 @@
       "-w /etc/sysctl.d -p wa -k kernel_params"
       "-a always,exit -F arch=b64 -S init_module -S delete_module -S finit_module -k module_load"
 
+      # Every unit start loads and unloads four BPF programs (systemd's IP
+      # accounting): about 80% of the records on a quiet day.
+      "-a always,exclude -F msgtype=BPF"
+
+      # A deploy's nix-store chmods every file it copies in: up to 380,000
+      # records a day. First match wins, so this stays above perm_mod.
+      "-a never,exit -F arch=b64 -S chmod -S fchmod -S fchmodat -S chown -S fchown -S fchownat -S lchown -F dir=/nix/store"
+
       # Track permission/ownership changes made from a login session. Daemons
       # (auid unset) chmod their own files all day, the textfile exporters
       # every minute.
