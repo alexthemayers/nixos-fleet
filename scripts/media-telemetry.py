@@ -8,6 +8,7 @@ the Jellyfin API key arrives as a systemd credential. Each source fails on its
 own: its *_up metric goes to 0 and the other is still written.
 """
 
+import io
 import json
 import os
 import re
@@ -21,13 +22,39 @@ JELLYFIN = "http://127.0.0.1:8096"
 TDARR = "http://127.0.0.1:8266"
 
 
-def fetch(url, headers=None, body=None):
+def request(url, headers=None, body=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, headers=headers or {})
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=10) as resp:
+    return urllib.request.urlopen(req, timeout=10)
+
+
+def fetch(url, headers=None, body=None):
+    with request(url, headers, body) as resp:
         return json.load(resp)
+
+
+def fetch_each(url, body):
+    """Yield a big JSON array's items one by one, never holding all of it."""
+    decoder = json.JSONDecoder()
+    with request(url, body=body) as resp:
+        text = io.TextIOWrapper(resp, encoding="utf-8")
+        buf = text.read(1 << 20).removeprefix("[")
+        while True:
+            buf = buf.lstrip(", \n")
+            if buf.startswith("]"):
+                return
+            try:
+                item, end = decoder.raw_decode(buf)
+            except json.JSONDecodeError:  # the item goes on in the next chunk
+                more = text.read(1 << 20)
+                if not more:
+                    raise
+                buf += more
+                continue
+            yield item
+            buf = buf[end:]
 
 
 def label(value):
@@ -106,9 +133,10 @@ def tdarr(lines):
     })
     nodes = fetch(f"{TDARR}/api/v2/get-nodes")
     libraries = fetch(f"{TDARR}/api/v2/cruddb", body={"data": {"collection": "LibrarySettingsJSONDB", "mode": "getAll"}})
-    # ~12 MB, 0.2 s for 5,000 files. Tdarr's own sizeDiff also counts outputs
-    # since deleted; a file Radarr replaces goes back to Queued and drops out.
-    files = fetch(f"{TDARR}/api/v2/cruddb", body={"data": {"collection": "FileJSONDB", "mode": "getAll"}})
+    # ~22 KB per file (49 MB for 2,200), so read one at a time.
+    # Tdarr's own sizeDiff also counts outputs since deleted; a file Radarr
+    # replaces goes back to Queued and drops out.
+    files = fetch_each(f"{TDARR}/api/v2/cruddb", {"data": {"collection": "FileJSONDB", "mode": "getAll"}})
     before = after = 0.0
     decisions = Counter()
     for f in files:
