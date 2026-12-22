@@ -57,7 +57,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ImmichEdge502\"} or ALERTS{service=\"immich\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ImmichEdge502|ImmichPhotoCheckFailing|ImmichThumbnailsFailing\"} or ALERTS{service=\"immich\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
@@ -564,6 +564,62 @@
    "id": 10
   },
   {
+   "type": "timeseries",
+   "title": "Failed jobs by task (1 day)",
+   "description": "The same number every day is the same photos failing every night. Failed jobs stay in Redis until cleared (Administration > Job queues), so redis-immich below grows with them.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (task) (increase(label_replace({__name__=~\"immich_jobs_.+_failed_total\"}, \"task\", \"$1\", \"__name__\", \"immich_jobs_(.+)_failed_total\")[1d:5m])) > 0",
+     "legendFormat": "{{task}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 30,
+    "w": 12,
+    "h": 8
+   },
+   "id": 15
+  },
+  {
    "type": "row",
    "title": "Memory",
    "collapsed": false,
@@ -618,7 +674,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "fleet_unit_memory_current_bytes{name=~\"immich-server.service|immich-machine-learning.service\"}",
+     "expr": "fleet_unit_memory_current_bytes{name=~\"immich-server.service|immich-machine-learning.service|redis-immich.service\"}",
      "legendFormat": "{{name}}",
      "refId": "A"
     },
@@ -627,7 +683,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "fleet_unit_memory_high_bytes{name=~\"immich-server.service|immich-machine-learning.service\"}",
+     "expr": "fleet_unit_memory_high_bytes{name=~\"immich-server.service|immich-machine-learning.service|redis-immich.service\"}",
      "legendFormat": "{{name}} MemoryHigh",
      "refId": "B"
     }

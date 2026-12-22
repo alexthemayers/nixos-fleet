@@ -36,6 +36,22 @@
     "refresh": 1,
     "regex": "",
     "type": "datasource"
+   },
+   {
+    "current": {
+     "text": "Loki",
+     "value": "Loki"
+    },
+    "hide": 0,
+    "includeAll": false,
+    "label": "Logs",
+    "multi": false,
+    "name": "loki",
+    "options": [],
+    "query": "loki",
+    "refresh": 1,
+    "regex": "",
+    "type": "datasource"
    }
   ]
  },
@@ -483,6 +499,72 @@
     "h": 8
    },
    "id": 7
+  },
+  {
+   "type": "timeseries",
+   "title": "Companion PO tokens (per hour)",
+   "description": "From the companion's log. Videos only play with a fresh token: no \"generated\" for hours means playback is broken, even while the requests above succeed (upstream bug, iv-org/invidious-companion#413).",
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum(count_over_time({service=\"podman-invidious-companion\"} |= \"Successfully generated PO token\" [1h]))",
+     "legendFormat": "generated",
+     "refId": "A",
+     "queryType": "range"
+    },
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum(count_over_time({service=\"podman-invidious-companion\"} |= \"Failed to get valid PO token\" [1h]))",
+     "legendFormat": "failed",
+     "refId": "B",
+     "queryType": "range"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 24,
+    "h": 8
+   },
+   "id": 8
   }
  ]
 }

@@ -57,7 +57,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"^$\"} or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ActualOpenIDSetupFailed\"} or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
@@ -737,6 +737,85 @@
     "h": 8
    },
    "id": 14
+  },
+  {
+   "type": "row",
+   "title": "Vaultwarden and Actual",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 33,
+    "w": 24,
+    "h": 1
+   },
+   "id": 15
+  },
+  {
+   "type": "timeseries",
+   "title": "Failed logins and OpenID setup (per hour)",
+   "description": "Vaultwarden: wrong passwords. Actual: started without reaching Keycloak, so it runs on its stored OpenID settings.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum(count_over_time({service=\"vaultwarden\"} |= \"Username or password is incorrect\" [1h]))",
+     "legendFormat": "vaultwarden failed login",
+     "refId": "A",
+     "queryType": "range"
+    },
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum(count_over_time({service=\"actual\"} |= \"Error setting up OpenID client\" [1h]))",
+     "legendFormat": "actual OpenID setup failed",
+     "refId": "B",
+     "queryType": "range"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 34,
+    "w": 24,
+    "h": 8
+   },
+   "id": 16
   }
  ],
  "refresh": "1m",
@@ -760,6 +839,22 @@
     "name": "datasource",
     "options": [],
     "query": "prometheus",
+    "refresh": 1,
+    "regex": "",
+    "type": "datasource"
+   },
+   {
+    "current": {
+     "text": "Loki",
+     "value": "Loki"
+    },
+    "hide": 0,
+    "includeAll": false,
+    "label": "Logs",
+    "multi": false,
+    "name": "loki",
+    "options": [],
+    "query": "loki",
     "refresh": 1,
     "regex": "",
     "type": "datasource"

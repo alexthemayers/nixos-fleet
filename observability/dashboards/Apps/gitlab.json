@@ -750,10 +750,66 @@
    "gridPos": {
     "x": 0,
     "y": 46,
-    "w": 24,
+    "w": 12,
     "h": 6
    },
    "id": 14
+  },
+  {
+   "type": "timeseries",
+   "title": "Failed jobs by worker (1 day)",
+   "description": "Only workers with more than 5. GitLabWorkerFailing fires when that is half of a worker's runs.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (worker) (increase(sidekiq_jobs_failed_total[1d])) > 5",
+     "legendFormat": "{{worker}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 46,
+    "w": 12,
+    "h": 6
+   },
+   "id": 21
   },
   {
    "type": "row",

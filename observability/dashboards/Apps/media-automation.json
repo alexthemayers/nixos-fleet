@@ -57,7 +57,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"SabnzbdStalled|SabnzbdServerIdle|ContainerStateDiskHigh|TdarrErrors|TdarrNotProgressing|TdarrJobStuck\"} or ALERTS{service=~\"radarr|sonarr|lidarr|prowlarr|bazarr|qbittorrent|rustfin|tdarr\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"SabnzbdStalled|SabnzbdServerIdle|ContainerStateDiskHigh|TdarrErrors|TdarrNotProgressing|TdarrJobStuck|ArrNotificationsFailing|TorrentsBlocklistedInBulk\"} or ALERTS{service=~\"radarr|sonarr|lidarr|prowlarr|bazarr|qbittorrent|rustfin|tdarr\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
@@ -831,6 +831,262 @@
     "h": 8
    },
    "id": 16
+  },
+  {
+   "type": "row",
+   "title": "Imports and grabs",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 100,
+    "w": 24,
+    "h": 1
+   },
+   "id": 22
+  },
+  {
+   "type": "timeseries",
+   "title": "Usenet downloads stuck in the queue",
+   "description": "Checked hourly. Waiting: finished but not imported (minutes is normal, a day alerts). Orphans: match nothing in the library, usually a deleted series.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "count by (service) (arr_usenet_import_waiting)",
+     "legendFormat": "{{service}} waiting",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "arr_queue_orphans",
+     "legendFormat": "{{service}} orphans",
+     "refId": "B"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 101,
+    "w": 12,
+    "h": 8
+   },
+   "id": 23
+  },
+  {
+   "type": "timeseries",
+   "title": "Same release grabbed again (7 days)",
+   "description": "Releases grabbed 3 or more times for the same film, episode or album, the last time within a day. Over 3 alerts.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "topk(10, arr_repeated_grabs)",
+     "legendFormat": "{{service}} {{name}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 101,
+    "w": 12,
+    "h": 8
+   },
+   "id": 24
+  },
+  {
+   "type": "timeseries",
+   "title": "Torrents blocklisted (per hour)",
+   "description": "By arr-torrent-speed, for being slow.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum by (app) (count_over_time({service=\"arr-torrent-speed\"} |= \"blocklisting slow torrent\" | regexp \"^(?P<app>[a-z]+):\" [1h]))",
+     "legendFormat": "{{app}}",
+     "refId": "A",
+     "queryType": "range"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 109,
+    "w": 12,
+    "h": 8
+   },
+   "id": 25
+  },
+  {
+   "type": "timeseries",
+   "title": "Failed notifications and blocked imports (per hour)",
+   "description": "From the apps' logs. Notifications go to Jellyfin.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum by (service) (count_over_time({service=~\"sonarr|radarr|lidarr|prowlarr\"} |= \"Unable to send \" [1h]))",
+     "legendFormat": "{{service}} notification",
+     "refId": "A",
+     "queryType": "range"
+    },
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum by (service) (count_over_time({service=~\"sonarr|radarr|lidarr\"} |= \"Import blocked\" [1h]))",
+     "legendFormat": "{{service}} import blocked",
+     "refId": "B",
+     "queryType": "range"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 109,
+    "w": 12,
+    "h": 8
+   },
+   "id": 26
   },
   {
    "type": "row",
@@ -1638,6 +1894,22 @@
     "name": "datasource",
     "options": [],
     "query": "prometheus",
+    "refresh": 1,
+    "regex": "",
+    "type": "datasource"
+   },
+   {
+    "current": {
+     "text": "Loki",
+     "value": "Loki"
+    },
+    "hide": 0,
+    "includeAll": false,
+    "label": "Logs",
+    "multi": false,
+    "name": "loki",
+    "options": [],
+    "query": "loki",
     "refresh": 1,
     "regex": "",
     "type": "datasource"
