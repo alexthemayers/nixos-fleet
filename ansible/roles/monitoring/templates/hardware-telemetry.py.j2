@@ -204,6 +204,17 @@ if res.returncode == 0:
         counts[dataset] = counts.get(dataset, 0) + 1
     zfs_metric("node_zfs_dataset_snapshots", "gauge", "Snapshots of the dataset", [({"dataset": d}, n) for d, n in sorted(counts.items())])
 
+# 6. NFS exports in force. exportfs drops a client whose name does not resolve
+# and still exits 0, so after three boots etab was empty (2026-12-17 to 22).
+try:
+    with open("/var/lib/nfs/etab") as f:
+        nfs_exports = len(f.readlines())
+except FileNotFoundError:
+    nfs_exports = 0
+lines.append("# HELP node_nfs_exports Directory and client pairs the NFS server exports")
+lines.append("# TYPE node_nfs_exports gauge")
+lines.append(f"node_nfs_exports {nfs_exports}")
+
 # Write output atomically
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR, mode=0o755, exist_ok=True)
