@@ -1484,7 +1484,7 @@ groups:
         labels:
           severity: "warning"
       # An errored torrent stays stopped, and arr-torrent-speed skips it. Most
-      # likely ssd/torrents-incomplete is at its 400 GB quota.
+      # likely ssd/torrents-incomplete is at its 600 GB quota.
       - alert: "QbittorrentErrored"
         annotations:
           description: "{{ $value }} torrents are in state {{ $labels.name }}. On the Proxmox host, check `zfs list ssd/torrents-incomplete` against its quota; free space, then Resume them in qBittorrent."

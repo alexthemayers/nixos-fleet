@@ -45,7 +45,7 @@ let
   # For a 1 Gbit/s line. Most torrents are held back by their few seeders, not
   # by the line, so speed comes from running many: 20 fast ones, and one under
   # 500 KiB/s for a minute gives its slot to the next (up to 30 at once) until
-  # arr-torrent-speed removes it. 30, about 13 GB each, fit the 400 GB quota
+  # arr-torrent-speed removes it. 30, about 13 GB each, fit the 600 GB quota
   # of ssd/torrents-incomplete, bound over downloads/.incomplete.
   qbittorrentSettings = {
     max_active_downloads = 20;

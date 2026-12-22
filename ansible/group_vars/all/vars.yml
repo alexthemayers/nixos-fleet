@@ -137,7 +137,7 @@ zfs_datasets:
   - { name: ssd/usenet-incomplete, recordsize: "131072" }  # 128K
   # qBittorrent's unfinished torrents: small scattered writes, the HDDs' worst
   # case. The quota keeps them from filling the pool Postgres is on.
-  - { name: ssd/torrents-incomplete, recordsize: "131072", quota: "429496729600" }  # 128K, 400G
+  - { name: ssd/torrents-incomplete, recordsize: "131072", quota: "644245094400" }  # 128K, 600G
   # rustfin's HLS segments, never snapshotted. Two of the biggest films at once
   # (44 GiB each with rustfin's margin) fit the quota; services/rustfin.nix has
   # the cap.
