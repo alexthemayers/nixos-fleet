@@ -421,7 +421,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 29,
+    "y": 37,
     "w": 24,
     "h": 1
    },
@@ -476,7 +476,7 @@
    "description": "Start/stop count. Frequent spin-ups wear the motor: look for what woke the pool.",
    "gridPos": {
     "x": 0,
-    "y": 30,
+    "y": 38,
     "w": 12,
     "h": 8
    },
@@ -530,7 +530,7 @@
    ],
    "gridPos": {
     "x": 12,
-    "y": 30,
+    "y": 38,
     "w": 12,
     "h": 8
    },
@@ -585,7 +585,7 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 45,
+    "y": 53,
     "w": 12,
     "h": 8
    },
@@ -637,7 +637,7 @@
    ],
    "gridPos": {
     "x": 12,
-    "y": 45,
+    "y": 53,
     "w": 12,
     "h": 8
    },
@@ -650,7 +650,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 53,
+    "y": 61,
     "w": 24,
     "h": 1
    },
@@ -705,7 +705,7 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 54,
+    "y": 62,
     "w": 6,
     "h": 5
    },
@@ -760,7 +760,7 @@
    ],
    "gridPos": {
     "x": 6,
-    "y": 54,
+    "y": 62,
     "w": 6,
     "h": 5
    },
@@ -815,7 +815,7 @@
    ],
    "gridPos": {
     "x": 12,
-    "y": 54,
+    "y": 62,
     "w": 6,
     "h": 5
    },
@@ -870,11 +870,133 @@
    ],
    "gridPos": {
     "x": 18,
-    "y": 54,
+    "y": 62,
     "w": 6,
     "h": 5
    },
    "id": 105
+  },
+  {
+   "type": "timeseries",
+   "title": "SSD writes per day",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "decbytes",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "rate(node_disk_written_bytes_total{host=\"proxmox\"}[6h]) * 86400 and on (host, device) node_disk_info{rotational=\"0\",device!~\"dm-.*\"}",
+     "legendFormat": "{{device}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 12,
+    "h": 8
+   },
+   "id": 106,
+   "description": "Average of the last 6 h, as bytes a day. SmartctlNvmeWritesHigh fires above 500 GB for nvme0n1. sdc and sdd are the ssd pool: unfinished torrents land there, on purpose."
+  },
+  {
+   "type": "timeseries",
+   "title": "SSD total written",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "decbytes"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "smartctl_device_bytes_written",
+     "legendFormat": "{{device}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "smartctl_device_attribute{attribute_name=\"Host_Writes_GiB\",attribute_value_type=\"raw\"} * 1024^3",
+     "legendFormat": "{{device}}",
+     "refId": "B"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 29,
+    "w": 12,
+    "h": 8
+   },
+   "id": 107,
+   "description": "Over the drive's life. NVMe wear stood at 23% after 33 TB."
   }
  ],
  "refresh": "1m",

@@ -165,8 +165,8 @@
    "title": "Request rate (all targets)",
    "gridPos": {
     "h": 8,
-    "w": 24,
-    "x": 0,
+    "w": 12,
+    "x": 12,
     "y": 12
    },
    "datasource": {
@@ -204,6 +204,63 @@
     }
    ],
    "id": 4
+  },
+  {
+   "type": "timeseries",
+   "title": "Line load (proxmox)",
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10
+     },
+     "unit": "bps",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "rate(node_network_receive_bytes_total{host=\"proxmox\",device=\"vmbr0\"}[5m]) * 8",
+     "legendFormat": "in",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "rate(node_network_transmit_bytes_total{host=\"proxmox\",device=\"vmbr0\"}[5m]) * 8",
+     "legendFormat": "out",
+     "refId": "B"
+    }
+   ],
+   "id": 5,
+   "description": "Read with the packet loss above: past ~500 Mbit/s in, edge to proxmox loses packets (8-15% at 700-900, 2026-12-22). Accepted, so the loss and WAN throughput alerts stay quiet above 400 Mbit/s."
   }
  ],
  "refresh": "30s",

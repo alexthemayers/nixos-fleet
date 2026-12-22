@@ -172,7 +172,7 @@
    "id": 5,
    "type": "table",
    "title": "Reboot required",
-   "description": "1 = /var/run/reboot-required exists. Guests reboot at their slot; proxmox never sets this, so compare its running kernel below with the newest installed.",
+   "description": "1 = a reboot is needed: /var/run/reboot-required exists (proxmox), or the running kernel is not the installed one (xcloud-caddy, unit-memory-throttle). HostRebootRequired fires after 36 h.",
    "gridPos": {
     "h": 8,
     "w": 12,
@@ -223,7 +223,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "node_uname_info{host=~\"proxmox.*\"}",
+     "expr": "node_uname_info{host!=\"m3pro\"}",
      "legendFormat": "",
      "refId": "A",
      "instant": true,
@@ -323,7 +323,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "time() - node_boot_time_seconds{host=~\"proxmox.*\"}",
+     "expr": "time() - node_boot_time_seconds{host!=\"m3pro\"}",
      "legendFormat": "{{host}}",
      "refId": "A"
     }
