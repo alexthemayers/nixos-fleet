@@ -39,6 +39,9 @@
         };
       };
       metrics.enabled = true;
+      # Only failed requests: 96% of its log was health checks and scrapes.
+      # The edge logs the rest.
+      log.httplevel = "WARNING";
     };
   };
 
