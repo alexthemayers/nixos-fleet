@@ -99,7 +99,7 @@ groups:
         annotations:
           description: "{{ $labels.name }} on {{ $labels.instance }} last triggered more than two days ago."
           summary: "Backup timer {{ $labels.name }} has not fired in 48h"
-        expr: "time() - systemd_timer_last_trigger_seconds{name=~\"postgresqlBackup.timer|gitlab-backup.timer\"} > 172800"
+        expr: "time() - systemd_timer_last_trigger_seconds{name=~\"postgresqlBackup.timer|gitlab-backup.timer|state-backup.timer\"} > 172800"
         for: "1h"
         labels:
           severity: "critical"
