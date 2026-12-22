@@ -798,14 +798,25 @@ groups:
         expr: "increase(rustfin_transcode_jobs_total{kind=\"software\"}[1h]) > 0"
         labels:
           severity: "warning"
-      # A film is at most ~3 h; a CPU job once ran 25 h with no one watching
-      # (2026-12-18).
+      # A job whose viewer vanished without "stopped" is never cleaned up, and
+      # its segments (up to 40 GiB) count against the cache cap. One ran 25 h on
+      # the CPU (2026-12-18). A film paused for 2 hours looks the same.
       - alert: "RustfinTranscodeStuck"
         annotations:
-          description: "rustfin has had a {{ $labels.kind }} transcode running for 4 hours. Check `systemctl -M proxmox status rustfin` for the ffmpeg; if nobody is watching, kill it and empty /var/cache/rustfin/hls."
-          summary: "A rustfin transcode has run for 4 hours"
-        expr: "rustfin_transcode_jobs_active{kind=~\"software|hardware\"} > 0"
-        for: "4h"
+          description: "rustfin holds {{ $value | printf \"%.0f\" }} HLS job(s), but no player has asked for a segment in 2 hours. If nobody has a film paused, `systemctl -M proxmox restart rustfin` stops the ffmpeg and empties /var/cache/rustfin/hls."
+          summary: "rustfin is transcoding for nobody"
+        expr: "sum by (host) (rustfin_transcode_jobs_active) > 0 unless on (host) sum by (host) (increase(rustfin_http_requests_total{route=\"/Videos/{id}/{file}\"}[1h])) > 0"
+        for: "1h"
+        labels:
+          severity: "warning"
+      # rustfin answers 500 when a film doesn't fit the cache cap or ffmpeg
+      # fails. The 8 GiB cap refused 306 of 347 films and nothing said so.
+      # Not increase(): the first 500 creates the series, which it can't see.
+      - alert: "RustfinPlaybackFailing"
+        annotations:
+          description: "rustfin refused or lost {{ $value | printf \"%.0f\" }} HLS request(s) in the last hour. `journalctl -M proxmox -u rustfin | grep -iE 'remux|encode|cap'`: with only \"remux failed\" the film probably didn't fit: compare its size + 10% + rustfin_hls_work_dir_bytes with rustfin_hls_work_dir_limit_bytes (services/rustfin.nix), and `zfs list ssd/rustfin-cache` with its quota."
+          summary: "rustfin can't play a film"
+        expr: "sum by (host) (rustfin_http_requests_total{route=\"/Videos/{id}/{file}\",status=\"500\"}) - (sum by (host) (rustfin_http_requests_total{route=\"/Videos/{id}/{file}\",status=\"500\"} offset 1h) or on (host) 0 * sum by (host) (up{job=\"rustfin\"})) > 0"
         labels:
           severity: "warning"
   - name: "postgres"
