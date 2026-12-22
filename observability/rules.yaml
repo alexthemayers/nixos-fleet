@@ -1341,11 +1341,11 @@ groups:
         labels:
           severity: "warning"
       # Not paused (SABnzbd pauses itself below 2 TB free) and jobs waiting,
-      # yet nothing came down for 30 min: every provider is refusing us
+      # yet nothing came down for 45 min: every provider is refusing us
       # (login, account expired) or SABnzbd is wedged.
       - alert: "SabnzbdStalled"
         annotations:
-          description: "SABnzbd has {{ $value | humanize }} jobs queued, is not paused, and downloaded nothing for 30 min. Check its Status page for server errors (login, account), then its journal."
+          description: "SABnzbd has {{ $value | humanize }} jobs queued, is not paused, and downloaded nothing for 45 min. Check its Status page for server errors (login, account), then its journal."
           summary: "SABnzbd is not downloading"
         expr: "label_replace((sabnzbd_queue_length > 0) and on (instance) (sabnzbd_paused == 0) and on (instance) (max_over_time(sabnzbd_speed_bps[30m]) == 0), \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "15m"
@@ -1355,7 +1355,7 @@ groups:
       # login failed or it expired, and we pay for connections we don't use.
       - alert: "SabnzbdServerIdle"
         annotations:
-          description: "Usenet server {{ $labels.server }} downloaded nothing for 30 min while SABnzbd's others did. Check it on SABnzbd's Status page (login, expired account) and in sops (secrets/proxmox, sabnzbd/*)."
+          description: "Usenet server {{ $labels.server }} downloaded nothing for 45 min while SABnzbd's others did. Check it on SABnzbd's Status page (login, expired account) and in sops (secrets/proxmox, sabnzbd/*)."
           summary: "Usenet server {{ $labels.server }} is idle"
         expr: "label_replace(rate(sabnzbd_server_downloaded_bytes[30m]) == 0 and on (instance) sum by (instance) (rate(sabnzbd_server_downloaded_bytes[30m])) > 1e6, \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "15m"

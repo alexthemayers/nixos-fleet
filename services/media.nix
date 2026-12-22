@@ -256,8 +256,8 @@ in
   };
 
   # qBittorrent downloads 6 torrents at a time (set by hand). Every 5 min,
-  # one that averaged under 1 MB/s for 15 min of its turn is removed,
-  # blocklisted, and its app searches for another release.
+  # one that averaged under 500 KB/s for 15 min of its turn (2 h past 80%)
+  # is removed, blocklisted, and its app searches for another release.
   systemd.services.arr-torrent-speed = {
     after = [
       "qbittorrent.service"
