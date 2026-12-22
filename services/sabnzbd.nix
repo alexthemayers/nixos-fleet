@@ -1,5 +1,6 @@
 # SABnzbd, the Usenet downloader (Eweka). Web UI :8085 on the tailnet, and
-# sabnzbd.alexmayers.co.za behind forward-auth; the arrs add jobs over its API. Downloads land in
+# sabnzbd.alexmayers.co.za behind forward-auth; the arrs add jobs over its API. It downloads to
+# ssd/usenet-incomplete (bound over ${dir}/incomplete) and unpacks into
 # hdd/media's downloads folder beside qBittorrent's, so an import is a rename
 # on the same dataset, not a copy. docs/services/media-automation.md
 { config, lib, ... }:
@@ -51,13 +52,15 @@ in
         verify_xff_header = 0;
         download_dir = "${dir}/incomplete";
         complete_dir = "${dir}/complete";
-        # Pause below 2 TB free (hdd ~91% full, past ZfsPoolAlmostFull's 90%),
-        # and resume once there is room: Radarr can queue more than the pool
-        # holds (docs/decisions.md).
-        download_free = "2T";
+        # Pause below 2 TB free on hdd (~91% full, past ZfsPoolAlmostFull's
+        # 90%), and resume once there is room: Radarr can queue more than the
+        # pool holds (docs/decisions.md). 100 GB on ssd, which Postgres shares.
+        complete_free = "2T";
+        download_free = "100G";
         fulldisk_autoresume = 1;
         permissions = "775";
-        cache_limit = "256M";
+        # Rides out disk stalls: with its cache full SABnzbd slows the download.
+        cache_limit = "1G";
         # nixpkgs pins 4, so SABnzbd's step 5 ran on every start and reset
         # pipelining_requests to 1.
         config_conversion_version = 5;
