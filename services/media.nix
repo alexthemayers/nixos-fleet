@@ -177,8 +177,8 @@ in
         };
       }
     );
-    # Over its 576M cap and swapping (2026-12-22).
-    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "832M" "1040M") writesMedia) {
+    # Scans of new downloads took it to 834M, over an 832M cap (2026-12-22).
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "1112M" "1390M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
