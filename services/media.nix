@@ -127,12 +127,13 @@ in
   };
 
   systemd.services = {
-    sonarr = lib.foldl lib.recursiveUpdate (limits "1152M" "1536M") [
+    # At its 1152M cap with a ~2,300-item queue (2026-12-22).
+    sonarr = lib.foldl lib.recursiveUpdate (limits "1536M" "1920M") [
       writesMedia
       onPostgres
     ];
-    # 767M peak (624M its own) and swapping at 768M (2026-12-19).
-    radarr = lib.foldl lib.recursiveUpdate (limits "1024M" "1280M") [
+    # At its 1024M cap (2026-12-22).
+    radarr = lib.foldl lib.recursiveUpdate (limits "1376M" "1728M") [
       writesMedia
       onPostgres
     ];
@@ -189,8 +190,8 @@ in
       serviceConfig.ExecStartPost = "${pkgs.bash}/bin/bash -c 'until ${pkgs.netcat}/bin/nc -z 127.0.0.1 8191; do sleep 1; done'";
       serviceConfig.TimeoutStartSec = "120s";
     };
-    # 413M peak at 416M (2026-12-19).
-    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "576M" "720M") writesMedia) {
+    # Over its 576M cap and swapping (2026-12-22).
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "832M" "1040M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
