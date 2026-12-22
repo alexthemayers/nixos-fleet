@@ -24,6 +24,9 @@
   # reach this VM over Tailscale. The provider console is the
   # out-of-band path if the tailnet is down.
   services.openssh.openFirewall = lib.mkForce false;
+  # Only the keys in config/users.nix: a key left in ~/.ssh/authorized_keys by
+  # a retired host was still accepted for root (2026-12-22).
+  services.openssh.authorizedKeysInHomedir = false;
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 22 ];
 
   # Cloud VMs are 1–2 GiB. A memory spike (nix-daemon)
