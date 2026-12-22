@@ -20,6 +20,7 @@ NTFY_BASE = os.environ.get("NTFY_BASE", "http://127.0.0.1:2586")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "alerts")
 NTFY_USER = os.environ.get("NTFY_USER", "alertmanager")
 NTFY_PASSWORD = os.environ.get("NTFY_PASSWORD", "")
+MAX_BODY = 3000  # characters; ntfy's message limit is 4096 bytes
 LISTEN = os.environ.get("NTFY_GROUP_LISTEN", "127.0.0.1:8095")
 
 # ntfy JSON publish unmarshals priority as int (1=min … 5=urgent). Strings
@@ -90,6 +91,10 @@ def render(payload: dict) -> tuple[str, str, int, str, str]:
         if description and description != summary:
             lines.append(str(description))
     body = "\n".join(lines) if lines else title
+    # ntfy refuses a big post, and Alertmanager then retries it forever (39
+    # alerts in one group, 2026-12-21).
+    if len(body) > MAX_BODY:
+        body = body[:MAX_BODY] + "\n... (more in Alertmanager)"
     click = ""
     if alerts:
         click = str(alerts[0].get("generatorURL") or "")

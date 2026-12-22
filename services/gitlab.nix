@@ -217,8 +217,8 @@ in
     RestartSec = "5s";
   };
   systemd.services.nginx.serviceConfig = {
-    MemoryHigh = "24M";
-    MemoryMax = "32M";
+    MemoryHigh = "32M";
+    MemoryMax = "40M";
   };
 
   # Workhorse listens only on a socket; xcloud-caddy needs TCP.

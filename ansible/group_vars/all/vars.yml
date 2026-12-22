@@ -132,6 +132,12 @@ zfs_datasets:
   - { name: ssd/postgres, recordsize: "16384" }  # 16K
   # CI caches (cargo registries, build trees): rebuildable, never snapshotted.
   - { name: ssd/gitlab-runner-cache, recordsize: "131072" }  # 128K
+  # SABnzbd's incomplete downloads, never snapshotted. On the HDDs they
+  # competed with unpacking and SABnzbd slowed its own download (2026-12-22).
+  - { name: ssd/usenet-incomplete, recordsize: "131072" }  # 128K
+  # qBittorrent's unfinished torrents: small scattered writes, the HDDs' worst
+  # case. The quota keeps them from filling the pool Postgres is on.
+  - { name: ssd/torrents-incomplete, recordsize: "131072", quota: "429496729600" }  # 128K, 400G
   # Immich's thumbnails and transcodes: random reads off the HDDs.
   - { name: ssd/immich/thumbs, recordsize: "131072" }  # 128K
   - { name: ssd/immich/encoded-video, recordsize: "524288" }  # 512K, as hdd/media
@@ -190,6 +196,8 @@ container_state_size: 120g
 # old /mnt/nfs names: Jellyfin, the arr apps and Immich store absolute paths.
 container_binds:
   - { src: /mnt/hdd/media, path: /mnt/nfs/media }
+  - { src: /mnt/ssd/usenet-incomplete, path: /mnt/nfs/media/downloads/usenet/incomplete }
+  - { src: /mnt/ssd/torrents-incomplete, path: /mnt/nfs/media/downloads/.incomplete }
   - { src: /mnt/hdd/photos, path: /mnt/nfs/immich/photos }
   - { src: /mnt/ssd/immich/thumbs, path: /mnt/nfs/immich/photos/thumbs }
   - { src: /mnt/ssd/immich/encoded-video, path: /mnt/nfs/immich/photos/encoded-video }

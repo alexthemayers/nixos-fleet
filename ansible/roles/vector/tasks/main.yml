@@ -92,8 +92,8 @@
     content: |
       # Managed by Ansible — see ansible/roles/vector/
       [Service]
-      MemoryHigh=240M
-      MemoryMax=320M
+      MemoryHigh=320M
+      MemoryMax=400M
       # Vendor unit runs `vector validate` with healthchecks. Loki /ready
       # timeouts must not prevent start (disk buffer is the outage path).
       ExecStartPre=

@@ -121,8 +121,8 @@ in
       EnvironmentFile = config.sops.templates."alertmanager-ntfy.env".path;
       DynamicUser = true;
       Restart = "always";
-      MemoryHigh = "24M";
-      MemoryMax = "32M";
+      MemoryHigh = "32M";
+      MemoryMax = "40M";
     };
   };
 

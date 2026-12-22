@@ -899,12 +899,13 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
+      # The 26 TB Exos drives are rated to 60; the SSDs take more.
       - alert: "SmartctlHighTemperature"
         annotations:
-          description: "SMART temperature on {{ $labels.instance }} has been above 70\u00b0C for 10m."
+          description: "{{ $labels.device }} has been over its limit (60\u00b0C for a hard disk, 70\u00b0C for an SSD) for an hour. Check the case fans and airflow over the drives; pausing downloads and Tdarr cools them meanwhile."
           summary: "Disk {{ $labels.device }} is {{ $value }}\u00b0C"
-        expr: "smartctl_device_temperature > 70"
-        for: "10m"
+        expr: "(smartctl_device_temperature{temperature_type=\"current\"} > 60 and on (instance, device) smartctl_device_rotation_rate > 0) or smartctl_device_temperature{temperature_type=\"current\"} > 70"
+        for: "1h"
         labels:
           severity: "warning"
       - alert: "SmartctlNvmeWearHigh"
@@ -1338,6 +1339,16 @@ groups:
           summary: "qBittorrent is {{ $labels.connection_status }}"
         expr: "label_replace(qbittorrent_transfer_connection_status{connection_status!=\"connected\"} == 1, \"service\", \"$1\", \"job\", \"(.*)\")"
         for: "30m"
+        labels:
+          severity: "warning"
+      # An errored torrent stays stopped, and arr-torrent-speed skips it. Most
+      # likely ssd/torrents-incomplete is at its 400 GB quota.
+      - alert: "QbittorrentErrored"
+        annotations:
+          description: "{{ $value }} torrents are in state {{ $labels.name }}. On the Proxmox host, check `zfs list ssd/torrents-incomplete` against its quota; free space, then Resume them in qBittorrent."
+          summary: "qBittorrent has stopped torrents on an error"
+        expr: "label_replace(qbittorrent_torrent_states{name=~\"error|missingFiles\"} > 0, \"service\", \"$1\", \"job\", \"(.*)\")"
+        for: "15m"
         labels:
           severity: "warning"
       # Not paused (SABnzbd pauses itself below 2 TB free) and jobs waiting,

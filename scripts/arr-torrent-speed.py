@@ -1,12 +1,14 @@
 """Blocklist slow torrents so the arr apps grab another release.
 
-Runs every 5 minutes. qBittorrent downloads 20 torrents at a time; one that
-averages under 150 KB/s for three runs in a row (15 minutes of its turn) is
-removed with its files, blocklisted in its app, and the app searches again.
-One over 80% done gets two hours; one the tracker reports no seeders for goes
-after two runs. Queued or paused torrents are not measured, and nothing is
-while the internet is down. A Lidarr album that fails to import (no close
-MusicBrainz match) is removed and blocklisted the same way.
+Runs every minute. A torrent under 500 KB/s for five runs in a row (5 minutes
+of its turn) is removed with its files, blocklisted in its app, and the app
+searches again. One over 80% done gets 30 minutes; one the tracker reports no
+seeders for goes after three. When under a quarter of them are fast, or they
+fill the line, the fault is ours (a disk copy got ~35 healthy ones removed,
+2026-12-22): all get 30.
+Queued or paused torrents are not measured, and nothing is while the internet
+is down. A Lidarr album that fails to import (no close MusicBrainz match) is
+removed and blocklisted the same way.
 """
 
 import json
@@ -17,10 +19,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-MIN_RATE = 150_000  # bytes/s; 20 torrents share what SABnzbd leaves
-SLOW_RUNS = 3
-SLOW_RUNS_NEARLY_DONE = 24
-SLOW_RUNS_NO_SEEDERS = 2
+MIN_RATE = 500_000  # bytes/s
+LINE_FULL = 70_000_000  # bytes/s; the line is 1 Gbit/s, shared with SABnzbd
+SLOW_RUNS = 5
+SLOW_RUNS_PATIENT = 30
+SLOW_RUNS_NO_SEEDERS = 3
+MAX_GAP = 150  # seconds
 ACTIVE = {"downloading", "stalledDL", "metaDL", "forcedDL", "forcedMetaDL"}
 STATE = Path("/var/lib/arr-torrent-speed/state.json")
 QBIT = "http://127.0.0.1:8081/api/v2"
@@ -64,6 +68,12 @@ def main():
         print("internet is down: not measuring", flush=True)
         STATE.unlink(missing_ok=True)
         return
+    try:
+        # Queued, paused and done ones are left out: measured from their next turn.
+        torrents = {t["hash"].lower(): t for t in get(f"{QBIT}/torrents/info") if t["state"] in ACTIVE}
+    except urllib.error.URLError as e:
+        print(f"qBittorrent is not answering: {e}", flush=True)  # TargetDown alerts
+        return
 
     # hash -> (app, [queue ids]); a season pack is one hash, many queue ids
     owners = {}
@@ -85,24 +95,31 @@ def main():
     now = time.time()
     old = json.loads(STATE.read_text()) if STATE.exists() else {}
     new = {}
-    for t in get(f"{QBIT}/torrents/info"):
-        h = t["hash"].lower()
-        if t["state"] not in ACTIVE:
-            continue  # queued, paused or done: start measuring again next turn
-        slow = 0
-        if h in old:
-            rate = (t["downloaded"] - old[h]["b"]) / max(now - old[h]["t"], 1)
-            slow = old[h]["slow"] + 1 if rate < MIN_RATE else 0
-        new[h] = {"t": now, "b": t["downloaded"], "slow": slow}
+    rates = {}
+    for h, t in torrents.items():
+        new[h] = {"t": now, "b": t["downloaded"], "slow": 0}
+        # Not after a gap: the time qBittorrent or this job was down isn't slowness.
+        if h in old and now - old[h]["t"] < MAX_GAP:
+            rates[h] = (t["downloaded"] - old[h]["b"]) / max(now - old[h]["t"], 1)
+            new[h]["slow"] = old[h]["slow"] + 1 if rates[h] < MIN_RATE else 0
+
+    # Nearly all slow at once is our disk or line, not the torrents. On a full
+    # line the fast ones starve the rest, and replacing those gains nothing.
+    fast = sum(rate >= MIN_RATE for rate in rates.values())
+    our_fault = fast < len(rates) / 4 or sum(rates.values()) > LINE_FULL
+
+    for h, t in torrents.items():
+        slow = new[h]["slow"]
         limit = SLOW_RUNS
         if t["num_complete"] == 0:
             limit = SLOW_RUNS_NO_SEEDERS
-        elif t["progress"] > 0.8:
-            limit = SLOW_RUNS_NEARLY_DONE
+        elif t["progress"] > 0.8 or our_fault:
+            limit = SLOW_RUNS_PATIENT
         if slow >= limit and h in owners:
             app, base, hdr, ids = owners[h]
-            print(f"{app}: blocklisting slow torrent ({slow} runs under 150 KB/s, "
-                  f"{t['num_complete']} seeders, {t['progress']:.0%} done): {t['name']}", flush=True)
+            print(f"{app}: blocklisting slow torrent ({slow} min under 500 KB/s, "
+                  f"{t['num_complete']} seeders, {t['progress']:.0%} done, "
+                  f"{fast} of {len(rates)} fast): {t['name']}", flush=True)
             if blocklist(app, base, hdr, sorted(set(ids))):
                 new.pop(h)
 

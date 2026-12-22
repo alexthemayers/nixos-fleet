@@ -68,8 +68,8 @@
     content: |
       # Managed by Ansible — see ansible/roles/packages/
       [Service]
-      MemoryHigh=40M
-      MemoryMax=56M
+      MemoryHigh=56M
+      MemoryMax=72M
   loop: [prometheus-node-exporter, iperf3]
   register: memory_dropins
 

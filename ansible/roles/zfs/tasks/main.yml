@@ -151,8 +151,8 @@
   community.general.zfs:
     name: "{{ item.name }}"
     state: present
-    extra_zfs_properties:
-      recordsize: "{{ item.recordsize }}"
+    # name and any ZFS properties (recordsize, quota)
+    extra_zfs_properties: "{{ item | dict2items | rejectattr('key', 'eq', 'name') | items2dict }}"
   loop: "{{ zfs_datasets }}"
   loop_control:
     label: "{{ item.name }}"

@@ -42,6 +42,20 @@ let
       LOG_LEVEL = "warn"; # info logs every API call, dozens a minute
     };
   };
+  # For a 1 Gbit/s line. Most torrents are held back by their few seeders, not
+  # by the line, so speed comes from running many: 20 fast ones, and one under
+  # 500 KiB/s for a minute gives its slot to the next (up to 30 at once) until
+  # arr-torrent-speed removes it. 30, about 13 GB each, fit the 400 GB quota
+  # of ssd/torrents-incomplete, bound over downloads/.incomplete.
+  qbittorrentSettings = {
+    max_active_downloads = 20;
+    max_active_torrents = 30;
+    dont_count_slow_torrents = true;
+    slow_torrent_dl_rate_threshold = 500; # KiB/s
+    slow_torrent_inactive_timer = 60; # seconds
+    max_connec = 2000;
+    connection_speed = 100; # new peers tried per second
+  };
 in
 {
   # Tdarr's flow (services/tdarr/).
@@ -113,12 +127,13 @@ in
   };
 
   systemd.services = {
-    sonarr = lib.foldl lib.recursiveUpdate (limits "1152M" "1536M") [
+    # At its 1152M cap with a ~2,300-item queue (2026-12-22).
+    sonarr = lib.foldl lib.recursiveUpdate (limits "1536M" "1920M") [
       writesMedia
       onPostgres
     ];
-    # 767M peak (624M its own) and swapping at 768M (2026-12-19).
-    radarr = lib.foldl lib.recursiveUpdate (limits "1024M" "1280M") [
+    # At its 1024M cap (2026-12-22).
+    radarr = lib.foldl lib.recursiveUpdate (limits "1376M" "1728M") [
       writesMedia
       onPostgres
     ];
@@ -150,6 +165,13 @@ in
     # may write only its state and the downloads folder.
     qbittorrent = lib.recursiveUpdate (limits "672M" "864M") (
       lib.recursiveUpdate writesMedia {
+        # Its own config file must stay writable, so these are set over its API
+        # at every start; a change in the UI lasts until then.
+        postStart = ''
+          ${pkgs.curl}/bin/curl -fsS --retry 30 --retry-delay 1 --retry-connrefused \
+            --data-urlencode json=${lib.escapeShellArg (builtins.toJSON qbittorrentSettings)} \
+            http://127.0.0.1:8081/api/v2/app/setPreferences
+        '';
         serviceConfig = {
           ProtectSystem = lib.mkForce "strict";
           ReadWritePaths = [
@@ -168,8 +190,8 @@ in
       serviceConfig.ExecStartPost = "${pkgs.bash}/bin/bash -c 'until ${pkgs.netcat}/bin/nc -z 127.0.0.1 8191; do sleep 1; done'";
       serviceConfig.TimeoutStartSec = "120s";
     };
-    # 413M peak at 416M (2026-12-19).
-    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "576M" "720M") writesMedia) {
+    # Over its 576M cap and swapping (2026-12-22).
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "832M" "1040M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
@@ -255,9 +277,9 @@ in
     timerConfig.OnCalendar = "*-*-* 10:00:00";
   };
 
-  # qBittorrent downloads 20 torrents at a time (set by hand). Every 5 min,
-  # one that averaged under 150 KB/s for 15 min of its turn (2 h past 80%)
-  # is removed, blocklisted, and its app searches for another release.
+  # Every minute: a torrent under 500 KB/s for 5 min of its turn (30 min past
+  # 80%, 3 min with no seeders) is removed, blocklisted, and its app searches
+  # for another release.
   systemd.services.arr-torrent-speed = {
     after = [
       "qbittorrent.service"
@@ -272,7 +294,8 @@ in
   };
   systemd.timers.arr-torrent-speed = {
     wantedBy = [ "timers.target" ];
-    timerConfig.OnCalendar = "*:0/5";
+    timerConfig.OnCalendar = "*:*";
+    timerConfig.AccuracySec = "1s";
   };
 
   # Metrics, loopback only; Prometheus is in this container (jobs sonarr,
