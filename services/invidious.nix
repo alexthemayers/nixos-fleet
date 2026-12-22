@@ -97,13 +97,18 @@ in
     serviceConfig.MemoryHigh = "896M";
     serviceConfig.MemoryMax = "1120M";
   };
-  # Rootless: the user manager owns the container's cgroup. Stop before it.
+  # Rootless: the user manager owns the container's cgroup. Start it first,
+  # stop and restart with it: without it podman fails ("sd-bus call:
+  # Permission denied") every 5 s until someone starts it.
   systemd.services.podman-invidious-companion = {
     after = [
       "invidious-companion-key.service"
       "user@${toString uid}.service"
     ];
-    requires = [ "invidious-companion-key.service" ];
+    requires = [
+      "invidious-companion-key.service"
+      "user@${toString uid}.service"
+    ];
   };
 
   # compress-proxy's vhost: the browser fetches video through the companion
