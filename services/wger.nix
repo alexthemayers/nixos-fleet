@@ -108,6 +108,8 @@ in
       # xcloud-caddy sets X-Forwarded-For to the client alone and
       # compress-proxy passes it on, so it holds one trustworthy address.
       AXES_IPWARE_META_PRECEDENCE_ORDER = "HTTP_X_FORWARDED_FOR,REMOTE_ADDR";
+      # Count failed logins in Postgres: the default needs a shared cache.
+      AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler";
 
       # No Celery or Redis: exercises sync at each start, ingredients by hand
       # (docs/services/wger.md). The cache is each worker's own memory.
