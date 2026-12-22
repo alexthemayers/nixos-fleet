@@ -3,7 +3,12 @@
 # ssd/usenet-incomplete (bound over ${dir}/incomplete) and unpacks into
 # hdd/media's downloads folder beside qBittorrent's, so an import is a rename
 # on the same dataset, not a copy. docs/services/media-automation.md
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   dir = "/mnt/nfs/media/downloads/usenet";
   secret = name: config.sops.secrets."sabnzbd/${name}".path;
@@ -129,6 +134,20 @@ in
     serviceConfig = {
       # Like the arr apps that write the library: files 775/664.
       UMask = "0002";
+      # In the foreground, not nixpkgs' -d: a daemon logs only to its own
+      # files, and systemd doesn't know its main process, so it never sees a
+      # crash to restart. INFO (~24k lines an hour) stays in
+      # /var/lib/sabnzbd/logs, which holds a few hours.
+      Type = lib.mkForce "exec";
+      # Its launcher is a shell that stays; it must ignore TERM, or systemd
+      # signals SABnzbd twice, in the middle of saving its queue.
+      ExecStart = lib.mkForce (
+        pkgs.writeShellScript "sabnzbd-foreground" ''
+          trap "" TERM
+          exec ${lib.getExe config.services.sabnzbd.package} --console -f /var/lib/sabnzbd/sabnzbd.ini
+        ''
+      );
+      LogFilterPatterns = "~::INFO::";
       Restart = "on-failure";
       # Grows with the queue and the articles in flight: 100 connections
       # with pipelining 8 sat at the old 1536M, 1.9G swapped and ~50% I/O

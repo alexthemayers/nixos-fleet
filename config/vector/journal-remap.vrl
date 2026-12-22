@@ -99,6 +99,10 @@ if is_structured {
   if err != null {
     found, err = parse_regex(message, r'^\S+ \S+ (?P<l>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b')
   }
+  # SABnzbd: 2026-12-22 07:40:28,575::WARNING::[downloader:1112] …
+  if err != null {
+    found, err = parse_regex(message, r'^\S+ [\d:,]+::(?P<l>[A-Z]+)::\[')
+  }
   if err == null {
     written = string(found.l) ?? ""
   }
