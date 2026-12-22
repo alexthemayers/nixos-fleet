@@ -42,14 +42,15 @@ let
       LOG_LEVEL = "warn"; # info logs every API call, dozens a minute
     };
   };
-  # For a 1 Gbit/s line. Most torrents are held back by their few seeders, not
-  # by the line, so speed comes from running many: 20 fast ones, and one under
-  # 500 KiB/s for a minute gives its slot to the next (up to 30 at once) until
-  # arr-torrent-speed removes it. 30, about 13 GB each, fit the 600 GB quota
-  # of ssd/torrents-incomplete, bound over downloads/.incomplete.
+  # Most torrents are held back by their few seeders, so several run at once: 10
+  # fast ones, and one under 500 KiB/s for a minute gives its slot to the next
+  # (up to 15 at once) until arr-torrent-speed removes it. Not more: finished
+  # ones move to the HDDs one at a time at 4-31 MB/s, and with 20 (30) the 400 GB
+  # ssd/torrents-incomplete (now 600, over downloads/.incomplete) filled up and
+  # every download stopped (2026-12-22).
   qbittorrentSettings = {
-    max_active_downloads = 20;
-    max_active_torrents = 30;
+    max_active_downloads = 10;
+    max_active_torrents = 15;
     dont_count_slow_torrents = true;
     slow_torrent_dl_rate_threshold = 500; # KiB/s
     slow_torrent_inactive_timer = 60; # seconds
