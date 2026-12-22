@@ -94,6 +94,12 @@ in
       };
     };
 
+    # nixpkgs' sendmail arguments are text, but the mail gem wants a list: every
+    # mail job crashed before GitLab saw that email is off.
+    extraGitlabRb = ''
+      ActionMailer::Base.sendmail_settings = { arguments: [ "-i" ] }
+    '';
+
     extraConfig = {
       gitlab = {
         # The container has no mailer.
