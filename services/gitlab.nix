@@ -96,10 +96,8 @@ in
 
     extraConfig = {
       gitlab = {
-        email_enabled = true;
-        email_from = "a.mayers102@gmail.com";
-        email_display_name = "Alex Mayers GitLab";
-        email_reply_to = "a.mayers102@gmail.com";
+        # The container has no mailer.
+        email_enabled = false;
         # xcloud-caddy reaches us over the tailnet.
         trusted_proxies = [ "100.64.0.0/10" ];
       };
