@@ -88,6 +88,52 @@ transforms:
       - type: counter
         field: message
         name: hermes_egress_drops_total
+  # Immich's nightly check of the photos: a missing or changed file, or the
+  # check itself failing, for the ImmichPhotoCheckFailing alert.
+  immich_photo_check_failures:
+    type: filter
+    inputs:
+      - journal_remap
+    condition: '.labels.service == "immich-server" && match(string!(.message), r''found [1-9][0-9]* missing file|Failed to process a file: |Unable to run job handler \(Integrity'')'
+  immich_photo_check_failure_count:
+    type: log_to_metric
+    inputs:
+      - immich_photo_check_failures
+    metrics:
+      - type: counter
+        field: message
+        name: immich_photo_check_failures_total
+  # App failures worth an alert, one output each. Vector counts them itself,
+  # from 0 at its start: vector_component_sent_events_total{component_id=
+  # "app_failures",output="…"}. Nothing reads the outputs, so Vector warns "has
+  # no consumers" at start: expected.
+  app_failures:
+    type: route
+    inputs:
+      - journal_remap
+    reroute_unmatched: false
+    route:
+      arr_notification: 'includes(["sonarr", "radarr", "lidarr", "prowlarr"], .labels.service) && contains(string!(.message), "Unable to send ")'
+      immich_thumbnail: '.labels.service == "immich-server" && contains(string!(.message), "Unable to run job handler (AssetGenerateThumbnails)")'
+      openid_setup: '.labels.service == "actual" && contains(string!(.message), "Error setting up OpenID client")'
+      torrent_blocklisted: '.labels.service == "arr-torrent-speed" && contains(string!(.message), "blocklisting slow torrent")'
+  # Error lines per container service, for the AppErrorFlood alert. Not the
+  # Invidious companion: ~1,000 an hour from an upstream bug.
+  app_errors:
+    type: filter
+    inputs:
+      - journal_remap
+    condition: '.labels.container == "proxmox" && includes(["error", "critical", "alert", "emergency"], .meta.level) && .labels.service != "podman-invidious-companion"'
+  app_error_count:
+    type: log_to_metric
+    inputs:
+      - app_errors
+    metrics:
+      - type: counter
+        field: message
+        name: app_log_errors_total
+        tags:
+          service: "{% raw %}{{ labels.service }}{% endraw %}"
 
 sinks:
   loki:
@@ -98,4 +144,9 @@ sinks:
       - internal_metrics
       - jellyfin_ffmpeg_failure_count
       - hermes_egress_drop_count
+      - immich_photo_check_failure_count
+      - app_error_count
     address: "0.0.0.0:9598"
+    # A counter goes 15-30 min after its last event. The default minute reset
+    # app_log_errors_total between errors, so they didn't add up.
+    flush_period_secs: 900

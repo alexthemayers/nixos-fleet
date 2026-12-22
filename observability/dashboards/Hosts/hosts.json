@@ -57,7 +57,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) (ALERTS{alertname=~\"HighCPUUsage|HighMemoryUsage|Node.*|KernelOOMKills|ServiceDown|ServiceCrashLooping|ServiceRestartingRepeatedly|TargetDown\"})",
+     "expr": "count by (alertname, alertstate) (ALERTS{alertname=~\"HighCPUUsage|HighMemoryUsage|Node.*|KernelOOMKills|ServiceDown|ServiceCrashLooping|ServiceRestartingRepeatedly|TargetDown|EdgeRootDiskLow\"})",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
@@ -1553,7 +1553,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 84,
+    "y": 92,
     "w": 24,
     "h": 1
    },
@@ -1617,7 +1617,7 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 85,
+    "y": 93,
     "w": 12,
     "h": 8
    },
@@ -1681,7 +1681,7 @@
    ],
    "gridPos": {
     "x": 12,
-    "y": 85,
+    "y": 93,
     "w": 12,
     "h": 8
    },
@@ -1735,7 +1735,7 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 93,
+    "y": 101,
     "w": 12,
     "h": 8
    },
@@ -1790,7 +1790,7 @@
    ],
    "gridPos": {
     "x": 12,
-    "y": 93,
+    "y": 101,
     "w": 12,
     "h": 8
    },
@@ -1845,7 +1845,7 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 101,
+    "y": 109,
     "w": 12,
     "h": 8
    },
@@ -1901,7 +1901,7 @@
    "description": "NodeClockSkewDetected fires past 50 ms.",
    "gridPos": {
     "x": 12,
-    "y": 101,
+    "y": 109,
     "w": 12,
     "h": 8
    },
@@ -1914,7 +1914,7 @@
    "panels": [],
    "gridPos": {
     "x": 0,
-    "y": 109,
+    "y": 117,
     "w": 24,
     "h": 1
    },
@@ -1972,7 +1972,7 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 110,
+    "y": 118,
     "w": 12,
     "h": 8
    },
@@ -2030,11 +2030,182 @@
    ],
    "gridPos": {
     "x": 12,
-    "y": 110,
+    "y": 118,
     "w": 12,
     "h": 8
    },
    "id": 39
+  },
+  {
+   "type": "timeseries",
+   "title": "Root filesystem free",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "bytes",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|ramfs\",host=~\"$host\"}",
+     "legendFormat": "{{host}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 84,
+    "w": 12,
+    "h": 8
+   },
+   "id": 40,
+   "description": "EdgeRootDiskLow fires when xcloud-caddy averages under 15% (2.2 GB) for 6 h; a nixpkgs bump there needs about 3 GB."
+  },
+  {
+   "type": "timeseries",
+   "title": "Swap written, per day",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "decbytes",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "rate(node_vmstat_pswpout{host=~\"$host\"}[1h]) * 4096 * 86400",
+     "legendFormat": "{{host}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 84,
+    "w": 12,
+    "h": 8
+   },
+   "id": 41,
+   "description": "Pages swapped out over the last hour, as bytes a day. On proxmox this lands on the NVMe and wears it out (1 TB a day, 2026-12-22): SmartctlNvmeWritesHigh."
+  },
+  {
+   "type": "timeseries",
+   "title": "Restarts per hour by unit",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "increase(systemd_service_restart_total[1h]) > 0",
+     "legendFormat": "{{host}} {{name}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 126,
+    "w": 24,
+    "h": 8
+   },
+   "id": 42,
+   "description": "A unit in a restart loop shows as a plateau. ServiceCrashLooping: more than 5 in 15 min; ServiceRestartingRepeatedly: slower loops, more than 20 in 6 h."
   }
  ],
  "refresh": "1m",

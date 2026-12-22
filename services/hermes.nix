@@ -95,8 +95,10 @@ in
     # exits 143 on every clean stop.
     serviceConfig.SuccessExitStatus = [ 143 ];
     # Rootless: hermes's user manager owns the container's cgroup. Stop
-    # before it at shutdown, or it kills the container under podman.
+    # before it at shutdown, or it kills the container under podman. Without
+    # it podman fails every 5 s until someone starts it (Invidious, 2026-12-21).
     after = [ "user@2000.service" ];
+    requires = [ "user@2000.service" ];
   };
 
   # Numbers are shared with the Proxmox host (PrivateUsers=no): 2000 and

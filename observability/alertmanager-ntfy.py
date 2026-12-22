@@ -20,7 +20,7 @@ NTFY_BASE = os.environ.get("NTFY_BASE", "http://127.0.0.1:2586")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "alerts")
 NTFY_USER = os.environ.get("NTFY_USER", "alertmanager")
 NTFY_PASSWORD = os.environ.get("NTFY_PASSWORD", "")
-MAX_BODY = 3000  # characters; ntfy's message limit is 4096 bytes
+MAX_BODY = 3000  # bytes; ntfy's message limit is 4096 bytes
 LISTEN = os.environ.get("NTFY_GROUP_LISTEN", "127.0.0.1:8095")
 
 # ntfy JSON publish unmarshals priority as int (1=min … 5=urgent). Strings
@@ -93,8 +93,8 @@ def render(payload: dict) -> tuple[str, str, int, str, str]:
     body = "\n".join(lines) if lines else title
     # ntfy refuses a big post, and Alertmanager then retries it forever (39
     # alerts in one group, 2026-12-21).
-    if len(body) > MAX_BODY:
-        body = body[:MAX_BODY] + "\n... (more in Alertmanager)"
+    if len(body.encode()) > MAX_BODY:
+        body = body.encode()[:MAX_BODY].decode(errors="ignore") + "\n... (more in Alertmanager)"
     click = ""
     if alerts:
         click = str(alerts[0].get("generatorURL") or "")
@@ -119,7 +119,7 @@ def post_ntfy(title: str, body: str, priority: int, tags: str, click: str) -> No
         payload["click"] = click
     request = Request(
         NTFY_BASE,
-        data=json.dumps(payload).encode(),
+        data=json.dumps(payload, ensure_ascii=False).encode(),
         headers={
             "Authorization": f"Basic {token}",
             "Content-Type": "application/json",
@@ -144,7 +144,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             payload = json.loads(raw.decode())
             title, body, priority, tags, click = render(payload)
-            post_ntfy(title, body, priority, tags, click)
+            try:
+                post_ntfy(title, body, priority, tags, click)
+            except RuntimeError as err:
+                # ntfy is up but refused this post: send the title alone, or
+                # the operator never hears of the alert (ArrImportStuck, 20 h).
+                sys.stderr.write(f"ntfy refused {title}: {err}\n")
+                post_ntfy(title, "ntfy refused the details: see Alertmanager.", priority, tags, "")
         except (json.JSONDecodeError, HTTPError, URLError, RuntimeError, OSError) as err:
             sys.stderr.write(f"forward failed: {err}\n")
             self.send_response(500)

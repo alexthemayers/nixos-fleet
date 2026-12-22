@@ -56,7 +56,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) (ALERTS{alertname=~\"Zfs.*\"})",
+     "expr": "count by (alertname, alertstate) (ALERTS{alertname=~\"Zfs.*|NfsExportsMissing\"})",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
@@ -1342,6 +1342,66 @@
    ],
    "description": "Share of reads served from RAM. Media streaming is mostly misses; that is normal.",
    "id": 28
+  },
+  {
+   "type": "stat",
+   "title": "NFS exports",
+   "gridPos": {
+    "x": 0,
+    "y": 68,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "node_nfs_exports",
+     "legendFormat": "{{host}}",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "description": "Directory and client pairs nfs-server exports. 0 = every mount is refused (NfsExportsMissing): run `exportfs -ra`.",
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "justifyMode": "auto"
+   },
+   "id": 29
   }
  ],
  "refresh": "1m",

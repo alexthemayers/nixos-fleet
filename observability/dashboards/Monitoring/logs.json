@@ -472,11 +472,69 @@
    ],
    "gridPos": {
     "x": 0,
-    "y": 18,
+    "y": 26,
     "w": 24,
     "h": 20
    },
    "id": 5
+  },
+  {
+   "type": "timeseries",
+   "title": "Lines by service (top 10)",
+   "description": "Shows when a service started flooding; the bars above rank by bytes. A restart loop is many short lines (160k in a day, 2026-12-21).",
+   "datasource": {
+    "type": "loki",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 1,
+      "fillOpacity": 80,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "sum"
+     ],
+     "sortBy": "Total",
+     "sortDesc": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${datasource}"
+     },
+     "expr": "topk(10, sum by (host, service) (count_over_time({host=~\"$host\", service=~\"$service\"} [$__auto])))",
+     "legendFormat": "{{host}} {{service}}",
+     "refId": "A",
+     "queryType": "range"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 18,
+    "w": 24,
+    "h": 8
+   },
+   "id": 6
   }
  ]
 }

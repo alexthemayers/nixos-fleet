@@ -86,7 +86,11 @@ in
       WGER_PORT = toString port;
       # The entrypoint runs collectstatic only when this reads "False".
       DJANGO_DEBUG = "False";
-      GUNICORN_CMD_ARGS = "--workers 2 --threads 2 --worker-class gthread --timeout 240";
+      # Without it the entrypoint runs Django's development server.
+      WGER_USE_GUNICORN = "True";
+      # One worker: sessions and routines are cached in its memory, and a
+      # second worker would serve stale ones.
+      GUNICORN_CMD_ARGS = "--workers 1 --threads 4 --worker-class gthread --timeout 240";
 
       # Peer auth over the socket: the image's uid 1000 is our wger on disk.
       DJANGO_DB_ENGINE = "django.db.backends.postgresql";
@@ -104,6 +108,8 @@ in
       # xcloud-caddy sets X-Forwarded-For to the client alone and
       # compress-proxy passes it on, so it holds one trustworthy address.
       AXES_IPWARE_META_PRECEDENCE_ORDER = "HTTP_X_FORWARDED_FOR,REMOTE_ADDR";
+      # Count failed logins in Postgres: the default needs a shared cache.
+      AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler";
 
       # No Celery or Redis: exercises sync at each start, ingredients by hand
       # (docs/services/wger.md). The cache is each worker's own memory.
@@ -151,7 +157,12 @@ in
       "postgresql.target"
       "user@2002.service"
     ];
-    requires = [ "postgresql.target" ];
+    # Without its user manager podman fails every 5 s ("sd-bus call:
+    # Permission denied") until someone starts it (Invidious, 2026-12-21).
+    requires = [
+      "postgresql.target"
+      "user@2002.service"
+    ];
     # Its container sometimes dies on SIGTERM rather than exiting: podman
     # then exits 143 on a clean stop (2026-12-17), as hermes does.
     serviceConfig.SuccessExitStatus = [ 143 ];

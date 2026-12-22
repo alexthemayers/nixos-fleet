@@ -28,3 +28,5 @@ Gotchas:
 - `jellyfin/api_key` (media-telemetry) is made in Jellyfin, API Keys: remake it after a DB restore.
 - `KnownProxies` is rendered at start from `xcloud-caddy`'s address.
 - `/metrics` answers local addresses only: Prometheus uses `127.0.0.1:8096`.
+- `logging.json` is merged key by key over Jellyfin's default: a plain `Console` sink there
+  inherits the default's `outputTemplate`, which beats the JSON `formatter`. Hence the `Logger` wrapper.

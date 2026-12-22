@@ -9,9 +9,21 @@
     },
     "WriteTo": [
       {
-        "Name": "Console",
+        "Name": "Logger",
         "Args": {
-          "outputTemplate": "{{\"time\":\"{Timestamp:o}\",\"level\":\"{Level}\",\"message\":\"{Message:lj}\",\"context\":\"{SourceContext}\",\"exception\":\"{Exception}\"}}{NewLine}"
+          "configureLogger": {
+            "WriteTo": [
+              {
+                "Name": "Console",
+                "Args": {
+                  "formatter": {
+                    "type": "Serilog.Templates.ExpressionTemplate, Serilog.Expressions",
+                    "template": "{ {time: @t, level: @l, message: @m, context: SourceContext, exception: @x} }\n"
+                  }
+                }
+              }
+            ]
+          }
         }
       }
     ],

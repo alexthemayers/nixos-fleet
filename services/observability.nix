@@ -174,8 +174,9 @@ in
       # page and covers the whole screen on a phone.
       plugins.disable_plugins = "grafana-assistantonboarding-app";
       "log.console".format = "json";
-      # Warns twice a minute that it found zero search manifests.
-      log.filters = "search-manifest-watcher:error";
+      # One warns twice a minute that it found zero search manifests; the
+      # other logs a feature flag every 10 minutes, with an empty "ErrorCode".
+      log.filters = "search-manifest-watcher:error plugins.update.checker:warn";
       database = {
         type = "postgres";
         host = "/run/postgresql";
@@ -223,6 +224,14 @@ in
       enable = true;
       datasources.settings = {
         apiVersion = 1;
+        # A second copy of Prometheus, left from before this config. It is
+        # read-only in the UI; drop this once it is gone.
+        deleteDatasources = [
+          {
+            name = "Prometheus (local)";
+            orgId = 1;
+          }
+        ];
         datasources = [
           {
             name = "Prometheus";

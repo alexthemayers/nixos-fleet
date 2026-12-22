@@ -66,6 +66,15 @@ events() { awk -v k="$2" '$1 == k { print $2 }' "$1/memory.events"; }
     printf 'fleet_unit_memory_swap_bytes{%s} %s\n' "$labels" "$swap"
     printf 'fleet_unit_memory_swapin_pages_total{%s} %s\n' "$labels" "$swapin"
   done
+  # A switch leaves the old kernel running until a reboot (HostRebootRequired).
+  # Only a booted NixOS has this link: apt.prom covers the Debian host.
+  if [ -e /run/booted-system/kernel ]; then
+    reboot=0
+    [ "$(readlink /run/booted-system/kernel)" = "$(readlink /run/current-system/kernel)" ] || reboot=1
+    echo "# HELP node_reboot_required The running kernel is not the installed one"
+    echo "# TYPE node_reboot_required gauge"
+    echo "node_reboot_required $reboot"
+  fi
 } > "$tmp"
 chmod 0644 "$tmp"
 mv "$tmp" "$out"

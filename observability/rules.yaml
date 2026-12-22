@@ -45,11 +45,13 @@ groups:
         for: "15m"
         labels:
           severity: "critical"
+      # The loops too slow for ServiceCrashLooping: over 120 in 6 h is its rate.
+      # The last 20 min must have one: this paged for 6 h after each fix.
       - alert: "ServiceRestartingRepeatedly"
         annotations:
           description: "{{ $labels.name }} restarted {{ $value | printf \"%.0f\" }} times in 6 hours without ever staying failed."
           summary: "{{ $labels.name }} restarts frequently on {{ $labels.instance }}"
-        expr: "increase(systemd_service_restart_total[6h]) > 20"
+        expr: "(increase(systemd_service_restart_total[6h]) > 20 and increase(systemd_service_restart_total[20m]) > 0) unless increase(systemd_service_restart_total[6h]) > 120"
         for: "30m"
         labels:
           severity: "warning"
@@ -67,6 +69,8 @@ groups:
           summary: "{{ $labels.name }} is swapping on {{ $labels.host }}"
         expr: "rate(fleet_unit_memory_swapin_pages_total[10m]) > 300"
         for: "15m"
+        # It comes and goes: tdarr-server paged 6 times in one night (2026-12-22).
+        keep_firing_for: "1h"
         labels:
           severity: "warning"
       - alert: "UnitMemoryMetricStale"
@@ -99,7 +103,7 @@ groups:
         annotations:
           description: "{{ $labels.name }} on {{ $labels.instance }} last triggered more than two days ago."
           summary: "Backup timer {{ $labels.name }} has not fired in 48h"
-        expr: "time() - systemd_timer_last_trigger_seconds{name=~\"postgresqlBackup.timer|gitlab-backup.timer\"} > 172800"
+        expr: "time() - systemd_timer_last_trigger_seconds{name=~\"postgresqlBackup.timer|gitlab-backup.timer|state-backup.timer\"} > 172800"
         for: "1h"
         labels:
           severity: "critical"
@@ -120,9 +124,9 @@ groups:
       # failed every run for 25 minutes on 2026-12-09 and nothing fired.
       - alert: "TextfileMetricsStale"
         annotations:
-          description: "{{ $labels.file }} on {{ $labels.host }} was last written {{ $value | humanizeDuration }} ago, so its metrics are frozen. The script that writes it is failing: intel-gpu.prom is intel-gpu-telemetry (host), media.prom media-telemetry, unit-memory*.prom unit-memory-throttle (`systemctl status`, or `-M proxmox` for the container's)."
+          description: "{{ $labels.file }} on {{ $labels.host }} was last written {{ $value | humanizeDuration }} ago, so its metrics are frozen. The script that writes it is failing: intel-gpu.prom is intel-gpu-telemetry (host), media.prom media-telemetry, unit-memory*.prom unit-memory-throttle, hardware.prom hardware-telemetry (host; the ZFS, NFS and hardware alerts read it) (`systemctl status`, or `-M proxmox` for the container's)."
           summary: "A textfile collector on {{ $labels.host }} stopped updating"
-        expr: "time() - node_textfile_mtime_seconds{file=~\".*/(intel-gpu|media|unit-memory(-host)?)\\\\.prom\"} > 300"
+        expr: "time() - node_textfile_mtime_seconds{file=~\".*/(intel-gpu|hardware|media|unit-memory(-host)?)\\\\.prom\"} > 300"
         for: "5m"
         labels:
           severity: "warning"
@@ -162,6 +166,17 @@ groups:
         for: "30m"
         labels:
           severity: "critical"
+      # 15 GB in all, and a nixpkgs bump needs ~3: at 14% free it was full a day
+      # later, and Vector crash-looped until 2026-12-05. The 6 h average keeps
+      # it from flapping.
+      - alert: "EdgeRootDiskLow"
+        annotations:
+          description: "/ on {{ $labels.host }} has {{ printf \"%.0f\" $value }}% free (6 h average); the next update may fill it. Look at `du -xsh /var/log/* /var/lib/*`, then delete old generations and run `nix-store --gc` (docs/runbooks/updates.md)."
+          summary: "Little disk space left on {{ $labels.host }}"
+        expr: "100 * avg_over_time(node_filesystem_avail_bytes{host=\"xcloud-caddy\",mountpoint=\"/\"}[6h]) / node_filesystem_size_bytes < 15"
+        for: "1h"
+        labels:
+          severity: "warning"
       - alert: "NodeFilesystemFilesFillingUp"
         annotations:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available inodes left and is filling up."
@@ -325,7 +340,7 @@ groups:
           severity: "warning"
       - alert: "HostRebootRequired"
         annotations:
-          description: "{{ $labels.host }} has had /var/run/reboot-required for 36 hours. Reboot it in the next window (docs/runbooks/updates.md)."
+          description: "{{ $labels.host }} has run an older kernel or library than the installed one for 36 hours. Reboot it in the next window (docs/runbooks/updates.md)."
           summary: "{{ $labels.host }} needs a reboot"
         expr: "node_reboot_required == 1"
         for: "36h"
@@ -507,11 +522,13 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
+      # Not while downloads fill proxmox's line (hour's average over 400 Mbit/s):
+      # they squeeze the test and drop packets, and that is accepted.
       - alert: "TailscaleNodeThroughputLowWAN"
         annotations:
           description: "Active cross-site speedtest throughput between {{ $labels.host }} and {{ $labels.target }} has dropped below 100 Mbps."
           summary: "Low WAN throughput on {{ $labels.host }} to {{ $labels.target }}"
-        expr: "(\n  (\n    (node_network_throughput_iperf3_upload_bps unless node_network_throughput_iperf3_upload_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n    or\n    (node_network_throughput_iperf3_download_bps unless node_network_throughput_iperf3_download_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n  )\n  and\n  node_network_throughput_iperf3_test_failed == 0\n)\nand\n(time() - node_network_throughput_iperf3_last_run_timestamp < 7200)\n"
+        expr: "(\n  (\n    (node_network_throughput_iperf3_upload_bps unless node_network_throughput_iperf3_upload_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n    or\n    (node_network_throughput_iperf3_download_bps unless node_network_throughput_iperf3_download_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n  )\n  and\n  node_network_throughput_iperf3_test_failed == 0\n)\nand\n(time() - node_network_throughput_iperf3_last_run_timestamp < 7200)\nunless on ()\n  rate(node_network_receive_bytes_total{host=\"proxmox\",device=\"vmbr0\"}[1h]) * 8 > 400e6\n"
         for: "30m"
         labels:
           severity: "warning"
@@ -524,11 +541,12 @@ groups:
         labels:
           severity: "warning"
       # Extreme cases only: the 30-minute average peaked at 12% (2026-11/12).
+      # Not to proxmox while its line is full, as above.
       - alert: "TailscaleNodeHighPacketLoss"
         annotations:
           description: "Packet loss between {{ $labels.host }} and {{ $labels.exported_host }} is at {{ $value | printf \"%.2f\" }}% over the last 5 minutes."
           summary: "High packet loss between {{ $labels.host }} and {{ $labels.exported_host }}"
-        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m])) * 100 > 25\n"
+        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m])) * 100 > 25\nunless on (exported_host)\n  label_replace(rate(node_network_receive_bytes_total{host=\"proxmox\",device=\"vmbr0\"}[1h]) * 8 > 400e6, \"exported_host\", \"proxmox\", \"\", \"\")\n"
         for: "30m"
         labels:
           severity: "warning"
@@ -635,7 +653,7 @@ groups:
           description: "Jellyfin logged `FFmpeg exited with code` and a non-zero code in the last hour. If it is `Device creation failed`, the apps can't open /dev/dri/renderD128: compare `ls -ln /dev/dri` with the container's render/video gids (hosts/proxmox/default.nix). Logs: journalctl -M proxmox -u jellyfin."
           summary: "Jellyfin transcodes are failing"
         # Counted by the host's Vector (roles/vector). Its exporter drops the
-        # series a minute after the last failure, so look back an hour.
+        # series 15-30 min after the last failure, so look back an hour.
         expr: "max_over_time(jellyfin_ffmpeg_failures_total[1h]) > 0"
         labels:
           severity: "warning"
@@ -654,8 +672,50 @@ groups:
           description: "The host firewall dropped Hermes's connections to a private, tailnet or local address in the last hour: the agent tried to reach something inside. Destinations: journalctl -k -g hermes-egress-drop on the Proxmox host. Sessions: the Hermes dashboard."
           summary: "Hermes tried to reach the internal network"
         # Counted by the host's Vector (roles/vector) from the firewall's log
-        # (roles/firewall). The series goes a minute after the last drop.
+        # (roles/firewall). The series goes 15-30 min after the last drop.
         expr: "max_over_time(hermes_egress_drops_total[1h]) > 0"
+        labels:
+          severity: "warning"
+      - alert: "ImmichPhotoCheckFailing"
+        annotations:
+          description: "Immich's nightly integrity check found a missing or changed photo, or crashed. Logs: journalctl -M proxmox -u immich-server -g 'missing file|Failed to process|Integrity'. Look for the file elsewhere (snapshots, untracked files) before deleting anything on Immich's integrity page."
+          summary: "Immich photos are missing or changed, or the check failed"
+        # Counted by the host's Vector (roles/vector). The check runs once a
+        # night and its series goes 15-30 min later, so look back a day.
+        expr: "max_over_time(immich_photo_check_failures_total[26h]) > 0"
+        labels:
+          severity: "warning"
+      # Immich retries missing thumbnails every night: 15 photos, cut short
+      # before they were uploaded, failed every night (2026-12-22). A one-off
+      # failure clears after the next good night.
+      - alert: "ImmichThumbnailsFailing"
+        annotations:
+          description: "Immich failed to make {{ $value | printf \"%.0f\" }} thumbnails in 26 hours, for the third night: those photos are probably damaged or were uploaded incomplete. {service=\"immich-server\"} |= \"AssetGenerateThumbnails\" in Loki names them; upload them again while the phone still has them."
+          summary: "Immich can't read some photos"
+        # Counted by the host's Vector (roles/vector, app_failures).
+        expr: "increase(vector_component_sent_events_total{component_id=\"app_failures\",output=\"immich_thumbnail\"}[26h]) > 0"
+        for: "2d"
+        labels:
+          severity: "warning"
+      # It tries once, at start, and falls back to the settings stored in its
+      # database, so nothing looks broken: 10 of 10 starts failed (2026-12-22).
+      - alert: "ActualOpenIDSetupFailed"
+        annotations:
+          description: "Actual could not reach Keycloak when it started, so a changed client secret or URL is ignored and the old one stays in use. With Keycloak up: `systemctl -M proxmox restart actual`; its journal should say `OpenID configured!`."
+          summary: "Actual Budget started without its OpenID settings"
+        expr: "increase(vector_component_sent_events_total{component_id=\"app_failures\",output=\"openid_setup\"}[1h]) > 0"
+        labels:
+          severity: "warning"
+      # One error a minute for 3 hours is a loop. SABnzbd logged 120 an hour for
+      # days, unseen (2026-12-22). Not Caddy: its errors are other apps being
+      # down, which EndpointDown reports.
+      - alert: "AppErrorFlood"
+        annotations:
+          description: "{{ $labels.service }} logged {{ $value | printf \"%.0f\" }} errors in the last hour, and has for 3 hours. {service=\"{{ $labels.service }}\"} | level=\"error\" in Loki, or `journalctl -M proxmox -u {{ $labels.service }} -p err`."
+          summary: "{{ $labels.service }} keeps logging errors"
+        # Counted by the host's Vector (roles/vector, app_errors).
+        expr: "increase(app_log_errors_total{service!=\"caddy\"}[1h]) > 60"
+        for: "3h"
         labels:
           severity: "warning"
       - alert: "HardwareMCEError"
@@ -753,11 +813,12 @@ groups:
       # A hung Tdarr health check reset the video engine ~100 times a minute
       # for 12 minutes, failing every other GPU job, until killed; a rerun of
       # the same decode was clean (2026-12-15). None in the 7 days before.
+      # A lone reset recovers by itself (2026-12-22): dashboard only.
       - alert: "IntelGPUDriverHang"
         annotations:
           description: "The Intel Xe GPU driver is resetting an engine. `journalctl -k | grep 'Timedout job'` names the process (`in ffmpeg [PID]`): while it runs, every other GPU job (Tdarr, Jellyfin) fails. Kill it; Tdarr marks its file failed and keeps the original, so requeue it."
           summary: "Intel Xe GPU driver hang or engine reset on proxmox"
-        expr: "increase(intel_gpu_resets_total{host=\"proxmox\"}[5m]) > 0"
+        expr: "increase(intel_gpu_resets_total{host=\"proxmox\"}[5m]) > 3"
         for: "1m"
         labels:
           severity: "critical"
@@ -770,14 +831,25 @@ groups:
         expr: "increase(rustfin_transcode_jobs_total{kind=\"software\"}[1h]) > 0"
         labels:
           severity: "warning"
-      # A film is at most ~3 h; a CPU job once ran 25 h with no one watching
-      # (2026-12-18).
+      # A job whose viewer vanished without "stopped" is never cleaned up, and
+      # its segments (up to 40 GiB) count against the cache cap. One ran 25 h on
+      # the CPU (2026-12-18). A film paused for 2 hours looks the same.
       - alert: "RustfinTranscodeStuck"
         annotations:
-          description: "rustfin has had a {{ $labels.kind }} transcode running for 4 hours. Check `systemctl -M proxmox status rustfin` for the ffmpeg; if nobody is watching, kill it and empty /var/cache/rustfin/hls."
-          summary: "A rustfin transcode has run for 4 hours"
-        expr: "rustfin_transcode_jobs_active{kind=~\"software|hardware\"} > 0"
-        for: "4h"
+          description: "rustfin holds {{ $value | printf \"%.0f\" }} HLS job(s), but no player has asked for a segment in 2 hours. If nobody has a film paused, `systemctl -M proxmox restart rustfin` stops the ffmpeg and empties /var/cache/rustfin/hls."
+          summary: "rustfin is transcoding for nobody"
+        expr: "sum by (host) (rustfin_transcode_jobs_active) > 0 unless on (host) sum by (host) (increase(rustfin_http_requests_total{route=\"/Videos/{id}/{file}\"}[1h])) > 0"
+        for: "1h"
+        labels:
+          severity: "warning"
+      # rustfin answers 500 when a film doesn't fit the cache cap or ffmpeg
+      # fails. The 8 GiB cap refused 306 of 347 films and nothing said so.
+      # Not increase(): the first 500 creates the series, which it can't see.
+      - alert: "RustfinPlaybackFailing"
+        annotations:
+          description: "rustfin refused or lost {{ $value | printf \"%.0f\" }} HLS request(s) in the last hour. `journalctl -M proxmox -u rustfin | grep -iE 'remux|encode|cap'`: with only \"remux failed\" the film probably didn't fit: compare its size + 10% + rustfin_hls_work_dir_bytes with rustfin_hls_work_dir_limit_bytes (services/rustfin.nix), and `zfs list ssd/rustfin-cache` with its quota."
+          summary: "rustfin can't play a film"
+        expr: "sum by (host) (rustfin_http_requests_total{route=\"/Videos/{id}/{file}\",status=\"500\"}) - (sum by (host) (rustfin_http_requests_total{route=\"/Videos/{id}/{file}\",status=\"500\"} offset 1h) or on (host) 0 * sum by (host) (up{job=\"rustfin\"})) > 0"
         labels:
           severity: "warning"
   - name: "postgres"
@@ -908,6 +980,16 @@ groups:
         for: "1h"
         labels:
           severity: "warning"
+      # 23% worn after 33 TB, so ~140 TB in all: at 500 GB a day the rest lasts
+      # 7 months. Normal is 50-250 GB; the two days over it in 45 were swap.
+      - alert: "SmartctlNvmeWritesHigh"
+        annotations:
+          description: "{{ $labels.device }} on {{ $labels.host }} is written at {{ $value | humanize }}B a day (6 h average), which wears it out in months. It holds the host's root, swap and the container's state. Swap is the usual cause (dm-0 in `iostat -x`): look for a unit at its MemoryHigh, and in the journal for `memory swap peak` (a short job's swapping escapes UnitSwapping)."
+          summary: "Heavy writes are wearing out {{ $labels.device }} on {{ $labels.host }}"
+        expr: "rate(smartctl_device_bytes_written[6h]) * 86400 > 500e9"
+        for: "1h"
+        labels:
+          severity: "warning"
       - alert: "SmartctlNvmeWearHigh"
         annotations:
           description: "smartctl_device_percentage_used on {{ $labels.instance }} is past 30%. The hypervisor boot disk is DRAM-less and already wrote tens of TB. Plan a replacement before 80%."
@@ -966,6 +1048,16 @@ groups:
           summary: "GitLab Sidekiq error rate is {{ $value | humanizePercentage }}"
         expr: "sum (rate(gitlab_sli_sidekiq_execution_error_total[5m]))\n/\nclamp_min(sum (rate(gitlab_sli_sidekiq_execution_total[5m])), 0.01)\n> 0.05\n"
         for: "10m"
+        labels:
+          severity: "warning"
+      # The rate above is over all jobs, and one worker runs thousands: every
+      # email failed for a month without it noticing (2026-12-22).
+      - alert: "GitLabWorkerFailing"
+        annotations:
+          description: "{{ $labels.worker }} failed {{ $value | printf \"%.0f\" }} times in a day, at least half of its runs. The error: {service=\"gitlab-sidekiq\"} |= \"{{ $labels.worker }}\" |= \"exception\" in Loki."
+          summary: "GitLab background job {{ $labels.worker }} keeps failing"
+        expr: "sum by (worker) (increase(sidekiq_jobs_failed_total[1d])) > 5 and sum by (worker) (increase(sidekiq_jobs_failed_total[1d])) >= 0.5 * sum by (worker) (increase(sidekiq_jobs_completion_seconds_count[1d]))"
+        for: "1h"
         labels:
           severity: "warning"
       - alert: "GitLabPumaQueueHigh"
@@ -1065,6 +1157,16 @@ groups:
           summary: "ZFS pool {{ $labels.zpool }} has not been scrubbed in 40 days"
         expr: "(time() - node_zfs_pool_scrub_end_timestamp_seconds{host=\"proxmox\"} > 40 * 86400) unless on (zpool) node_zfs_pool_scrub_running{host=\"proxmox\"} == 1"
         for: "1h"
+        labels:
+          severity: "warning"
+      # roles/zfs exports to nfs_clients by name. Names that don't resolve at
+      # boot leave no exports while nfs-server says active (2026-12-17 to 22).
+      - alert: "NfsExportsMissing"
+        annotations:
+          description: "nfs-server on {{ $labels.host }} exports nothing, so every mount is refused (`unmatched host`). Its clients' names did not resolve when it started. Run `exportfs -ra`, then check `exportfs -v`."
+          summary: "{{ $labels.host }} exports nothing over NFS"
+        expr: "node_nfs_exports == 0"
+        for: "10m"
         labels:
           severity: "warning"
   - name: "loki"
@@ -1202,14 +1304,6 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
-      - alert: "LokiWALCorruption"
-        annotations:
-          description: "{{ $value | printf \"%.0f\" }} new WAL corruptions in 1h (type {{ $labels.type }}). Replay skips the corrupt segment, so the logs buffered in it are gone. Check the disk under /var/lib/loki and whether the host lost power or hit OOM."
-          summary: "Loki WAL segment corrupted on {{ $labels.instance }}"
-        expr: "increase(loki_ingester_wal_corruptions_total[1h]) > 0"
-        for: "5m"
-        labels:
-          severity: "critical"
       - alert: "LokiIndexUploadsStalled"
         annotations:
           description: "tsdb-shipper uploads for {{ $labels.component }} have stopped. Chunks are still being written, but without the index they cannot be queried, and the local copy under /var/lib/loki/index is all that is left. Check LokiCompactorFailed and the disk in the proxmox container."
@@ -1319,16 +1413,64 @@ groups:
         for: "1h"
         labels:
           severity: "warning"
+      # ArrImportStuck (Usenet), ArrQueueOrphans and ArrGrabLoop read arr.prom,
+      # which scripts/arr-telemetry.py writes every hour.
+      - alert: "ArrTelemetryStale"
+        annotations:
+          description: "arr.prom was last written {{ $value | humanizeDuration }} ago, so three alerts on Sonarr, Radarr and Lidarr downloads see old data. `journalctl -M proxmox -u arr-telemetry` names the app that didn't answer."
+          summary: "Metrics on stuck downloads stopped updating"
+        expr: "time() - node_textfile_mtime_seconds{file=~\".*/arr\\\\.prom\"} > 3 * 3600"
+        labels:
+          severity: "warning"
       # Sonarr and Radarr remove a torrent once imported, and qBittorrent stops
       # seeding after a minute, so a finished torrent still there a day later
       # is an import that failed. (exportarr's queue metric can't show this:
-      # it labels the whole queue with the last item's state.)
+      # it labels the whole queue with the last item's state.) Usenet downloads
+      # come from scripts/arr-telemetry.py: 7 sat blocked on 2026-12-22.
       - alert: "ArrImportStuck"
         annotations:
           description: "\"{{ $labels.name }}\" finished downloading a day ago but was never imported. Activity > Queue in Sonarr/Radarr says why; Manual Import, or remove and blocklist it."
           summary: "Finished download not imported"
-        expr: "label_replace((time() - qbittorrent_torrent_completed_on > 86400) and (qbittorrent_torrent_completed_on > 0), \"service\", \"$1\", \"job\", \"(.*)\")"
+        expr: "label_replace((time() - qbittorrent_torrent_completed_on > 86400) and (qbittorrent_torrent_completed_on > 0), \"service\", \"$1\", \"job\", \"(.*)\") or (arr_usenet_import_waiting and arr_usenet_import_waiting offset 1d)"
         for: "15m"
+        labels:
+          severity: "warning"
+      # ~390 leftovers of series deleted in Sonarr (~780 GB) were still
+      # downloading on 2026-12-22, four days after the delete.
+      - alert: "ArrQueueOrphans"
+        annotations:
+          description: "{{ $value }} queued downloads match nothing in {{ $labels.service }}'s library, usually because the series was deleted: they download in full and can't be imported. Activity > Queue (show unknown items): remove them from the client too, or add the series back."
+          summary: "{{ $labels.service }} is downloading things it can't import"
+        expr: "arr_queue_orphans > 0"
+        for: "1d"
+        labels:
+          severity: "warning"
+      # Radarr took a 1951 film for the 2010 one 10 times in a week
+      # (2026-12-22). Of 7,000 grabs in 14 days only one other passed 3.
+      - alert: "ArrGrabLoop"
+        annotations:
+          description: "{{ $labels.service }} grabbed \"{{ $labels.name }}\" {{ $value }} times in 7 days: it downloads but never counts as imported. Open the item's History, Mark as Failed on the latest grab (that blocklists it), and remove the copies in Activity > Queue."
+          summary: "{{ $labels.service }} keeps grabbing the same release"
+        expr: "arr_repeated_grabs > 3"
+        labels:
+          severity: "warning"
+      # The health check (ArrHealthIssue) clears between tries, so it never
+      # lasted 6h while Lidarr failed 184 times (2026-12-20..22).
+      - alert: "ArrNotificationsFailing"
+        annotations:
+          description: "{{ $value | printf \"%.0f\" }} notifications (usually to Jellyfin) failed in 6 hours. Which app and why: {service=~\"sonarr|radarr|lidarr|prowlarr\"} |= \"Unable to send\" in Loki, then Settings > Connect in the app."
+          summary: "Sonarr, Radarr, Lidarr or Prowlarr can't send notifications"
+        # Counted by the host's Vector (roles/vector, app_failures).
+        expr: "increase(vector_component_sent_events_total{component_id=\"app_failures\",output=\"arr_notification\"}[6h]) > 5"
+        labels:
+          severity: "warning"
+      # 100 torrents, most with seeders, went in 3 hours (2026-12-22); the
+      # busiest 3 hours the day before had 36.
+      - alert: "TorrentsBlocklistedInBulk"
+        annotations:
+          description: "arr-torrent-speed blocklisted {{ $value | printf \"%.0f\" }} slow torrents in 3 hours. Its journal says how slow and for how long: if they had seeders, the line or its limits (scripts/arr-torrent-speed.py) are at fault, not the torrents, and good releases are being thrown away."
+          summary: "Torrents are being blocklisted in bulk"
+        expr: "increase(vector_component_sent_events_total{component_id=\"app_failures\",output=\"torrent_blocklisted\"}[3h]) > 50"
         labels:
           severity: "warning"
       # Firewalled = no incoming peers: the router's hand-set 41666 forward
@@ -1342,7 +1484,7 @@ groups:
         labels:
           severity: "warning"
       # An errored torrent stays stopped, and arr-torrent-speed skips it. Most
-      # likely ssd/torrents-incomplete is at its 400 GB quota.
+      # likely ssd/torrents-incomplete is at its 600 GB quota.
       - alert: "QbittorrentErrored"
         annotations:
           description: "{{ $value }} torrents are in state {{ $labels.name }}. On the Proxmox host, check `zfs list ssd/torrents-incomplete` against its quota; free space, then Resume them in qBittorrent."

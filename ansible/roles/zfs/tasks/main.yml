@@ -190,9 +190,33 @@
     mode: "0644"
   notify: Reload the NFS exports
 
+# exportfs drops a client whose name does not resolve. At boot it ran a second
+# before Tailscale's DNS was up, so every laptop was refused until the next
+# `exportfs -ra` (2026-12-17 to 22).
+- name: Make the NFS server's drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/nfs-server.service.d
+    state: directory
+    mode: "0755"
+
+- name: Export only once the clients' names resolve
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/nfs-server.service.d/wait-for-names.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/zfs).
+      [Unit]
+      After=tailscaled.service
+
+      [Service]
+      ExecStartPre=
+      ExecStartPre=-/usr/bin/timeout 60 /bin/sh -c 'until getent hosts {{ nfs_clients | join(' ') }}; do sleep 1; done'
+      ExecStartPre=-/usr/sbin/exportfs -r
+
 - name: Start the NFS server
   ansible.builtin.systemd:
     name: nfs-server
+    daemon_reload: true
     enabled: true
     state: started
   when: not ansible_check_mode

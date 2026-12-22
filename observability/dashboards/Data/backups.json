@@ -123,7 +123,7 @@
      }
     }
    ],
-   "description": "Hours since each backup timer fired. BackupTimerStale fires past 26 h.",
+   "description": "Hours since each backup timer fired. BackupTimerStale fires past 48 h.",
    "gridPos": {
     "x": 0,
     "y": 4,

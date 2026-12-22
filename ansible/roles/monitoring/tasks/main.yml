@@ -83,6 +83,10 @@
         [Service]
         Type=oneshot
         ExecStart=/usr/local/bin/unit-memory-throttle /var/lib/prometheus/node-exporter host
+        # Runs every 30s: systemd's start and stop lines (info) stay out of the
+        # journal. Failures and the script's own output (notice) stay in.
+        SyslogLevel=notice
+        LogLevelMax=notice
     - name: unit-memory-throttle.timer
       content: |
         # Managed by Ansible — see ansible/roles/monitoring/

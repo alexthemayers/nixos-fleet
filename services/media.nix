@@ -42,14 +42,15 @@ let
       LOG_LEVEL = "warn"; # info logs every API call, dozens a minute
     };
   };
-  # For a 1 Gbit/s line. Most torrents are held back by their few seeders, not
-  # by the line, so speed comes from running many: 20 fast ones, and one under
-  # 500 KiB/s for a minute gives its slot to the next (up to 30 at once) until
-  # arr-torrent-speed removes it. 30, about 13 GB each, fit the 400 GB quota
-  # of ssd/torrents-incomplete, bound over downloads/.incomplete.
+  # Most torrents are held back by their few seeders, so several run at once: 10
+  # fast ones, and one under 500 KiB/s for a minute gives its slot to the next
+  # (up to 15 at once) until arr-torrent-speed removes it. Not more: finished
+  # ones move to the HDDs one at a time at 4-31 MB/s, and with 20 (30) the 400 GB
+  # ssd/torrents-incomplete (now 600, over downloads/.incomplete) filled up and
+  # every download stopped (2026-12-22).
   qbittorrentSettings = {
-    max_active_downloads = 20;
-    max_active_torrents = 30;
+    max_active_downloads = 10;
+    max_active_torrents = 15;
     dont_count_slow_torrents = true;
     slow_torrent_dl_rate_threshold = 500; # KiB/s
     slow_torrent_inactive_timer = 60; # seconds
@@ -88,7 +89,6 @@ in
     settings = servarrPostgres "prowlarr";
   };
   services.bazarr.enable = true; # :6767
-  services.flaresolverr.enable = true; # :8191
   services.qbittorrent = {
     enable = true;
     webuiPort = 8081;
@@ -142,12 +142,7 @@ in
       writesMedia
       onPostgres
     ];
-    # After FlareSolverr is listening: it tests its proxies once at start and
-    # keeps a failed one failed (lost the race by 1s on 2026-12-17).
-    # (recursiveUpdate replaces lists: extend onPostgres's, don't overwrite it.)
-    prowlarr = lib.recursiveUpdate (limits "352M" "448M") (
-      onPostgres // { after = onPostgres.after ++ [ "flaresolverr.service" ]; }
-    );
+    prowlarr = lib.recursiveUpdate (limits "352M" "448M") onPostgres;
     bazarr = lib.foldl lib.recursiveUpdate (limits "512M" "640M") [
       writesMedia
       onPostgres
@@ -183,15 +178,8 @@ in
         };
       }
     );
-    # Started only once its port answers, so units ordered after it get a
-    # working proxy (Prowlarr).
-    flaresolverr = lib.recursiveUpdate (limits "1024M" "1280M") {
-      unitConfig.RequiresMountsFor = [ ];
-      serviceConfig.ExecStartPost = "${pkgs.bash}/bin/bash -c 'until ${pkgs.netcat}/bin/nc -z 127.0.0.1 8191; do sleep 1; done'";
-      serviceConfig.TimeoutStartSec = "120s";
-    };
-    # Over its 576M cap and swapping (2026-12-22).
-    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "832M" "1040M") writesMedia) {
+    # Scans of new downloads took it to 834M, over an 832M cap (2026-12-22).
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "1112M" "1390M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };
@@ -225,9 +213,9 @@ in
   systemd.tmpfiles.rules = [ "d /mnt/nfs/media/tdarr-cache 2775 tdarr media -" ];
 
   # Sonarr, Radarr and Lidarr only watch RSS for new releases; nothing searches
-  # the backlog. Daily, in each: "Search All Missing" (monitored items). A full
-  # run is ~250 indexer queries, well inside the public indexers' limits. The
-  # API key goes to curl on stdin, never on its command line.
+  # the backlog. Daily, in each: "Search All Missing" (monitored items). Most of
+  # a run is Lidarr's, one search per album (1069 on 2026-12-22). The API key
+  # goes to curl on stdin, never on its command line.
   systemd.services.arr-missing-search = {
     after = [
       "sonarr.service"
@@ -296,6 +284,37 @@ in
     wantedBy = [ "timers.target" ];
     timerConfig.OnCalendar = "*:*";
     timerConfig.AccuracySec = "1s";
+  };
+
+  # What exportarr can't show: Usenet imports that wait, downloads whose series
+  # is gone, the same release grabbed again and again (textfile arr.prom).
+  systemd.services.arr-telemetry = {
+    after = [
+      "sonarr.service"
+      "radarr.service"
+      "lidarr.service"
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.python3}/bin/python3 ${../scripts/arr-telemetry.py}";
+      DynamicUser = true;
+      # Writes /var/lib/prometheus-node-exporter (0775 root:node-exporter).
+      SupplementaryGroups = [ "node-exporter" ];
+      ReadWritePaths = [ "/var/lib/prometheus-node-exporter" ];
+      LoadCredential = [
+        "sonarr.xml:/var/lib/sonarr/.config/NzbDrone/config.xml"
+        "radarr.xml:/var/lib/radarr/.config/Radarr/config.xml"
+        "lidarr.xml:/var/lib/lidarr/.config/Lidarr/config.xml"
+      ];
+      # Peaked at 42M (5,800 Sonarr grabs in 7 days).
+      MemoryHigh = "64M";
+      MemoryMax = "80M";
+      MemorySwapMax = 0;
+    };
+  };
+  systemd.timers.arr-telemetry = {
+    wantedBy = [ "timers.target" ];
+    timerConfig.OnCalendar = "hourly";
   };
 
   # Metrics, loopback only; Prometheus is in this container (jobs sonarr,

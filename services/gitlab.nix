@@ -94,12 +94,16 @@ in
       };
     };
 
+    # nixpkgs' sendmail arguments are text, but the mail gem wants a list: every
+    # mail job crashed before GitLab saw that email is off.
+    extraGitlabRb = ''
+      ActionMailer::Base.sendmail_settings = { arguments: [ "-i" ] }
+    '';
+
     extraConfig = {
       gitlab = {
-        email_enabled = true;
-        email_from = "a.mayers102@gmail.com";
-        email_display_name = "Alex Mayers GitLab";
-        email_reply_to = "a.mayers102@gmail.com";
+        # The container has no mailer.
+        email_enabled = false;
         # xcloud-caddy reaches us over the tailnet.
         trusted_proxies = [ "100.64.0.0/10" ];
       };
@@ -188,7 +192,12 @@ in
     MemoryHigh = "4352M";
     MemoryMax = "5504M";
   };
+  # Its own metrics directory: nixpkgs shares /run/gitlab with Puma, so both
+  # scrapes return everything twice and each start wipes the other's metrics.
+  systemd.services.gitlab-sidekiq.environment.prometheus_multiproc_dir =
+    lib.mkForce "/run/gitlab-sidekiq";
   systemd.services.gitlab-sidekiq.serviceConfig = {
+    RuntimeDirectory = "gitlab-sidekiq";
     MemoryHigh = "2688M";
     MemoryMax = "3456M";
   };

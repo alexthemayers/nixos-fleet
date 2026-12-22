@@ -44,9 +44,11 @@ message = replace(message, r'\x1b\[[0-9;]*[A-Za-z]', "")
 
 # Secrets that apps put in URLs and log lines. Caddy also strips them at the
 # source (services/caddy.nix); this catches every other app.
-message = replace(message, r'(?i)([?&](?:api_?key|access_token|refresh_token|id_token|token|key|code|session_code|password|signature|sig)=)[^&\s"\\]+', "${1}REDACTED")
+message = replace(message, r'(?i)([?&](?:api_?key|auth|access_token|refresh_token|id_token|token|key|code|session_code|password|signature|sig)=)[^&\s"\\]+', "${1}REDACTED")
 message = replace(message, r'(?i)\b([a-z_]*(?:password|passwd|secret|api_?key))=[^&\s"\\,;]+', "${1}=REDACTED")
-message = replace(message, r'(?i)("(?:[a-z_-]*password|[a-z_-]*secret|api_?key|access_token|refresh_token|[a-z_-]*-token)"\s*:\s*\[?\s*")[^"]*', "${1}REDACTED")
+# secret_key: "…": the Invidious companion prints its config at every start.
+message = replace(message, r'(?i)\b((?:[a-z_]*_)?(?:secret|password|token)(?:_key)?\s*:\s*")[^"]+', "${1}REDACTED")
+message = replace(message, r'(?i)("(?:[a-z_-]*password|[a-z_-]*secret|[a-z_-]*api[_-]?key|access_token|refresh_token|[a-z_-]*-token)"\s*:\s*\[?\s*")[^"]*', "${1}REDACTED")
 message = replace(message, r'\b(gl(?:pat|rt|dt|cbt|ptt|ft|imt|oas|soat|agent|wt|ffct)-)[A-Za-z0-9_.-]{8,}', "${1}REDACTED")
 message = replace(message, r'\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*', "REDACTED")
 message = replace(message, r'(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{16,}', "${1}REDACTED")
@@ -55,7 +57,8 @@ message = replace(message, r'(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{16,}', "${1}RED
 # written (unescaped, key order kept), logfmt turned into JSON, anything else
 # as plain text. Only lines that start like logfmt (time=, level=, …) and
 # hold three or more keys are logfmt; a sentence with a key=value in it
-# stays text.
+# stays text. So does wger's level=INFO … message=AXES: BEGIN version …: the
+# text isn't quoted, so its words would become keys ("BEGIN": true).
 fields = {}
 is_structured = false
 if starts_with(message, "{") {
@@ -66,7 +69,7 @@ if starts_with(message, "{") {
   }
 } else if match(message, r'^(?:time|ts|t|level|lvl)=') {
   parsed, err = parse_logfmt(message)
-  if err == null && length(parsed) >= 3 {
+  if err == null && length(parsed) >= 3 && !includes(values(parsed), true) {
     fields = parsed
     is_structured = true
     message = encode_json(parsed)
@@ -93,9 +96,13 @@ if is_structured {
   if err != null {
     found, err = parse_regex(message, r'^(?:\[[^\]]*\d[^\]]*\] )?\[(?P<l>[A-Za-z]+)\]')
   }
-  # ntfy, FlareSolverr, Immich ML: 2026/12/07 13:37:30 WARN …
+  # ntfy, Immich ML: 2026/12/07 13:37:30 WARN …
   if err != null {
     found, err = parse_regex(message, r'^\S+ \S+ (?P<l>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b')
+  }
+  # SABnzbd: 2026-12-22 07:40:28,575::WARNING::[downloader:1112] …
+  if err != null {
+    found, err = parse_regex(message, r'^\S+ [\d:,]+::(?P<l>[A-Z]+)::\[')
   }
   if err == null {
     written = string(found.l) ?? ""
@@ -133,6 +140,8 @@ lowered = [
   {"service": "grafana", "text": ["job cleanup controller failed", "context canceled"], "level": "info"},
   # The UI asks for quota usage, which this Grafana doesn't serve (501).
   {"service": "grafana", "text": ["Request Completed", "quotas.grafana.app"], "level": "info"},
+  # The home page asks Prometheus for its series count; the plugin refuses (403).
+  {"service": "grafana", "text": ["the requested resource path is not supported by this datasource"], "level": "info"},
   # Grafana cancelled the query (dashboard refreshed or closed).
   {"service": "loki", "text": ["context canceled"], "level": "info"},
   {"service": "loki", "text": ["error notifying scheduler about finished query"], "level": "info"},

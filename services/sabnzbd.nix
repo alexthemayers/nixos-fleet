@@ -3,7 +3,12 @@
 # ssd/usenet-incomplete (bound over ${dir}/incomplete) and unpacks into
 # hdd/media's downloads folder beside qBittorrent's, so an import is a rename
 # on the same dataset, not a copy. docs/services/media-automation.md
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   dir = "/mnt/nfs/media/downloads/usenet";
   secret = name: config.sops.secrets."sabnzbd/${name}".path;
@@ -64,6 +69,11 @@ in
         # nixpkgs pins 4, so SABnzbd's step 5 ran on every start and reset
         # pipelining_requests to 1.
         config_conversion_version = 5;
+        # The ini is read-only. SABnzbd sets these itself when they are
+        # missing, then fails to save them every 30 s, for ever.
+        fixed_ports = 1;
+        direct_unpack = 1;
+        direct_unpack_tested = 1;
       };
       # Eweka: unlimited plan, NL servers. A block account on another
       # backbone goes here later with a higher priority number. Each
@@ -71,6 +81,8 @@ in
       # 9.4 MB/s, 50 (the plan's limit) 16-17 MB/s (2026-12-13).
       servers."news.eweka.nl" = {
         name = "news.eweka.nl";
+        # nixpkgs writes its default, null, as "None": "expiring in 0 days".
+        expire_date = "";
         displayname = "Eweka";
         host = "news.eweka.nl";
         port = 563;
@@ -88,6 +100,7 @@ in
       # each one is held back by the route to NL, so more connections, more speed.
       servers."news.eweka.nl-2" = {
         name = "news.eweka.nl-2";
+        expire_date = "";
         displayname = "Eweka 2";
         host = "news.eweka.nl";
         port = 563;
@@ -100,6 +113,15 @@ in
       };
       # Sonarr, Radarr and Lidarr send these; each finishes in its own folder.
       categories = {
+        # The default. Without it SABnzbd adds its own categories at start:
+        # they replace tv and movies, folders lost, and can't be saved.
+        "*" = {
+          name = "*";
+          order = 0;
+          pp = 3;
+          script = "None";
+          priority = 0;
+        };
         tv = {
           name = "tv";
           dir = "tv";
@@ -121,6 +143,20 @@ in
     serviceConfig = {
       # Like the arr apps that write the library: files 775/664.
       UMask = "0002";
+      # In the foreground, not nixpkgs' -d: a daemon logs only to its own
+      # files, and systemd doesn't know its main process, so it never sees a
+      # crash to restart. INFO (~24k lines an hour) stays in
+      # /var/lib/sabnzbd/logs, which holds a few hours.
+      Type = lib.mkForce "exec";
+      # Its launcher is a shell that stays; it must ignore TERM, or systemd
+      # signals SABnzbd twice, in the middle of saving its queue.
+      ExecStart = lib.mkForce (
+        pkgs.writeShellScript "sabnzbd-foreground" ''
+          trap "" TERM
+          exec ${lib.getExe config.services.sabnzbd.package} --console -f /var/lib/sabnzbd/sabnzbd.ini
+        ''
+      );
+      LogFilterPatterns = "~::INFO::";
       Restart = "on-failure";
       # Grows with the queue and the articles in flight: 100 connections
       # with pipelining 8 sat at the old 1536M, 1.9G swapped and ~50% I/O
@@ -137,6 +173,10 @@ in
     "d ${dir} 2775 sabnzbd media -"
     "d ${dir}/incomplete 2775 sabnzbd media -"
     "d ${dir}/complete 2775 sabnzbd media -"
+    # Radarr and Sonarr complain while their folder is missing.
+    "d ${dir}/complete/tv 2775 sabnzbd media -"
+    "d ${dir}/complete/movies 2775 sabnzbd media -"
+    "d ${dir}/complete/music 2775 sabnzbd media -"
   ];
 
   # Metrics, loopback only (Prometheus job sabnzbd).

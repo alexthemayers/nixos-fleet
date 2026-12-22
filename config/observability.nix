@@ -34,6 +34,9 @@ in
   systemd.services.iperf3 = lib.mkIf config.services.iperf3.enable {
     serviceConfig.MemoryHigh = "16M";
     serviceConfig.MemoryMax = "24M";
+    # It prints every mesh test. The coordinator records them; errors go to stderr.
+    serviceConfig.StandardOutput = "null";
+    serviceConfig.StandardError = "journal";
   };
   systemd.services.prometheus-node-exporter =
     lib.mkIf config.services.prometheus.exporters.node.enable

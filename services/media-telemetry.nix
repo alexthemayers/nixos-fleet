@@ -18,10 +18,12 @@
       SupplementaryGroups = [ "node-exporter" ];
       ReadWritePaths = [ "/var/lib/prometheus-node-exporter" ];
       LoadCredential = [ "jellyfin-api-key:${config.sops.secrets."jellyfin/api_key".path}" ];
-      # Parsing Tdarr's whole file DB (12 MB of JSON) peaks at 89M; at 24M
-      # every run (each 30 s) pushed 72M into swap.
-      MemoryHigh = "128M";
-      MemoryMax = "160M";
+      # Peaks at 45M, however many files Tdarr has. No swap: a run that
+      # outgrew its cap wrote 370 MB of swap to the NVMe every 30 s, and no
+      # alert saw it (2026-12-22). Killed, it fires TextfileMetricsStale.
+      MemoryHigh = "64M";
+      MemoryMax = "80M";
+      MemorySwapMax = 0;
     };
   };
   systemd.timers.media-telemetry = {

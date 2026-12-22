@@ -850,7 +850,7 @@
   },
   {
    "type": "timeseries",
-   "title": "WAL corruptions (1h)",
+   "title": "WAL corruptions at the last start",
    "gridPos": {
     "h": 8,
     "w": 12,
@@ -886,12 +886,13 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "increase(loki_ingester_wal_corruptions_total[1h]) or vector(0)",
+     "expr": "loki_ingester_wal_corruptions_total",
      "legendFormat": "{{type}}",
      "refId": "A"
     }
    ],
-   "id": 19
+   "id": 19,
+   "description": "Set while Loki replays its WAL after a restart; Loki repairs it by itself."
   }
  ],
  "refresh": "30s",

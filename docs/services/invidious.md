@@ -26,5 +26,5 @@ Gotchas:
   bug did this for weeks (iv-org/invidious-companion#413, Dec 2026).
 - The companion's container runs under `user@2003.service`, not
   `podman-invidious-companion`: its memory cap and graphs are there.
-  Restarting `user@2003` stops the companion cleanly: start it again after.
+  Stopping or restarting `user@2003` does the same to the companion.
 - compress-proxy sends `/companion/` to the companion, unbuffered.

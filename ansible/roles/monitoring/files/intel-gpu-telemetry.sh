@@ -126,9 +126,11 @@ gt_base=/sys/class/drm/card$card/device/tile0
     fi
   fi
   echo "intel_gpu_drm_clients_total $clients"
-  echo "# HELP intel_gpu_resets_total Count of GPU engine resets or driver wedged events this boot"
+  echo "# HELP intel_gpu_resets_total Count of GPU engine or whole-GT resets, or driver wedged events, this boot"
   echo "# TYPE intel_gpu_resets_total counter"
-  resets=$(journalctl -k -b --no-pager -q 2>/dev/null | grep -ciE 'xe.*(gpu hang|engine reset|wedged)' || true)
+  # One hung job can reset the whole GT ("GT1: reset started") with no
+  # "Engine reset" line (2026-12-22).
+  resets=$(journalctl -k -b --no-pager -q 2>/dev/null | grep -ciE 'xe.*(gpu hang|engine reset|gt[0-9]+: reset started|wedged)' || true)
   echo "intel_gpu_resets_total ${resets:-0}"
   unit_engine_time
 } > "$tmp"

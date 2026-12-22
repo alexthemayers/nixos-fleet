@@ -5,7 +5,7 @@
 Libraries `Movies`, `Series`, `Anime` and `Documentaries` (Sonarr's three roots) run flow
 `Fleet media v3`; pause one by turning its processing off. Queue and settings live in Tdarr's DB (`ssd/tdarr`).
 
-The flow is `services/tdarr/` (`flow.py`, `plan.js`, `inject-hdr.js`): `tdarr-flow`
+The flow is `services/tdarr/` (`flow.py`, `plan.js`, `inject-hdr.js`, `health-check.js`): `tdarr-flow`
 writes it into Tdarr's DB on deploy, so edits in Tdarr's UI are lost; a deploy restarts running jobs.
 
 Per file:

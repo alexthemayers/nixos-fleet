@@ -860,6 +860,75 @@
     "h": 8
    },
    "id": 16
+  },
+  {
+   "type": "row",
+   "title": "Logins",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 61,
+    "w": 24,
+    "h": 1
+   },
+   "id": 17
+  },
+  {
+   "type": "timeseries",
+   "title": "Failed logins (per hour)",
+   "description": "user_not_found: a username that doesn't exist, usually a bot. invalid_user_credentials: a wrong password.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum by (error) (count_over_time({service=\"keycloak\"} |= \"LOGIN_ERROR\" | regexp \"error=.{0,2}\\\"(?P<error>user_not_found|invalid_user_credentials|user_temporarily_disabled)\" | error != \"\" [1h]))",
+     "legendFormat": "{{error}}",
+     "refId": "A",
+     "queryType": "range"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 62,
+    "w": 24,
+    "h": 8
+   },
+   "id": 18
   }
  ],
  "refresh": "1m",
@@ -881,6 +950,22 @@
     "name": "datasource",
     "options": [],
     "query": "prometheus",
+    "refresh": 1,
+    "regex": "",
+    "type": "datasource"
+   },
+   {
+    "current": {
+     "text": "Loki",
+     "value": "Loki"
+    },
+    "hide": 0,
+    "includeAll": false,
+    "label": "Logs",
+    "multi": false,
+    "name": "loki",
+    "options": [],
+    "query": "loki",
     "refresh": 1,
     "regex": "",
     "type": "datasource"

@@ -1,9 +1,8 @@
 # Keycloak (`identity.alexmayers.co.za`)
 
-Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
-`:9000`), one instance. Database `keycloak` in the container's Postgres
-(`127.0.0.1:5432`: JDBC has no Unix socket). Realm
-`master` is the live realm for every app's OIDC.
+Runs in the [proxmox container](proxmox-container.md) on `:7777` (health `:9000`),
+one instance. Database `keycloak` in the container's Postgres (`127.0.0.1:5432`:
+JDBC has no Unix socket). Realm `master` is the live realm for every app's OIDC.
 
 - **Admin console:** the edge refuses `/admin*` unless the source is
   `100.64.0.0/10`. From the laptop, pin `identity.alexmayers.co.za` to
@@ -21,6 +20,7 @@ Runs in the [proxmox container](proxmox-container.md) on `:7777` (health
 - **Deny:** clients jellyfin, grafana, immich, vikunja, actualbudget, gitlab,
   rustfin, wger and mealie (not writefreely) run `<client> access` as browser flow: `Deny
   access` without the lowest role. Read vs write is then per album/project.
+- **New client:** *Full scope allowed* off. Its own roles, groups and offline access still work.
 - **Revoke:** a group change applies at the next login only. Also *Sign out*
   their sessions here, then block or remove them in the app (Jellyfin: devices).
 
