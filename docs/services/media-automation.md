@@ -2,16 +2,16 @@
 
 [Proxmox container](proxmox-container.md), no VPN, `services/media.nix`. Arr DBs in
 [Postgres](postgres.md), the rest in `/var/lib/<app>`; `hdd/media` at `/mnt/nfs/media`,
-group `media` (setgid, umask 002). Sonarr, Radarr, Lidarr, Bazarr, Tdarr: public behind
-forward-auth (`<app> reader|editor|admin`); own login off (tailnet: open).
+group `media` (setgid, umask 002). Sonarr, Radarr, Lidarr, Bazarr, Tdarr, SABnzbd: public behind
+forward-auth (`<app> reader|editor|admin`; Tdarr, SABnzbd `admin` only); own login off (tailnet: open).
 
 | App | Port | Does |
 |---|---|---|
-| Prowlarr | 9696 | Public indexers, synced by tag: `tv` to Sonarr, `movies` to Radarr, `music` to Lidarr. Nyaa (anime) has both |
+| Prowlarr | 9696 | Public indexers, minimum 5 seeders (set by hand), synced by tag: `tv` to Sonarr, `movies` to Radarr, `music` to Lidarr. Nyaa (anime) has both |
 | FlareSolverr | 8191 | Cloudflare challenges for Prowlarr |
 | Lidarr | 8686 | Music into `music` (artists imported by hand); same clients, SABnzbd category `music`. One profile, `Lossless` (set by hand): takes lossy ≥192k, upgrades to lossless. Daily `arr-missing-search` too, upgrades lossy on Sundays. Bam Bam Brown, Jackal & the Wind: not in MusicBrainz, copied in by hand, untracked |
-| Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` blocklists week-old stalled grabs and searches the backlog; Sundays, upgrades too. Sizes: `docs/decisions.md`. Shows never released in HD: Sonarr's `Best available` (adds 720p, Unknown) |
-| qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand). Skips `*.exe`, `*.scr`, `*.lnk` and other executables (Excluded file names, set by hand: a fake episode was an `.exe`, 2026-12-18) |
+| Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` searches the backlog; Sundays, upgrades too. Sizes: `docs/decisions.md`. Shows never released in HD: Sonarr's `Best available` (adds 720p, Unknown) |
+| qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand). 6 downloads at a time, slow ones counted (set by hand); `arr-torrent-speed` blocklists one under 500 KB/s for 15 min (10 with no seeders, 2 h past 80%) and its app searches again. It also blocklists Lidarr albums that fail to import (no close MusicBrainz match). Skips `*.exe`, `*.scr`, `*.lnk` and other executables (Excluded file names, set by hand: a fake episode was an `.exe`, 2026-12-18) |
 | SABnzbd | 8085 | Usenet (Eweka). `/mnt/nfs/media/downloads/usenet/{incomplete,complete}`; config is Nix, read-only (`services/sabnzbd.nix`); pauses below 2 TB free |
 | Bazarr | 6767 | External English `.srt`, full and forced, from no-account providers; ignores PGS tracks |
 | Tdarr | 8265, 8266 | Rewrites the library in place: audio and subtitles every client plays, over-budget video to HEVC ([tdarr.md](tdarr.md)) |
@@ -27,4 +27,4 @@ Gotchas:
 - `AI upscale or interpolated` (AIUP, AI upscaled/enhanced, `Ai` beside the resolution, 48–120 FPS,
   SVP/RIFE) scores -10000 in every Radarr and Sonarr profile: "2160p.Ai" fakes got grabbed.
 - qBittorrent's DHT needs the host's raised UDP buffers (`roles/nixos_container`).
-- Usenet first (default delay profiles): torrents wait 60 min unless best quality.
+- Usenet first (delay profiles, set by hand): torrents wait 60 min unless best quality.
