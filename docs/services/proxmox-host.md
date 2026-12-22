@@ -16,7 +16,8 @@ Debian with Proxmox's kernel and ZFS packages only (the rest of PVE was removed
   16 MB/s). Scrubs: second Sunday 08:00 (`/etc/cron.d/fleet-zfs-scrub`).
 - **NFS:** `media`, `documents` and `code` exported (v3/v4) to the `nfs_clients`
   MagicDNS names only, squashed to uid 3000 (the data's owner). Add a laptop by
-  its `*.bee-phrygian.ts.net` name; the host's resolver must stay on MagicDNS.
+  its `*.bee-phrygian.ts.net` name; the host's resolver must stay on MagicDNS
+  (`nfs-server` waits up to a minute for the names at boot).
 - **Firewall:** `fleet_host` nftables: inbound only on `tailscale0`, LAN SSH, UDP 41639.
 - **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers,
   Tailscale client metrics on `:9251`; ZFS in Grafana `zfs`, alerts `Zfs*`.
