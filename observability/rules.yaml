@@ -45,11 +45,13 @@ groups:
         for: "15m"
         labels:
           severity: "critical"
+      # The loops too slow for ServiceCrashLooping: over 120 in 6 h is its rate.
+      # The last 20 min must have one: this paged for 6 h after each fix.
       - alert: "ServiceRestartingRepeatedly"
         annotations:
           description: "{{ $labels.name }} restarted {{ $value | printf \"%.0f\" }} times in 6 hours without ever staying failed."
           summary: "{{ $labels.name }} restarts frequently on {{ $labels.instance }}"
-        expr: "increase(systemd_service_restart_total[6h]) > 20"
+        expr: "(increase(systemd_service_restart_total[6h]) > 20 and increase(systemd_service_restart_total[20m]) > 0) unless increase(systemd_service_restart_total[6h]) > 120"
         for: "30m"
         labels:
           severity: "warning"
@@ -67,6 +69,8 @@ groups:
           summary: "{{ $labels.name }} is swapping on {{ $labels.host }}"
         expr: "rate(fleet_unit_memory_swapin_pages_total[10m]) > 300"
         for: "15m"
+        # It comes and goes: tdarr-server paged 6 times in one night (2026-12-22).
+        keep_firing_for: "1h"
         labels:
           severity: "warning"
       - alert: "UnitMemoryMetricStale"
@@ -120,9 +124,9 @@ groups:
       # failed every run for 25 minutes on 2026-12-09 and nothing fired.
       - alert: "TextfileMetricsStale"
         annotations:
-          description: "{{ $labels.file }} on {{ $labels.host }} was last written {{ $value | humanizeDuration }} ago, so its metrics are frozen. The script that writes it is failing: intel-gpu.prom is intel-gpu-telemetry (host), media.prom media-telemetry, unit-memory*.prom unit-memory-throttle (`systemctl status`, or `-M proxmox` for the container's)."
+          description: "{{ $labels.file }} on {{ $labels.host }} was last written {{ $value | humanizeDuration }} ago, so its metrics are frozen. The script that writes it is failing: intel-gpu.prom is intel-gpu-telemetry (host), media.prom media-telemetry, unit-memory*.prom unit-memory-throttle, hardware.prom hardware-telemetry (host; the ZFS, NFS and hardware alerts read it) (`systemctl status`, or `-M proxmox` for the container's)."
           summary: "A textfile collector on {{ $labels.host }} stopped updating"
-        expr: "time() - node_textfile_mtime_seconds{file=~\".*/(intel-gpu|media|unit-memory(-host)?)\\\\.prom\"} > 300"
+        expr: "time() - node_textfile_mtime_seconds{file=~\".*/(intel-gpu|hardware|media|unit-memory(-host)?)\\\\.prom\"} > 300"
         for: "5m"
         labels:
           severity: "warning"
@@ -162,6 +166,17 @@ groups:
         for: "30m"
         labels:
           severity: "critical"
+      # 15 GB in all, and a nixpkgs bump needs ~3: at 14% free it was full a day
+      # later, and Vector crash-looped until 2026-12-05. The 6 h average keeps
+      # it from flapping.
+      - alert: "EdgeRootDiskLow"
+        annotations:
+          description: "/ on {{ $labels.host }} has {{ printf \"%.0f\" $value }}% free (6 h average); the next update may fill it. Look at `du -xsh /var/log/* /var/lib/*`, then delete old generations and run `nix-store --gc` (docs/runbooks/updates.md)."
+          summary: "Little disk space left on {{ $labels.host }}"
+        expr: "100 * avg_over_time(node_filesystem_avail_bytes{host=\"xcloud-caddy\",mountpoint=\"/\"}[6h]) / node_filesystem_size_bytes < 15"
+        for: "1h"
+        labels:
+          severity: "warning"
       - alert: "NodeFilesystemFilesFillingUp"
         annotations:
           description: "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available inodes left and is filling up."
@@ -325,7 +340,7 @@ groups:
           severity: "warning"
       - alert: "HostRebootRequired"
         annotations:
-          description: "{{ $labels.host }} has had /var/run/reboot-required for 36 hours. Reboot it in the next window (docs/runbooks/updates.md)."
+          description: "{{ $labels.host }} has run an older kernel or library than the installed one for 36 hours. Reboot it in the next window (docs/runbooks/updates.md)."
           summary: "{{ $labels.host }} needs a reboot"
         expr: "node_reboot_required == 1"
         for: "36h"
@@ -507,11 +522,13 @@ groups:
         for: "15m"
         labels:
           severity: "warning"
+      # Not while downloads fill proxmox's line (hour's average over 400 Mbit/s):
+      # they squeeze the test and drop packets, and that is accepted.
       - alert: "TailscaleNodeThroughputLowWAN"
         annotations:
           description: "Active cross-site speedtest throughput between {{ $labels.host }} and {{ $labels.target }} has dropped below 100 Mbps."
           summary: "Low WAN throughput on {{ $labels.host }} to {{ $labels.target }}"
-        expr: "(\n  (\n    (node_network_throughput_iperf3_upload_bps unless node_network_throughput_iperf3_upload_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n    or\n    (node_network_throughput_iperf3_download_bps unless node_network_throughput_iperf3_download_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n  )\n  and\n  node_network_throughput_iperf3_test_failed == 0\n)\nand\n(time() - node_network_throughput_iperf3_last_run_timestamp < 7200)\n"
+        expr: "(\n  (\n    (node_network_throughput_iperf3_upload_bps unless node_network_throughput_iperf3_upload_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n    or\n    (node_network_throughput_iperf3_download_bps unless node_network_throughput_iperf3_download_bps{host=~\"proxmox-.*\", target=~\"proxmox-.*\"}) < 100000000\n  )\n  and\n  node_network_throughput_iperf3_test_failed == 0\n)\nand\n(time() - node_network_throughput_iperf3_last_run_timestamp < 7200)\nunless on ()\n  rate(node_network_receive_bytes_total{host=\"proxmox\",device=\"vmbr0\"}[1h]) * 8 > 400e6\n"
         for: "30m"
         labels:
           severity: "warning"
@@ -524,11 +541,12 @@ groups:
         labels:
           severity: "warning"
       # Extreme cases only: the 30-minute average peaked at 12% (2026-11/12).
+      # Not to proxmox while its line is full, as above.
       - alert: "TailscaleNodeHighPacketLoss"
         annotations:
           description: "Packet loss between {{ $labels.host }} and {{ $labels.exported_host }} is at {{ $value | printf \"%.2f\" }}% over the last 5 minutes."
           summary: "High packet loss between {{ $labels.host }} and {{ $labels.exported_host }}"
-        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m])) * 100 > 25\n"
+        expr: "(\n  sum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m]))\n  -\n  sum by (host, exported_host) (rate(smokeping_response_duration_seconds_count{exported_host!~\"m3pro.*\"}[5m]))\n)\n/\nsum by (host, exported_host) (rate(smokeping_requests_total{exported_host!~\"m3pro.*\"}[5m])) * 100 > 25\nunless on (exported_host)\n  label_replace(rate(node_network_receive_bytes_total{host=\"proxmox\",device=\"vmbr0\"}[1h]) * 8 > 400e6, \"exported_host\", \"proxmox\", \"\", \"\")\n"
         for: "30m"
         labels:
           severity: "warning"
@@ -918,6 +936,16 @@ groups:
         for: "1h"
         labels:
           severity: "warning"
+      # 23% worn after 33 TB, so ~140 TB in all: at 500 GB a day the rest lasts
+      # 7 months. Normal is 50-250 GB; the two days over it in 45 were swap.
+      - alert: "SmartctlNvmeWritesHigh"
+        annotations:
+          description: "{{ $labels.device }} on {{ $labels.host }} is written at {{ $value | humanize }}B a day (6 h average), which wears it out in months. It holds the host's root, swap and the container's state. Swap is the usual cause (dm-0 in `iostat -x`): look for a unit at its MemoryHigh, and in the journal for `memory swap peak` (a short job's swapping escapes UnitSwapping)."
+          summary: "Heavy writes are wearing out {{ $labels.device }} on {{ $labels.host }}"
+        expr: "rate(smartctl_device_bytes_written[6h]) * 86400 > 500e9"
+        for: "1h"
+        labels:
+          severity: "warning"
       - alert: "SmartctlNvmeWearHigh"
         annotations:
           description: "smartctl_device_percentage_used on {{ $labels.instance }} is past 30%. The hypervisor boot disk is DRAM-less and already wrote tens of TB. Plan a replacement before 80%."
@@ -1075,6 +1103,16 @@ groups:
           summary: "ZFS pool {{ $labels.zpool }} has not been scrubbed in 40 days"
         expr: "(time() - node_zfs_pool_scrub_end_timestamp_seconds{host=\"proxmox\"} > 40 * 86400) unless on (zpool) node_zfs_pool_scrub_running{host=\"proxmox\"} == 1"
         for: "1h"
+        labels:
+          severity: "warning"
+      # roles/zfs exports to nfs_clients by name. Names that don't resolve at
+      # boot leave no exports while nfs-server says active (2026-12-17 to 22).
+      - alert: "NfsExportsMissing"
+        annotations:
+          description: "nfs-server on {{ $labels.host }} exports nothing, so every mount is refused (`unmatched host`). Its clients' names did not resolve when it started. Run `exportfs -ra`, then check `exportfs -v`."
+          summary: "{{ $labels.host }} exports nothing over NFS"
+        expr: "node_nfs_exports == 0"
+        for: "10m"
         labels:
           severity: "warning"
   - name: "loki"
