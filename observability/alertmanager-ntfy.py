@@ -144,7 +144,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             payload = json.loads(raw.decode())
             title, body, priority, tags, click = render(payload)
-            post_ntfy(title, body, priority, tags, click)
+            try:
+                post_ntfy(title, body, priority, tags, click)
+            except RuntimeError as err:
+                # ntfy is up but refused this post: send the title alone, or
+                # the operator never hears of the alert (ArrImportStuck, 20 h).
+                sys.stderr.write(f"ntfy refused {title}: {err}\n")
+                post_ntfy(title, "ntfy refused the details: see Alertmanager.", priority, tags, "")
         except (json.JSONDecodeError, HTTPError, URLError, RuntimeError, OSError) as err:
             sys.stderr.write(f"forward failed: {err}\n")
             self.send_response(500)
