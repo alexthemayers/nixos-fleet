@@ -5,7 +5,8 @@ of its turn) is removed with its files, blocklisted in its app, and the app
 searches again. One over 80% done gets 30 minutes; one the tracker reports no
 seeders for goes after three. When under a quarter of them are fast, or they
 fill the line, the fault is ours (a disk copy got ~35 healthy ones removed,
-2026-12-22): all get 30.
+2026-12-22): all get 30. Each slow minute uses up its share of the limit that
+holds in that minute, so minutes that were our fault stay cheap afterwards.
 Queued or paused torrents are not measured, and nothing is while the internet
 is down. A Lidarr album that fails to import (no close MusicBrainz match) is
 removed and blocklisted the same way.
@@ -97,11 +98,10 @@ def main():
     new = {}
     rates = {}
     for h, t in torrents.items():
-        new[h] = {"t": now, "b": t["downloaded"], "slow": 0}
+        new[h] = {"t": now, "b": t["downloaded"], "slow": 0, "used": 0}
         # Not after a gap: the time qBittorrent or this job was down isn't slowness.
         if h in old and now - old[h]["t"] < MAX_GAP:
             rates[h] = (t["downloaded"] - old[h]["b"]) / max(now - old[h]["t"], 1)
-            new[h]["slow"] = old[h]["slow"] + 1 if rates[h] < MIN_RATE else 0
 
     # Nearly all slow at once is our disk or line, not the torrents. On a full
     # line the fast ones starve the rest, and replacing those gains nothing.
@@ -109,13 +109,16 @@ def main():
     our_fault = fast < len(rates) / 4 or sum(rates.values()) > LINE_FULL
 
     for h, t in torrents.items():
-        slow = new[h]["slow"]
+        if rates.get(h, MIN_RATE) >= MIN_RATE:
+            continue
         limit = SLOW_RUNS
         if t["num_complete"] == 0:
             limit = SLOW_RUNS_NO_SEEDERS
         elif t["progress"] > 0.8 or our_fault:
             limit = SLOW_RUNS_PATIENT
-        if slow >= limit and h in owners:
+        slow = new[h]["slow"] = old[h]["slow"] + 1
+        new[h]["used"] = old[h].get("used", 0) + 1 / limit
+        if new[h]["used"] > 0.999 and h in owners:  # 30 * 1/30 is not quite 1
             app, base, hdr, ids = owners[h]
             print(f"{app}: blocklisting slow torrent ({slow} min under 500 KB/s, "
                   f"{t['num_complete']} seeders, {t['progress']:.0%} done, "
