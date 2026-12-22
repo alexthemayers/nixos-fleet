@@ -6,3 +6,7 @@ After=network.target
 Type=oneshot
 ExecStart=/usr/local/bin/hardware-telemetry.py
 User=root
+# Runs every 15s: systemd's start and stop lines (info) stay out of the
+# journal. Failures and the script's own output (notice) stay in.
+SyslogLevel=notice
+LogLevelMax=notice

@@ -73,6 +73,26 @@
   loop: [prometheus-node-exporter, iperf3]
   register: memory_dropins
 
+# The mesh tests it every few seconds, and it prints every result: a third of
+# the host's log lines. The coordinator records the results; errors go to stderr.
+- name: Keep iperf3's results out of the journal
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/iperf3.service.d/quiet.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible — see ansible/roles/packages/
+      [Service]
+      StandardOutput=null
+      StandardError=journal
+  register: iperf3_quiet
+
+- name: Restart iperf3 with the quiet drop-in
+  ansible.builtin.systemd:
+    name: iperf3
+    state: restarted
+    daemon_reload: true
+  when: iperf3_quiet.changed and not ansible_check_mode
+
 - name: Restart units whose memory cap changed
   ansible.builtin.systemd:
     name: "{{ item.item }}"
