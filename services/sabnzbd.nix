@@ -173,6 +173,10 @@ in
     "d ${dir} 2775 sabnzbd media -"
     "d ${dir}/incomplete 2775 sabnzbd media -"
     "d ${dir}/complete 2775 sabnzbd media -"
+    # Radarr and Sonarr complain while their folder is missing.
+    "d ${dir}/complete/tv 2775 sabnzbd media -"
+    "d ${dir}/complete/movies 2775 sabnzbd media -"
+    "d ${dir}/complete/music 2775 sabnzbd media -"
   ];
 
   # Metrics, loopback only (Prometheus job sabnzbd).
