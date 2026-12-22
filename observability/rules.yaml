@@ -762,11 +762,12 @@ groups:
       # A hung Tdarr health check reset the video engine ~100 times a minute
       # for 12 minutes, failing every other GPU job, until killed; a rerun of
       # the same decode was clean (2026-12-15). None in the 7 days before.
+      # A lone reset recovers by itself (2026-12-22): dashboard only.
       - alert: "IntelGPUDriverHang"
         annotations:
           description: "The Intel Xe GPU driver is resetting an engine. `journalctl -k | grep 'Timedout job'` names the process (`in ffmpeg [PID]`): while it runs, every other GPU job (Tdarr, Jellyfin) fails. Kill it; Tdarr marks its file failed and keeps the original, so requeue it."
           summary: "Intel Xe GPU driver hang or engine reset on proxmox"
-        expr: "increase(intel_gpu_resets_total{host=\"proxmox\"}[5m]) > 0"
+        expr: "increase(intel_gpu_resets_total{host=\"proxmox\"}[5m]) > 3"
         for: "1m"
         labels:
           severity: "critical"
