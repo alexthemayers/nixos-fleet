@@ -91,6 +91,20 @@ in
     };
   };
 
+  # Every flake.lock change leaves another CI image behind. Goes through the
+  # API, so images of a running job are kept; the next job pulls what it needs.
+  systemd.services.podman-ci-prune = {
+    description = "Remove unused GitLab CI images";
+    startAt = "Sun 06:00";
+    requires = [ "podman-ci.service" ];
+    after = [ "podman-ci.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      User = "gitlab-runner";
+      ExecStart = "${pkgs.podman}/bin/podman --url unix://${socket} image prune --all --force";
+    };
+  };
+
   # The module turns on rootful Docker for a docker executor (mkDefault): the
   # executor talks to podman-ci instead, and Docker fails under nspawn anyway.
   virtualisation.docker.enable = false;

@@ -16,7 +16,7 @@ Module: `services/gitlab-runner.nix`. The bazzite desktop's project runner
 - GitLab is `http://gitlab.ci.internal:8080`: loopback for the runner,
   `169.254.1.2` (pasta's way back here) in jobs, whose helper uploads
   artifacts. Jobs clone over the public URL. State, disposable:
-  `/var/lib/gitlab-runner`. Metrics: `127.0.0.1:9252`, job `gitlab-runner`.
+  `/var/lib/gitlab-runner` (images pruned weekly). Metrics: `127.0.0.1:9252`, job `gitlab-runner`.
 
 Gotchas (nspawn, as for Hermes):
 - A rootless container can't mount its own `/proc` here: CI containers share
