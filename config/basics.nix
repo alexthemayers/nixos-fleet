@@ -90,7 +90,7 @@
   # bound on every host and every user.
   system.userActivationScripts.zshrc = ''
     if ! ${pkgs.gnugrep}/bin/grep -qxF 'POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true' ~/.zshrc 2>/dev/null; then
-      echo 'POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true' >>! ~/.zshrc
+      echo 'POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true' >> ~/.zshrc
     fi
   '';
   environment.systemPackages = with pkgs; [
