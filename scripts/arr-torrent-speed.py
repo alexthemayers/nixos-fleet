@@ -1,7 +1,7 @@
 """Blocklist slow torrents so the arr apps grab another release.
 
-Runs every 5 minutes. qBittorrent downloads 6 torrents at a time; one that
-averages under 500 KB/s for three runs in a row (15 minutes of its turn) is
+Runs every 5 minutes. qBittorrent downloads 20 torrents at a time; one that
+averages under 150 KB/s for three runs in a row (15 minutes of its turn) is
 removed with its files, blocklisted in its app, and the app searches again.
 One over 80% done gets two hours; one the tracker reports no seeders for goes
 after two runs. Queued or paused torrents are not measured, and nothing is
@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-MIN_RATE = 500_000  # bytes/s; six torrents share what SABnzbd leaves
+MIN_RATE = 150_000  # bytes/s; 20 torrents share what SABnzbd leaves
 SLOW_RUNS = 3
 SLOW_RUNS_NEARLY_DONE = 24
 SLOW_RUNS_NO_SEEDERS = 2
@@ -101,7 +101,7 @@ def main():
             limit = SLOW_RUNS_NEARLY_DONE
         if slow >= limit and h in owners:
             app, base, hdr, ids = owners[h]
-            print(f"{app}: blocklisting slow torrent ({slow} runs under 500 KB/s, "
+            print(f"{app}: blocklisting slow torrent ({slow} runs under 150 KB/s, "
                   f"{t['num_complete']} seeders, {t['progress']:.0%} done): {t['name']}", flush=True)
             if blocklist(app, base, hdr, sorted(set(ids))):
                 new.pop(h)
