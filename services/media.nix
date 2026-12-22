@@ -212,9 +212,9 @@ in
   systemd.tmpfiles.rules = [ "d /mnt/nfs/media/tdarr-cache 2775 tdarr media -" ];
 
   # Sonarr, Radarr and Lidarr only watch RSS for new releases; nothing searches
-  # the backlog. Daily, in each: "Search All Missing" (monitored items). A full
-  # run is ~250 indexer queries, well inside the public indexers' limits. The
-  # API key goes to curl on stdin, never on its command line.
+  # the backlog. Daily, in each: "Search All Missing" (monitored items). Most of
+  # a run is Lidarr's, one search per album (1069 on 2026-12-22). The API key
+  # goes to curl on stdin, never on its command line.
   systemd.services.arr-missing-search = {
     after = [
       "sonarr.service"
