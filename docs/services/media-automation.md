@@ -8,7 +8,6 @@ forward-auth (`<app> reader|editor|admin`; Tdarr, SABnzbd `admin` only); own log
 | App | Port | Does |
 |---|---|---|
 | Prowlarr | 9696 | Public indexers, minimum 5 seeders (set by hand), synced by tag: `tv` to Sonarr, `movies` to Radarr, `music` to Lidarr. Nyaa (anime) has both |
-| FlareSolverr | 8191 | Cloudflare challenges for Prowlarr |
 | Lidarr | 8686 | Music into `music` (artists imported by hand); same clients, SABnzbd category `music`. One profile, `Lossless` (set by hand): takes lossy ≥192k, upgrades to lossless. Daily `arr-missing-search` too, upgrades lossy on Sundays. Bam Bam Brown, Jackal & the Wind: not in MusicBrainz, copied in by hand, untracked |
 | Sonarr / Radarr | 8989 / 7878 | Grab, upgrade, rename into `series` / `movies`; write NFOs; notify Jellyfin. Daily 10:00, `arr-missing-search` searches the backlog; Sundays, upgrades too. Sizes: `docs/decisions.md`. Shows never released in HD: Sonarr's `Best available` (adds 720p, Unknown) |
 | qBittorrent | 8081, 41666 | Downloads to `/mnt/nfs/media/downloads`. Bound to 192.168.3.100; the router forwards 41666 TCP/UDP here (set by hand). 20 fast downloads at a time, up to 30 with slow ones (set by Nix at every start), in `.incomplete` = `ssd/torrents-incomplete` (400 GB quota, not snapshotted) until done; every minute `arr-torrent-speed` blocklists any under 500 KB/s for 5 min (3 with no seeders; 30 past 80%, or when nearly all are slow or the line is full) and its app searches again. It also blocklists Lidarr albums that fail to import (no close MusicBrainz match). Skips `*.exe`, `*.scr`, `*.lnk` and other executables (Excluded file names, set by hand: a fake episode was an `.exe`, 2026-12-18) |
@@ -17,7 +16,7 @@ forward-auth (`<app> reader|editor|admin`; Tdarr, SABnzbd `admin` only); own log
 | Tdarr | 8265, 8266 | Rewrites the library in place: audio and subtitles every client plays, over-budget video to HEVC ([tdarr.md](tdarr.md)) |
 
 Gotchas:
-- Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr: removed. A disabled one makes Prowlarr 429.
+- Cloudflare-fronted indexers (1337x, Torrent Downloads, EZTV) beat FlareSolverr: all removed, FlareSolverr too. A disabled one makes Prowlarr 429.
 - A blocklist entry covers one indexer's copy: Sonarr re-grabbed Joy of Painting S15's German BOBROSS from another.
 - English only: `Not English` scores -10000, except in `Ultra-HD (original language)` and the two
   anime profiles; they score `Foreign subs` (FR/IT tags) -10000, the anime ones `Netflix` too (One

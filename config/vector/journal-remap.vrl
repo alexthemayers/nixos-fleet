@@ -95,7 +95,7 @@ if is_structured {
   if err != null {
     found, err = parse_regex(message, r'^(?:\[[^\]]*\d[^\]]*\] )?\[(?P<l>[A-Za-z]+)\]')
   }
-  # ntfy, FlareSolverr, Immich ML: 2026/12/07 13:37:30 WARN …
+  # ntfy, Immich ML: 2026/12/07 13:37:30 WARN …
   if err != null {
     found, err = parse_regex(message, r'^\S+ \S+ (?P<l>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b')
   }

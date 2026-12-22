@@ -88,7 +88,6 @@ in
     settings = servarrPostgres "prowlarr";
   };
   services.bazarr.enable = true; # :6767
-  services.flaresolverr.enable = true; # :8191
   services.qbittorrent = {
     enable = true;
     webuiPort = 8081;
@@ -142,12 +141,7 @@ in
       writesMedia
       onPostgres
     ];
-    # After FlareSolverr is listening: it tests its proxies once at start and
-    # keeps a failed one failed (lost the race by 1s on 2026-12-17).
-    # (recursiveUpdate replaces lists: extend onPostgres's, don't overwrite it.)
-    prowlarr = lib.recursiveUpdate (limits "352M" "448M") (
-      onPostgres // { after = onPostgres.after ++ [ "flaresolverr.service" ]; }
-    );
+    prowlarr = lib.recursiveUpdate (limits "352M" "448M") onPostgres;
     bazarr = lib.foldl lib.recursiveUpdate (limits "512M" "640M") [
       writesMedia
       onPostgres
@@ -183,13 +177,6 @@ in
         };
       }
     );
-    # Started only once its port answers, so units ordered after it get a
-    # working proxy (Prowlarr).
-    flaresolverr = lib.recursiveUpdate (limits "1024M" "1280M") {
-      unitConfig.RequiresMountsFor = [ ];
-      serviceConfig.ExecStartPost = "${pkgs.bash}/bin/bash -c 'until ${pkgs.netcat}/bin/nc -z 127.0.0.1 8191; do sleep 1; done'";
-      serviceConfig.TimeoutStartSec = "120s";
-    };
     # Over its 576M cap and swapping (2026-12-22).
     tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "832M" "1040M") writesMedia) {
       # The module's sandbox allows only the library.
