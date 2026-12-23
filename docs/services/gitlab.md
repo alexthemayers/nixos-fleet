@@ -20,6 +20,8 @@ Edge: `gitlab.alexmayers.co.za` → nginx `:8080` → Workhorse socket;
   kept 48 h in `state/backup`, copied to `/mnt/nfs/backup-relay/gitlab_backups`.
   Registry blobs are not in it; ZFS snapshots cover them. Restore:
   [restore-gitlab.md](../runbooks/restore-gitlab.md).
+- Deleting an image only removes its name. Its blobs stay on disk until
+  `registry garbage-collect` runs, and nothing runs it.
 - Email is off: the container has no mailer. To turn it on, set `services.gitlab.smtp`
   and `email_enabled`.
 - Metrics: `:8080/-/metrics`, Sidekiq on `:8082`, registry on `:5001`. nixpkgs sets

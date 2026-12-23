@@ -85,6 +85,9 @@ in
       settings = {
         # Filesystem metadata, as on Omnibus.
         database.enabled = false;
+        # The module sets delete.enabled, which the registry doesn't read: it
+        # answered 405 to every delete, clean-up policies included.
+        storage.delete.enabled = true;
         http.addr = ":5005";
         # Prometheus metrics; tailnet only (the host's firewall).
         http.debug = {
