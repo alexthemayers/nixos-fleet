@@ -253,6 +253,30 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:9252"
+  # Image caches for CI (services/registry-cache.nix). Each target's job is its
+  # fleet app, so TargetDown names the cache and inhibits its probe alert.
+  - job_name: "registry-cache"
+    static_configs:
+      - labels:
+          host: "proxmox"
+          job: "registry-cache-docker"
+        targets:
+          - "127.0.0.1:5020"
+      - labels:
+          host: "proxmox"
+          job: "registry-cache-ghcr"
+        targets:
+          - "127.0.0.1:5021"
+      - labels:
+          host: "proxmox"
+          job: "registry-cache-quay"
+        targets:
+          - "127.0.0.1:5022"
+      - labels:
+          host: "proxmox"
+          job: "registry-cache-gcr"
+        targets:
+          - "127.0.0.1:5023"
   # Process exporter (services/observability.nix): ffmpeg per Jellyfin/tdarr.
   - job_name: "process"
     static_configs:

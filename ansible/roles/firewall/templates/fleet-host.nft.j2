@@ -63,6 +63,8 @@ table inet fleet_host {
     ct state established,related accept
     ip daddr 100.100.100.100 meta l4proto { tcp, udp } th dport 53 accept
     ip daddr { 127.0.0.1, 192.168.3.100 } tcp dport 8080 accept
+    # The runner's image pulls (services/registry-cache.nix).
+    ip daddr 127.0.0.1 tcp dport 5010-5013 accept
     fib daddr type local jump ci_drop
     ip daddr $private4 jump ci_drop
     ip6 daddr $private6 jump ci_drop

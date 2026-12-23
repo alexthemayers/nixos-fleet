@@ -11,7 +11,7 @@ Debian with Proxmox's kernel and ZFS packages only (the rest of PVE was removed
 - **Pools** (`roles/zfs`) under `/mnt`: `hdd` (2× 26 TB mirror: media, photos,
   documents), `ssd` (2× 1 TB mirror: Postgres, GitLab, backups, container state,
   Immich thumbnails). ARC capped at 40 GiB, keeps 16 GiB free. Sanoid snapshots
-  all but `ssd/gitlab-runner-cache`, `ssd/rustfin-cache` and `ssd/*-incomplete` daily at 23:30 UTC (7 kept).
+  all but `ssd/gitlab-runner-cache`, `ssd/registry-cache`, `ssd/rustfin-cache` and `ssd/*-incomplete` daily at 23:30 UTC (7 kept).
   `ssd` is trimmed by Debian's cron and `autotrim` (untrimmed, writes fell to
   16 MB/s). Scrubs: second Sunday 08:00 (`/etc/cron.d/fleet-zfs-scrub`).
 - **NFS:** `media`, `documents` and `code` exported (v3/v4) to the `nfs_clients`

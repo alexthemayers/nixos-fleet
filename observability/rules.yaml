@@ -1076,6 +1076,37 @@ groups:
         for: "10m"
         labels:
           severity: "warning"
+      # A full cache breaks pulls: the download dies halfway and Podman doesn't
+      # try the real registry (tested 2026-12-23).
+      - alert: "RegistryCacheAlmostFull"
+        annotations:
+          description: "ssd/registry-cache is {{ $value | printf \"%.0f\" }}% full. At 100% CI jobs fail to pull images. Raise its quota (ansible/group_vars/all/vars.yml), or empty it: docs/services/registry-cache.md."
+          summary: "The CI image cache is almost full"
+        expr: "100 * node_zfs_dataset_used_bytes{dataset=\"ssd/registry-cache\"} / (node_zfs_dataset_used_bytes{dataset=\"ssd/registry-cache\"} + node_zfs_dataset_available_bytes{dataset=\"ssd/registry-cache\"}) > 85"
+        for: "15m"
+        labels:
+          severity: "warning"
+      # 429: the upstream's pull limit. 5xx: disk or upstream trouble. A limit
+      # hit by tag is a 404 here, logged as an error (AppErrorFlood). Not
+      # increase(): the first error creates the series, which it can't see.
+      - alert: "RegistryCacheFailing"
+        annotations:
+          description: "{{ $labels.job }} answered {{ $value | printf \"%.0f\" }} requests with 429 or 5xx in the last hour. `journalctl -M proxmox -u {{ $labels.job }} | grep level=error`: toomanyrequests is the upstream's pull limit; no space left is ssd/registry-cache."
+          summary: "{{ $labels.job }} is failing image pulls"
+        expr: "sum by (host, job) (registry_http_requests_total{job=~\"registry-cache-.*\",code=~\"429|5..\"}) - (sum by (host, job) (registry_http_requests_total{job=~\"registry-cache-.*\",code=~\"429|5..\"} offset 1h) or 0 * sum by (host, job) (up{job=~\"registry-cache-.*\"})) > 5"
+        labels:
+          severity: "warning"
+      # Podman goes around a cache it can't reach without a word. The first
+      # caches ran for months with no runner using them. Every image is checked
+      # through the cache, so a day of jobs with no request means a bypass.
+      - alert: "RegistryCacheUnused"
+        annotations:
+          description: "The runner did {{ $value | printf \"%.0f\" }} jobs in a day and no image came through the caches, so pull limits apply again. Check CONTAINERS_REGISTRIES_CONF on podman-ci (services/registry-cache.nix) and `journalctl -k -g ci-egress-drop` on the host."
+          summary: "CI is bypassing the image caches"
+        expr: "sum by (host) (increase(gitlab_runner_jobs_total[1d])) > 20 and on (host) sum by (host) (increase(registry_proxy_requests_total[1d])) == 0 and on (host) up{job=\"registry-cache-docker\"} offset 1d == 1"
+        for: "1h"
+        labels:
+          severity: "warning"
   - name: "keycloak"
     rules:
       - alert: "KeycloakServerErrorRate"
