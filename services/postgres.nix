@@ -17,6 +17,7 @@ let
     "bazarr"
     "gitlab"
     "grafana"
+    "invoices"
     "keycloak"
     "lidarr"
     "ntfy-sh"

@@ -353,6 +353,13 @@ scrape_configs:
           host: "proxmox"
         targets:
           - "127.0.0.1:9712"
+  # Loopback only: compress-proxy hides /metrics from the edge.
+  - job_name: "invoices"
+    static_configs:
+      - labels:
+          host: "proxmox"
+        targets:
+          - "127.0.0.1:8101"
   # Loopback only: compress-proxy hides /prometheus/ from the edge.
   - job_name: "wger"
     metrics_path: "/prometheus/metrics"

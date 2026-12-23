@@ -12,6 +12,7 @@ container's [Postgres](postgres.md); logins are Keycloak OIDC.
 | Invidious | 3800, companion 8282 | `invidious` (forward-auth) | see [invidious.md](invidious.md) |
 | Pinchflat | 8945 | `pinchflat` (forward-auth) | see [pinchflat.md](pinchflat.md) |
 | Mealie | 9925 | `mealie` (forward-auth) | see [mealie.md](mealie.md) |
+| Invoices | 8101 | `invoices` (forward-auth) | see [invoices.md](invoices.md) |
 | Actual | 5006 | `budget` (forward-auth) | `/var/lib/actual` |
 | rustfin | 8097, metrics 9712 | `rustfin` | DB `rustfin`; movies read-only; HLS segments in `/var/cache/rustfin/hls` (`ssd/rustfin-cache`: 64 GiB cap, 100 GiB quota, not snapshotted, emptied at every start); built from source in `services/rustfin.nix` |
 

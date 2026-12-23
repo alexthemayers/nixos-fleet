@@ -44,7 +44,7 @@ message = replace(message, r'\x1b\[[0-9;]*[A-Za-z]', "")
 
 # Secrets that apps put in URLs and log lines. Caddy also strips them at the
 # source (services/caddy.nix); this catches every other app.
-message = replace(message, r'(?i)([?&](?:api_?key|auth|access_token|refresh_token|id_token|token|key|code|session_code|password|signature|sig)=)[^&\s"\\]+', "${1}REDACTED")
+message = replace(message, r'(?i)([?&](?:api_?key|auth|access_token|refresh_token|id_token|token|key|code|session_code|password|signature|sig|search)=)[^&\s"\\]+', "${1}REDACTED")
 message = replace(message, r'(?i)\b([a-z_]*(?:password|passwd|secret|api_?key))=[^&\s"\\,;]+', "${1}=REDACTED")
 # secret_key: "…": the Invidious companion prints its config at every start.
 message = replace(message, r'(?i)\b((?:[a-z_]*_)?(?:secret|password|token)(?:_key)?\s*:\s*")[^"]+', "${1}REDACTED")
