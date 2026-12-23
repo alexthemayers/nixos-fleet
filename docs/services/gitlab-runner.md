@@ -18,7 +18,8 @@ Module: `services/gitlab-runner.nix`. The bazzite desktop's project runner
   `169.254.1.2` (pasta's way back here) in jobs, whose helper uploads
   artifacts. Jobs clone over the public URL. Otherwise jobs reach the internet
   only (`roles/firewall`; blocked: `journalctl -k -g ci-egress-drop` on the host). State, disposable:
-  `/var/lib/gitlab-runner` (images pruned weekly). Metrics: `127.0.0.1:9252`, job `gitlab-runner`.
+  `/var/lib/gitlab-runner` (`ssd/gitlab-runner`, 100G quota, no snapshots;
+  images pruned weekly). Metrics: `127.0.0.1:9252`, job `gitlab-runner`.
 
 Gotchas (nspawn, as for Hermes):
 - A rootless container can't mount its own `/proc` here: CI containers share

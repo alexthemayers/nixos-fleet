@@ -1077,12 +1077,12 @@ groups:
         labels:
           severity: "warning"
       # A full cache breaks pulls: the download dies halfway and Podman doesn't
-      # try the real registry (tested 2026-12-23).
-      - alert: "RegistryCacheAlmostFull"
+      # try the real registry (tested 2026-12-23). A full runner fails its jobs.
+      - alert: "CIStorageAlmostFull"
         annotations:
-          description: "ssd/registry-cache is {{ $value | printf \"%.0f\" }}% full. At 100% CI jobs fail to pull images. Raise its quota (ansible/group_vars/all/vars.yml), or empty it: docs/services/registry-cache.md."
-          summary: "The CI image cache is almost full"
-        expr: "100 * node_zfs_dataset_used_bytes{dataset=\"ssd/registry-cache\"} / (node_zfs_dataset_used_bytes{dataset=\"ssd/registry-cache\"} + node_zfs_dataset_available_bytes{dataset=\"ssd/registry-cache\"}) > 85"
+          description: "{{ $labels.dataset }} is {{ $value | printf \"%.0f\" }}% full. At 100% CI jobs fail. Raise its quota (ansible/group_vars/all/vars.yml), or make room: docs/services/registry-cache.md, or `systemctl -M proxmox start podman-ci-prune` for ssd/gitlab-runner."
+          summary: "{{ $labels.dataset }} (CI images) is almost full"
+        expr: "100 * node_zfs_dataset_used_bytes{dataset=~\"ssd/(registry-cache|gitlab-runner)\"} / (node_zfs_dataset_used_bytes + node_zfs_dataset_available_bytes) > 85"
         for: "15m"
         labels:
           severity: "warning"
