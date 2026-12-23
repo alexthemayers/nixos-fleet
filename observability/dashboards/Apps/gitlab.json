@@ -2,7 +2,7 @@
  "annotations": {
   "list": []
  },
- "description": "GitLab in the proxmox container: Puma, Sidekiq, database pool and registry.",
+ "description": "GitLab in the proxmox container: Puma, Sidekiq, database pool, registry and the CI image caches.",
  "editable": false,
  "fiscalYearStartMonth": 0,
  "graphTooltip": 1,
@@ -57,12 +57,12 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"GitLab.*\"} or ALERTS{service=~\"gitlab|gitlab-registry\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"GitLab.*|RegistryCache.*\"} or ALERTS{service=~\"gitlab|gitlab-registry|registry-cache-.*\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
    ],
-   "description": "Alerts matching GitLab.* or ALERTS{service=~\"gitlab|gitlab-registry\"}.",
+   "description": "Alerts matching GitLab.*, RegistryCache.* or ALERTS{service=~\"gitlab|gitlab-registry|registry-cache-.*\"}.",
    "gridPos": {
     "x": 0,
     "y": 0,
@@ -921,7 +921,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum by (action) (rate(registry_storage_action_seconds_count[$__rate_interval]))",
+     "expr": "sum by (action) (rate(registry_storage_action_seconds_count{job=\"gitlab-registry\"}[$__rate_interval]))",
      "legendFormat": "{{action}}",
      "refId": "A"
     }
@@ -976,7 +976,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "histogram_quantile(0.95, sum by (le, action) (rate(registry_storage_action_seconds_bucket[$__rate_interval])))",
+     "expr": "histogram_quantile(0.95, sum by (le, action) (rate(registry_storage_action_seconds_bucket{job=\"gitlab-registry\"}[$__rate_interval])))",
      "legendFormat": "{{action}}",
      "refId": "A"
     }
@@ -1107,6 +1107,317 @@
     "h": 8
    },
    "id": 20
+  },
+  {
+   "type": "row",
+   "title": "CI image caches",
+   "collapsed": false,
+   "panels": [],
+   "gridPos": {
+    "x": 0,
+    "y": 69,
+    "w": 24,
+    "h": 1
+   },
+   "id": 22
+  },
+  {
+   "type": "stat",
+   "title": "Caches up",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "justifyMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "up{job=~\"registry-cache-.*\"}",
+     "legendFormat": "{{job}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 70,
+    "w": 24,
+    "h": 4
+   },
+   "id": 23,
+   "description": "Metrics listener of each pull-through cache (services/registry-cache.nix)."
+  },
+  {
+   "type": "timeseries",
+   "title": "Cache requests by status",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (job, code) (rate(registry_http_requests_total{job=~\"registry-cache-.*\",handler!=\"base\"}[$__rate_interval]))",
+     "legendFormat": "{{job}} {{code}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 74,
+    "w": 12,
+    "h": 8
+   },
+   "id": 24,
+   "description": "429 is the upstream's pull limit; 404 a missing image, or that limit when pulled by tag."
+  },
+  {
+   "type": "timeseries",
+   "title": "Served from the cache",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (job) (increase(registry_proxy_hits_total[1d])) / (sum by (job) (increase(registry_proxy_requests_total[1d])) > 0)",
+     "legendFormat": "{{job}}",
+     "refId": "A"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 74,
+    "w": 12,
+    "h": 8
+   },
+   "id": 25,
+   "description": "Share of manifests and layers that did not come from the upstream, over a day."
+  },
+  {
+   "type": "timeseries",
+   "title": "Traffic",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "Bps",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(rate(registry_proxy_pulled_bytes_total[$__rate_interval]))",
+     "legendFormat": "fetched",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(rate(registry_proxy_pushed_bytes_total[$__rate_interval]))",
+     "legendFormat": "served",
+     "refId": "B"
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 82,
+    "w": 12,
+    "h": 8
+   },
+   "id": 26,
+   "description": "Fetched from the upstreams, and served to runners."
+  },
+  {
+   "type": "timeseries",
+   "title": "Cache disk",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "node_zfs_dataset_used_bytes{dataset=\"ssd/registry-cache\"}",
+     "legendFormat": "used",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "node_zfs_dataset_used_bytes{dataset=\"ssd/registry-cache\"} + node_zfs_dataset_available_bytes{dataset=\"ssd/registry-cache\"}",
+     "legendFormat": "limit",
+     "refId": "B"
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 82,
+    "w": 12,
+    "h": 8
+   },
+   "id": 27,
+   "description": "ssd/registry-cache. Full, it breaks pulls (RegistryCacheAlmostFull)."
   }
  ],
  "refresh": "1m",

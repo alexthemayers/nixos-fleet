@@ -13,6 +13,7 @@ Module: `services/gitlab-runner.nix`. The bazzite desktop's project runner
   runner's token there, delete `/var/lib/gitlab-runner/.gitlab-runner/config.toml`,
   restart `gitlab-runner`. Job caches: `/var/lib/gitlab-runner-cache`
   (`ssd/gitlab-runner-cache`, not snapshotted, safe to empty).
+- Job images come through the [registry cache](registry-cache.md).
 - GitLab is `http://gitlab.ci.internal:8080`: loopback for the runner,
   `169.254.1.2` (pasta's way back here) in jobs, whose helper uploads
   artifacts. Jobs clone over the public URL. Otherwise jobs reach the internet
