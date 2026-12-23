@@ -1,0 +1,8 @@
+# scripts/cve-check.sh: matches that are not a risk here. Say why.
+ignore:
+  # Debian's own packaging bug; no version listed, so it matches every Redis.
+  - vulnerability: CVE-2022-0543
+  # Terrapin, an SSH protocol flaw; no version listed, so it matches every Keycloak.
+  - vulnerability: CVE-2023-48795
+    package:
+      name: keycloak

@@ -18,7 +18,9 @@ let
     pkgs.gnumake
     pkgs.gnused
     pkgs.gnutar
+    pkgs.grype # scripts/cve-check.sh
     pkgs.gzip
+    pkgs.jq
     pkgs.nix
     pkgs.nixfmt-tree # flake.nix's formatter: nix fmt
     pkgs.shellcheck
