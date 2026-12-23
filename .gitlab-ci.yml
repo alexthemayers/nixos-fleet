@@ -1,7 +1,7 @@
 # make ci, in an image that already has everything it needs.
 # ci-image: the image's tag is a hash of nix/ci-image.nix and flake.lock; if
 # the registry lacks it, build and push it (scripts/ci-image.sh). test: make
-# ci in that image. Deploys are manual (`make deploy*`); merging deploys
+# ci in that image. cve-check: only on a schedule. Deploys are manual (`make deploy*`); merging deploys
 # nothing.
 stages:
   - image
@@ -35,5 +35,17 @@ test:
     name: $CI_IMAGE
     entrypoint: [""]
   interruptible: true
+  except: [schedules]
   script:
     - make ci
+
+# Not a gate: a pipeline schedule runs it daily. docs/services/cve-check.md
+cve-check:
+  stage: test
+  needs: [ci-image]
+  image:
+    name: $CI_IMAGE
+    entrypoint: [""]
+  only: [schedules]
+  script:
+    - ./scripts/cve-check.sh
