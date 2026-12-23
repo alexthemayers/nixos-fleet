@@ -132,6 +132,9 @@ zfs_datasets:
   - { name: ssd/postgres, recordsize: "16384" }  # 16K
   # CI caches (cargo registries, build trees): rebuildable, never snapshotted.
   - { name: ssd/gitlab-runner-cache, recordsize: "131072" }  # 128K
+  # The runner's CI images and containers, never snapshotted. The quota keeps
+  # them from filling the pool Postgres is on.
+  - { name: ssd/gitlab-runner, recordsize: "131072", quota: "107374182400" }  # 128K, 100G
   # Cached public container images, never snapshotted (services/registry-cache.nix).
   - { name: ssd/registry-cache, recordsize: "131072", quota: "107374182400" }  # 128K, 100G
   # SABnzbd's incomplete downloads, never snapshotted. On the HDDs they
@@ -208,6 +211,7 @@ container_binds:
   - { src: /mnt/ssd/immich/thumbs, path: /mnt/nfs/immich/photos/thumbs }
   - { src: /mnt/ssd/immich/encoded-video, path: /mnt/nfs/immich/photos/encoded-video }
   - { src: /mnt/ssd/postgres, path: /var/lib/postgresql }
+  - { src: /mnt/ssd/gitlab-runner, path: /var/lib/gitlab-runner }
   - { src: /mnt/ssd/gitlab-runner-cache, path: /var/lib/gitlab-runner-cache }
   - { src: /mnt/ssd/registry-cache, path: /var/cache/registry-cache }
   - { src: /mnt/ssd/immich/model-cache, path: /mnt/nfs/immich/model-cache }

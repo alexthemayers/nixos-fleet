@@ -1417,7 +1417,7 @@
     "h": 8
    },
    "id": 27,
-   "description": "ssd/registry-cache. Full, it breaks pulls (RegistryCacheAlmostFull)."
+   "description": "ssd/registry-cache. Full, it breaks pulls (CIStorageAlmostFull)."
   }
  ],
  "refresh": "1m",

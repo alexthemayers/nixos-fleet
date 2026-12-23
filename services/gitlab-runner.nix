@@ -68,6 +68,8 @@ in
     wantedBy = [ "multi-user.target" ];
     requires = [ "user-runtime-dir@${toString uid}.service" ];
     after = [ "user-runtime-dir@${toString uid}.service" ];
+    # Without the bind the images would fill the container's root volume.
+    unitConfig.AssertPathIsMountPoint = "/var/lib/gitlab-runner";
     # newuidmap/newgidmap are setuid wrappers.
     path = [
       "/run/wrappers"
