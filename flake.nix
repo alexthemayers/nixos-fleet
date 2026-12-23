@@ -168,25 +168,10 @@
           ]
           ++ fleetAppModules "proxmox"
         );
-        gaming = mkSystem (
-          commonModules
-          ++ [
-            disko.nixosModules.disko
-            ./disko/disk-config.nix
-            ./hosts/gaming/configuration.nix
-            ./hosts/gaming/desktop.nix
-            ./hosts/gaming/gaming.nix
-            ./hosts/gaming/amdgpu.nix
-            ./hosts/gaming/bluetooth.nix
-            ./hosts/gaming/alex.nix
-            ./programs/ut2004.nix
-          ]
-        );
       };
 
       deploy.nodes = {
         xcloud-caddy = mkNode "xcloud-caddy";
-        gaming = mkNode "gaming";
       };
     };
 }

@@ -1,8 +1,8 @@
 # nixos-fleet
 
 Homelab. `proxmox` (Debian with Proxmox's kernel, `ansible/`) holds the ZFS pools and runs the
-NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres included. `xcloud-caddy` and
-`gaming` are flake hosts. See `docs/decisions.md` and `docs/deployments.md`.
+NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres included. `xcloud-caddy` is a
+flake host. See `docs/decisions.md` and `docs/deployments.md`.
 
 ## Keep it simple
 - Write code a five-year-old could follow: plain names, few layers, no helper
@@ -33,7 +33,7 @@ NixOS container `proxmox` (`hosts/proxmox`) with every app, GitLab and Postgres 
 
 ## Deploy
 - x86 Nix builds run on `root@proxmox` over `ssh -A`, never from the
-  laptop or `gaming` (`docs/deployments.md`).
+  laptop (`docs/deployments.md`).
 - Deploy only the host you changed. Merging doesn't deploy.
 - After a switch, restart changed units that have `restartIfChanged = false`,
   then read their journal.

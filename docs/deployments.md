@@ -1,7 +1,7 @@
 # Deployments
 
 CI (`make ci`) only lints. The operator deploys by hand. Every x86 build runs
-on the Proxmox host, never on the laptop or `gaming`; hosts substitute only
+on the Proxmox host, never on the laptop; hosts substitute only
 from `cache.nixos.org`.
 
 ```bash
@@ -13,7 +13,7 @@ ssh -A root@proxmox 'cd /root/nixos-fleet-deploy && make deploy-host HOST=<host>
 
 - `deploy-container`: the NixOS container on the host
   ([proxmox-container.md](services/proxmox-container.md)).
-- `deploy-host`: `xcloud-caddy`, `gaming` via deploy-rs.
+- `deploy-host`: `xcloud-caddy` via deploy-rs.
   `ssh -A` is required: the host has no deploy key of its own.
 - The rsync copy has no `.git`, so it sees untracked files; a checkout eval
   does not (`git add` first).

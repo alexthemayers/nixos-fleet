@@ -8,7 +8,6 @@ keys:
   # (ssh-to-age); router-reboot.py hands sops the SSH key itself.
   - &proxmox_container_age age1xm037htg38nuj54p2rwjfs7kjddr5wvsey2hn79knpy6mc2d792qy8pq3n
   - &proxmox_container ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKmVRQdzKB5V6qPTdtXJtPZkk3PHHGK9jcx711Bihzlf
-  - &gaming age1dt7jpn97jd233ntqkvumeyzjy6whljrrvzuhx39fyfax7a5csp8s3ur9kw
 
 creation_rules:
   # ── Per-host secret files ─────────────────────────────────────────────────
@@ -41,9 +40,3 @@ creation_rules:
       - age:
           - *alex
           - *proxmox_container
-
-  - path_regex: secrets/gaming/.*\.yaml$
-    key_groups:
-      - age:
-          - *alex
-          - *gaming

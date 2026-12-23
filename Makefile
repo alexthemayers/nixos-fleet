@@ -1,4 +1,4 @@
-.PHONY: deploy deploy-host deploy-cloud deploy-gaming deploy-container deploy-proxmox-host proxmox-host-check ci lint ansible-lint shellcheck fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router updates-status updates-proxmox update-gitlab
+.PHONY: deploy deploy-host deploy-cloud deploy-container deploy-proxmox-host proxmox-host-check ci lint ansible-lint shellcheck fmt fmt-check edit-secrets updatekeys update-known-hosts reboot-all router-status reboot-router updates-status updates-proxmox update-gitlab
 
 # The host list comes from the flake (deploy.nodes). Evaluated only when used.
 HOSTS = $(shell nix eval --raw .\#deploy.nodes --apply 'n: toString (builtins.attrNames n)')
@@ -38,9 +38,6 @@ deploy-host:
 
 deploy-cloud:
 	@for host in $(CLOUD_HOSTS); do ./scripts/deploy-host.sh $$host; done
-
-deploy-gaming:
-	./scripts/deploy-host.sh gaming
 
 # The NixOS container on the Proxmox host. Run on root@proxmox.
 deploy-container:
