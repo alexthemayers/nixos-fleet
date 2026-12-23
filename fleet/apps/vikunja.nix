@@ -14,6 +14,8 @@
     failDuration = "10s";
     maxFails = 1;
     unhealthyStatus = "5xx";
+    # Prometheus scrapes 127.0.0.1:3456 instead.
+    adminCidrPath = "/api/v1/metrics*";
   };
   probe.public = true;
 }

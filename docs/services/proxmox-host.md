@@ -19,6 +19,7 @@ Debian with Proxmox's kernel and ZFS packages only (the rest of PVE was removed
   its `*.bee-phrygian.ts.net` name; the host's resolver must stay on MagicDNS
   (`nfs-server` waits up to a minute for the names at boot).
 - **Firewall:** `fleet_host` nftables: inbound only on `tailscale0`, LAN SSH, UDP 41639.
+  SSH takes keys only; root's password is for the console.
 - **Monitoring:** node/systemd/smartctl exporters, Vector, hardware timers,
   Tailscale client metrics on `:9251`; ZFS in Grafana `zfs`, alerts `Zfs*`.
 - **Upkeep:** `unattended-upgrades` installs Debian security updates nightly

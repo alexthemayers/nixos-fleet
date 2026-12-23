@@ -6,6 +6,7 @@
   imports = [
     ../../services/compress-proxy.nix
     ../../services/postgres.nix
+    ./security-updates.nix
   ];
 
   boot.isContainer = true;

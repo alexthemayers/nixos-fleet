@@ -15,7 +15,8 @@ Module: `services/gitlab-runner.nix`. The bazzite desktop's project runner
   (`ssd/gitlab-runner-cache`, not snapshotted, safe to empty).
 - GitLab is `http://gitlab.ci.internal:8080`: loopback for the runner,
   `169.254.1.2` (pasta's way back here) in jobs, whose helper uploads
-  artifacts. Jobs clone over the public URL. State, disposable:
+  artifacts. Jobs clone over the public URL. Otherwise jobs reach the internet
+  only (`roles/firewall`; blocked: `journalctl -k -g ci-egress-drop` on the host). State, disposable:
   `/var/lib/gitlab-runner` (images pruned weekly). Metrics: `127.0.0.1:9252`, job `gitlab-runner`.
 
 Gotchas (nspawn, as for Hermes):

@@ -15,8 +15,8 @@ generated from `fleet/apps/*.nix`; to move an app, change its `host`.
   `grafana admin`), budget, Tdarr, wger (with `publicPaths`/`bearerPaths`),
   and Sonarr/Radarr/Lidarr/Bazarr with `edge.levels`: reader = GET, editor = any
   method, admin = also `adminPaths`. Sessions: local Redis. Cookie domain `.alexmayers.co.za`.
-- `/admin*` on `identity` and `vaultwarden` is refused unless the source is
-  `100.64.0.0/10`.
+- `/admin*` on `identity` and `vaultwarden`, and the metrics of Jellyfin, Vikunja
+  and ntfy, are refused unless the source is `100.64.0.0/10`.
 
 Gotchas:
 - Identity's health check uses `/health/ready` on `:9000` only. Don't fail
