@@ -8,7 +8,7 @@ let
 in
 {
   virtualisation.oci-containers.containers.invoices = {
-    image = "registry.alexmayers.co.za/alex.mayers/invoices:v0.1.0@sha256:4c5f61d9d7c7a4fb8f8e87464fd823f167d337f5cbe921b01b873d3b517ad6d4";
+    image = "registry.alexmayers.co.za/alex.mayers/invoices:v0.1.1@sha256:1d0c6f0ff46c9ff6050810a7def2dd91dae7cb989d59949c95d2ed5345be3b8b";
     podman.user = "invoices";
     volumes = [ "/run/postgresql:/run/postgresql" ];
     environment = {
