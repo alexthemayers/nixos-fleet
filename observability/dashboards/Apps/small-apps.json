@@ -57,12 +57,12 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ActualOpenIDSetupFailed\"} or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie\"}))",
+     "expr": "count by (alertname, alertstate) ((ALERTS{alertname=~\"ActualOpenIDSetupFailed\"} or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie|invoices\"}))",
      "legendFormat": "{{alertname}} ({{alertstate}})",
      "refId": "A"
     }
    ],
-   "description": "Alerts matching ^$ or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie\"}.",
+   "description": "Alerts matching ^$ or ALERTS{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie|invoices\"}.",
    "gridPos": {
     "x": 0,
     "y": 0,
@@ -114,7 +114,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "probe_success{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie\"}",
+     "expr": "probe_success{service=~\"vikunja|vaultwarden|actualbudget|writefreely|mealie|invoices\"}",
      "legendFormat": "{{service}}",
      "refId": "A"
     }
@@ -169,7 +169,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum by (exported_host) (rate(caddy_http_requests_total{exported_host=~\"tasks.alexmayers.co.za|vaultwarden.alexmayers.co.za|budget.alexmayers.co.za|mealie.alexmayers.co.za\",handler=\"subroute\"}[$__rate_interval]))",
+     "expr": "sum by (exported_host) (rate(caddy_http_requests_total{exported_host=~\"tasks.alexmayers.co.za|vaultwarden.alexmayers.co.za|budget.alexmayers.co.za|mealie.alexmayers.co.za|invoices.alexmayers.co.za\",handler=\"subroute\"}[$__rate_interval]))",
      "legendFormat": "{{exported_host}}",
      "refId": "A"
     }
@@ -224,7 +224,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum by (exported_host) (rate(caddy_http_request_duration_seconds_count{exported_host=~\"tasks.alexmayers.co.za|vaultwarden.alexmayers.co.za|budget.alexmayers.co.za|mealie.alexmayers.co.za\",code=~\"5..\"}[$__rate_interval])) > 0",
+     "expr": "sum by (exported_host) (rate(caddy_http_request_duration_seconds_count{exported_host=~\"tasks.alexmayers.co.za|vaultwarden.alexmayers.co.za|budget.alexmayers.co.za|mealie.alexmayers.co.za|invoices.alexmayers.co.za\",code=~\"5..\"}[$__rate_interval])) > 0",
      "legendFormat": "{{exported_host}}",
      "refId": "A"
     }
@@ -279,7 +279,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "fleet_unit_memory_current_bytes{name=~\"vikunja.service|vaultwarden.service|actual.service|writefreely.service|mealie.service\"}",
+     "expr": "fleet_unit_memory_current_bytes{name=~\"vikunja.service|vaultwarden.service|actual.service|writefreely.service|mealie.service|user@2004.service\"}",
      "legendFormat": "{{name}}",
      "refId": "A"
     }

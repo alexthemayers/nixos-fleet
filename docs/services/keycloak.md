@@ -14,7 +14,7 @@ JDBC has no Unix socket). Realm `master` is the live realm for every app's OIDC.
 - **Access:** add a user to a group. Each group maps to one client role
   `<app>:<level>`; higher levels include lower ones. Groups:
   `jellyfin reader|admin`, `grafana reader|editor|admin`, `immich user`,
-  `vikunja user`, `actual user`, `gitlab user`, `rustfin user|admin`, `wger user`, `mealie user|admin`, `invidious user`, `pinchflat user`, `hermes`
+  `vikunja user`, `actual user`, `gitlab user`, `rustfin user|admin`, `wger user`, `mealie user|admin`, `invidious user`, `pinchflat user`, `invoices user`, `hermes`
   (shell), `sonarr|radarr|lidarr|bazarr reader|editor|admin`, `tdarr admin` and `sabnzbd admin`
   (enforced at the edge, see caddy.md). A new user gets nothing.
 - **Deny:** clients jellyfin, grafana, immich, vikunja, actualbudget, gitlab,
