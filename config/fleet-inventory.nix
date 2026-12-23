@@ -38,7 +38,6 @@ in
     fleet.inventory = {
       nixosHosts = [
         "xcloud-caddy"
-        "gaming"
       ];
 
       hosts = cfg.nixosHosts ++ [
@@ -48,9 +47,6 @@ in
       ];
 
       nodes = {
-        gaming = {
-          tailscalePort = 41642;
-        };
         xcloud-caddy = {
           tailscalePort = 41642;
         };

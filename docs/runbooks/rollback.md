@@ -12,8 +12,8 @@ The rest of this page is for deploy-rs hosts.
    `ssh root@<host> nix-env --list-generations --profile /nix/var/nix/profiles/system`
 2. Activate one:
    `ssh root@<host> /nix/var/nix/profiles/system-<N>-link/bin/switch-to-configuration switch`
-3. SSH dead: use the provider's serial/VNC console (xcloud) or the physical
-   console (`gaming`) and run step 2 there.
+3. SSH dead: use the provider's serial/VNC console (xcloud) and run step 2
+   there.
 
 Gotcha: after a deploy-rs auto-rollback, `/run/current-system` can still name
 the rolled-back generation, so `deploy-host.sh` says "already running" and

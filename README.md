@@ -7,9 +7,8 @@ Config for a homelab: one Proxmox box at home plus a small cloud VM.
 | `proxmox` | Debian host (Proxmox kernel and ZFS); the ZFS pools | `ansible/` |
 | `proxmox` container | every app incl. GitLab, observability, backups (NixOS, systemd-nspawn) | this flake (`hosts/proxmox`) |
 | `xcloud-caddy` | public edge (Caddy, oauth2-proxy and its Redis) | this flake |
-| `gaming` | desktop | this flake |
 
-The host may later become bare-metal NixOS.
+The Proxmox host may later become bare-metal NixOS. The gaming PC has its own repo, `nix/gaming`.
 
 - Rules for agents (and humans): [AGENTS.md](AGENTS.md)
 - How to deploy: [docs/deployments.md](docs/deployments.md)

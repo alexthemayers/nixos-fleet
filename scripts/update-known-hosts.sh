@@ -14,7 +14,6 @@ OUT="ssh/fleet_known_hosts"
 HOSTS=(
   xcloud-caddy
   "[proxmox]:2222"
-  gaming
 )
 
 if [ ! -f "$SOURCE" ]; then

@@ -29,27 +29,22 @@ in
     enable = true;
   };
 
-  # Exporters and iperf3 peak under 40M (2026-12-08). gaming turns some off:
-  # only cap units that exist, or the cap alone defines an empty unit.
-  systemd.services.iperf3 = lib.mkIf config.services.iperf3.enable {
+  # Exporters and iperf3 peak under 40M (2026-12-08).
+  systemd.services.iperf3 = {
     serviceConfig.MemoryHigh = "16M";
     serviceConfig.MemoryMax = "24M";
     # It prints every mesh test. The coordinator records them; errors go to stderr.
     serviceConfig.StandardOutput = "null";
     serviceConfig.StandardError = "journal";
   };
-  systemd.services.prometheus-node-exporter =
-    lib.mkIf config.services.prometheus.exporters.node.enable
-      {
-        serviceConfig.MemoryHigh = "32M";
-        serviceConfig.MemoryMax = "40M";
-      };
-  systemd.services.prometheus-systemd-exporter =
-    lib.mkIf config.services.prometheus.exporters.systemd.enable
-      {
-        serviceConfig.MemoryHigh = "40M";
-        serviceConfig.MemoryMax = "56M";
-      };
+  systemd.services.prometheus-node-exporter = {
+    serviceConfig.MemoryHigh = "32M";
+    serviceConfig.MemoryMax = "40M";
+  };
+  systemd.services.prometheus-systemd-exporter = {
+    serviceConfig.MemoryHigh = "40M";
+    serviceConfig.MemoryMax = "56M";
+  };
 
   services.prometheus.exporters = {
     node = {
@@ -143,8 +138,7 @@ in
     listenAddress = "0.0.0.0";
     pingInterval = "1s";
     openFirewall = false;
-    # gaming is a desktop that sleeps: not pinged or scraped.
-    hosts = lib.remove "gaming" config.fleet.inventory.nixosHosts ++ [
+    hosts = config.fleet.inventory.nixosHosts ++ [
       "1.1.1.1"
       "proxmox"
     ];
