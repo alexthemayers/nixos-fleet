@@ -2,6 +2,8 @@
   description = "Unified flake for nixos-fleet";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # Only for the packages in hosts/proxmox/security-updates.nix.
+    nixpkgs-small.url = "github:NixOS/nixpkgs/nixos-unstable-small";
     deploy-rs.url = "github:serokell/deploy-rs";
     disko = {
       url = "github:nix-community/disko";
