@@ -252,12 +252,16 @@
     state: present
   loop: "{{ ssh_authorized_keys }}"
 
-- name: Ensure PermitRootLogin is set to yes in sshd_config
+# Root's password still works on the console.
+- name: Allow SSH logins with a key only
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
-    regexp: '^#?PermitRootLogin'
-    line: 'PermitRootLogin yes'
+    regexp: '^#?{{ item.key }}\s'
+    line: '{{ item.key }} {{ item.value }}'
     validate: '/usr/sbin/sshd -t -f %s'
+  loop:
+    - { key: PermitRootLogin, value: prohibit-password }
+    - { key: PasswordAuthentication, value: "no" }
   notify: restart sshd
 
 # ---------------------------------------------------------------------------
