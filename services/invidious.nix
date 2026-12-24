@@ -91,11 +91,11 @@ in
   # Rootless, so the container's cgroup is under user@2003, not
   # podman-invidious-companion: the cap goes there, where systemd throttles
   # before it kills and unit-memory-throttle.sh reports it.
-  # Peaked at 654M (631M its own) and sat throttled at 640M (2026-12-19).
+  # Peaked at 758M of its own (2026-12-21).
   systemd.services."user@${toString uid}" = {
     overrideStrategy = "asDropin";
-    serviceConfig.MemoryHigh = "896M";
-    serviceConfig.MemoryMax = "1120M";
+    serviceConfig.MemoryHigh = "1024M";
+    serviceConfig.MemoryMax = "1280M";
   };
   # Rootless: the user manager owns the container's cgroup. Start it first,
   # stop and restart with it: without it podman fails ("sd-bus call:

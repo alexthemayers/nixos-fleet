@@ -35,8 +35,8 @@
   systemd.services.keycloak.after = [ "postgresql.target" ];
   systemd.services.keycloak.requires = [ "postgresql.target" ];
   systemd.services.keycloak.serviceConfig = {
-    MemoryHigh = "896M";
-    MemoryMax = "1152M";
+    MemoryHigh = "1024M";
+    MemoryMax = "1280M";
     Restart = "on-failure";
     RestartSec = "10s";
   };
