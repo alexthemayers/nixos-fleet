@@ -49,8 +49,9 @@ in
     '';
     virtualHosts = lib.mapAttrs' site apps;
   };
+  # Hit a 256M cap (2026-12-23), and every app is behind it.
   systemd.services.caddy.serviceConfig = {
-    MemoryHigh = "256M";
-    MemoryMax = "384M";
+    MemoryHigh = "384M";
+    MemoryMax = "480M";
   };
 }

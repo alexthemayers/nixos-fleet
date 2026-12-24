@@ -127,8 +127,8 @@ in
   };
 
   systemd.services = {
-    # At its 1152M cap with a ~2,300-item queue (2026-12-22).
-    sonarr = lib.foldl lib.recursiveUpdate (limits "1536M" "1920M") [
+    # 1444M of its own with a ~2,300-item queue, at a 1536M cap (2026-12-22).
+    sonarr = lib.foldl lib.recursiveUpdate (limits "2048M" "2560M") [
       writesMedia
       onPostgres
     ];
@@ -178,8 +178,8 @@ in
         };
       }
     );
-    # Scans of new downloads took it to 834M, over an 832M cap (2026-12-22).
-    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "1112M" "1390M") writesMedia) {
+    # Scans of new downloads: 971M, and bursts over a 1112M cap (2026-12-24).
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "1408M" "1760M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };

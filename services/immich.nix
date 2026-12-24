@@ -43,10 +43,10 @@
     serviceConfig.MemoryHigh = "4G";
     serviceConfig.MemoryMax = "5G";
   };
-  # At its 80M cap, swapping (2026-12-22).
+  # 113M of its own at a 112M cap (2026-12-24).
   systemd.services.redis-immich.serviceConfig = {
-    MemoryHigh = "112M";
-    MemoryMax = "144M";
+    MemoryHigh = "192M";
+    MemoryMax = "240M";
     Restart = "on-failure";
     RestartSec = "5s";
   };
