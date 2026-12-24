@@ -212,10 +212,11 @@ in
     MemoryHigh = "112M";
     MemoryMax = "144M";
   };
-  # 113M peak, throttled at 112M (2026-12-19).
+  # Froze at 160M for 7 hours, and every CI job with it (2026-12-24): 173M of
+  # its own memory, and the swap was full, so nothing could be reclaimed.
   systemd.services.gitlab-container-registry.serviceConfig = {
-    MemoryHigh = "160M";
-    MemoryMax = "200M";
+    MemoryHigh = "512M";
+    MemoryMax = "640M";
     Restart = "on-failure";
     RestartSec = "5s";
   };
