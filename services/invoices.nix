@@ -8,14 +8,16 @@ let
 in
 {
   virtualisation.oci-containers.containers.invoices = {
-    image = "registry.alexmayers.co.za/alex.mayers/invoices:v0.1.2@sha256:8a91f02cea92fd23085db06eb660cb25641d5caf708d56c0980c1748a7dd59ea";
+    image = "registry.alexmayers.co.za/alex.mayers/invoices:v0.2.0@sha256:2607a29038ed5d176acb22be16a7c6ae5b28c5ab4ef02d9f8fbcad8c25ef144e";
     podman.user = "invoices";
     volumes = [ "/run/postgresql:/run/postgresql" ];
     environment = {
-      # Loopback only: it has no login.
+      # Loopback only: it believes USER_HEADER, which only the edge may set.
       HOST = "127.0.0.1";
       PORT = toString port;
       DATABASE_URL = "postgres://invoices@localhost/invoices?host=/run/postgresql";
+      # Keycloak's permanent user id: whose invoices a request sees.
+      USER_HEADER = "X-Auth-Request-User";
     };
     extraOptions = [
       "--network=host"
