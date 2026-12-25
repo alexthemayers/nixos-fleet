@@ -6,7 +6,6 @@
   imports = [
     ../../services/compress-proxy.nix
     ../../services/postgres.nix
-    ./security-updates.nix
   ];
 
   boot.isContainer = true;
@@ -62,6 +61,10 @@
       pkgs.intel-compute-runtime
     ];
   };
+
+  # Nobody reads HTML manuals here, and Python 3.14.11's don't build
+  # (NixOS/nixpkgs#607229).
+  documentation.doc.enable = false;
 
   environment.systemPackages = [
     pkgs.git

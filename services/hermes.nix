@@ -56,7 +56,7 @@ in
 
   virtualisation.oci-containers.backend = "podman";
   virtualisation.oci-containers.containers.hermes = {
-    image = "docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f";
+    image = "docker.io/nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f";
     podman.user = "hermes";
     ports = [ "9119:9119" ];
     volumes = [ "/var/lib/hermes/data:/opt/data" ];

@@ -6,13 +6,13 @@
 let
   rustfin = pkgs.rustPlatform.buildRustPackage {
     pname = "rustfin";
-    version = "0.4.0";
+    version = "0.5.0";
     src = pkgs.fetchgit {
       url = "https://gitlab.alexmayers.co.za/ports/rustfin.git";
-      rev = "v0.4.0";
-      hash = "sha256-cg+P7gyBqdh18Gi7cUAbJBD+OZ5zmA+x1xL7zX+jhso=";
+      rev = "v0.5.0";
+      hash = "sha256-IXmfwBoccMer7I97fbd16UrobV/Gxaf1cR7Y+OAVPog=";
     };
-    cargoHash = "sha256-lr+miunUKXZgwcBWoonrS0Ysm8i9/5f8TPRjhBrsvKo=";
+    cargoHash = "sha256-hPuVaUr9+yazkLbTeYe9G2ZFMEsNwut1FADRR4n2ibM=";
     cargoBuildFlags = [
       "-p"
       "rustfin-server"
