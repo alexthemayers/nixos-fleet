@@ -105,11 +105,11 @@ in
       BindReadOnlyPaths = [ "/mnt/nfs/media/movies:/media" ];
       Restart = "always";
       RestartSec = "10s";
-      # ffmpeg and ffprobe run in this cgroup. 96M throttled library scans
-      # (4 ffprobes) and transcodes. Not measured with VAAPI: sized for one
-      # 4K encode; re-size from the 7-day peak.
-      MemoryHigh = "384M";
-      MemoryMax = "480M";
+      # ffmpeg runs in this cgroup. Sized for two 4K transcodes at once: each
+      # took 740M and rustfin 155M, page cache not included (384M throttled
+      # one, 2026-12-26).
+      MemoryHigh = "3G";
+      MemoryMax = "3840M";
     };
   };
 }

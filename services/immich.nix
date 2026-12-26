@@ -51,8 +51,8 @@
   systemd.services.immich-machine-learning = {
     unitConfig.RequiresMountsFor = [ "/mnt/nfs/immich/model-cache" ];
     serviceConfig.ReadWritePaths = [ "/mnt/nfs/immich/model-cache" ];
-    # 1790M peak (1518M its own) at 1792M (2026-12-19).
-    serviceConfig.MemoryHigh = "2432M";
-    serviceConfig.MemoryMax = "3040M";
+    # Bursts reached its 2432M cap (2026-12-26).
+    serviceConfig.MemoryHigh = "3072M";
+    serviceConfig.MemoryMax = "3840M";
   };
 }

@@ -145,8 +145,8 @@ in
       writesMedia
       onPostgres
     ];
-    # At its 1024M cap (2026-12-22).
-    radarr = lib.foldl lib.recursiveUpdate (limits "1376M" "1728M") [
+    # 1174M peak, 1083M its own (2026-12-26).
+    radarr = lib.foldl lib.recursiveUpdate (limits "1568M" "1960M") [
       writesMedia
       onPostgres
     ];
@@ -191,8 +191,8 @@ in
         };
       }
     );
-    # Scans of new downloads: 971M, and bursts over a 1112M cap (2026-12-24).
-    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "1408M" "1760M") writesMedia) {
+    # Scans of new downloads: at its 1408M cap, 1208M its own (2026-12-26).
+    tdarr-server = lib.recursiveUpdate (lib.recursiveUpdate (limits "2048M" "2560M") writesMedia) {
       # The module's sandbox allows only the library.
       serviceConfig.ReadWritePaths = [ "/mnt/nfs/media/tdarr-cache" ];
     };

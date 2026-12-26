@@ -15,7 +15,7 @@
   };
 
   systemd.services.vaultwarden.serviceConfig = {
-    MemoryHigh = "80M";
-    MemoryMax = "112M";
+    MemoryHigh = "96M";
+    MemoryMax = "120M";
   };
 }

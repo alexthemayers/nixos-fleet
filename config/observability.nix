@@ -152,6 +152,8 @@ in
       "nss-lookup.target"
     ];
     restartIfChanged = false;
+    # At boot MagicDNS answers a few seconds after tailscaled starts.
+    serviceConfig.ExecStartPre = "${pkgs.coreutils}/bin/timeout 60 ${pkgs.bash}/bin/sh -c 'until ${pkgs.getent}/bin/getent ahostsv4 proxmox; do ${pkgs.coreutils}/bin/sleep 1; done'";
     serviceConfig.Restart = "always";
     serviceConfig.RestartSec = "10s";
     serviceConfig.MemoryHigh = "32M";

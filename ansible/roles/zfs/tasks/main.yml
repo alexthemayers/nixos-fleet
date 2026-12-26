@@ -157,6 +157,23 @@
   loop_control:
     label: "{{ item.name }}"
 
+# At a shutdown under load, flushing hdd took longer than the default 90 s and
+# systemd killed the unmounts (2026-12-25).
+- name: Make the hdd mounts' drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/mnt-hdd-.mount.d
+    state: directory
+    mode: "0755"
+
+- name: Give the hdd unmounts time to flush
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/mnt-hdd-.mount.d/timeout.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/zfs).
+      [Mount]
+      TimeoutSec=10min
+
 - name: Install sanoid and the NFS server
   ansible.builtin.apt:
     name: [sanoid, nfs-kernel-server]

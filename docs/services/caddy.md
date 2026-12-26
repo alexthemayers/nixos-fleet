@@ -6,8 +6,8 @@ generated from `fleet/apps/*.nix`; to move an app, change its `host`.
 - TLS terminates here. Apps in the proxmox container are dialled at
   `proxmox:<port + 10000>`, the container's compressing Caddy
   (`services/compress-proxy.nix`); other upstreams at `<host>:<port>`.
-- Responses are compressed twice over: `encode zstd gzip` here for the
-  client, and in the container for the tailnet leg. Binary types pass through.
+- Compressed twice: here for the client, in the container for the tailnet leg.
+- Fits 1 vCPU / 1 GB (tested with `mem=1G`, 2026-12-26). Keep the 15 GB disk.
 - No WAF. `read_body` is 1 h for big registry layers. Rate limits per client
   IP; Vaultwarden's token endpoint is 100/min.
 - oauth2-proxy (`:4180`, callback `auth.alexmayers.co.za`) is opt-in per vhost:

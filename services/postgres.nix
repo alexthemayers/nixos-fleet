@@ -126,7 +126,8 @@ in
   };
 
   # Nightly dumps straight onto ssd/backup-relay (sanoid snapshots it daily).
-  # Each run keeps its own file; tmpfiles drops them after 30 days.
+  # Each run keeps its own file for 30 days. tmpfiles can't drop them: it
+  # refuses a postgres directory inside backup-relay's (2026-12-26).
   services.postgresqlBackup = {
     enable = true;
     backupAll = true;
@@ -142,9 +143,9 @@ in
     postStart = ''
       cd /mnt/nfs/backup-relay/postgres_backups
       mv all.sql.zstd "all_$(${pkgs.coreutils}/bin/date +%Y-%m-%d_%H-%M-%S).sql.zstd"
+      ${pkgs.findutils}/bin/find . -maxdepth 1 -type f -name 'all_*.sql.zstd' -mtime +30 -delete
     '';
   };
-  systemd.tmpfiles.rules = [ "e /mnt/nfs/backup-relay/postgres_backups - - - 30d" ];
   # /mnt/nfs/backup-relay is 0750 backup-relay: postgres must be in the group
   # to reach postgres_backups (every nightly dump failed from 2026-12-12 until this).
   users.users.postgres.extraGroups = [ "backup-relay" ];

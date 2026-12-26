@@ -205,18 +205,18 @@ in
     MemoryMax = "3456M";
   };
   systemd.services.gitaly.serviceConfig = {
-    MemoryHigh = "928M";
-    MemoryMax = "1280M";
+    MemoryHigh = "1152M";
+    MemoryMax = "1440M";
   };
   systemd.services.gitlab-workhorse.serviceConfig = {
-    MemoryHigh = "112M";
-    MemoryMax = "144M";
+    MemoryHigh = "160M";
+    MemoryMax = "200M";
   };
   # Froze at 160M for 7 hours, and every CI job with it (2026-12-24): 173M of
   # its own memory, and the swap was full, so nothing could be reclaimed.
   systemd.services.gitlab-container-registry.serviceConfig = {
-    MemoryHigh = "512M";
-    MemoryMax = "640M";
+    MemoryHigh = "640M";
+    MemoryMax = "800M";
     Restart = "on-failure";
     RestartSec = "5s";
   };

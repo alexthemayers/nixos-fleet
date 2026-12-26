@@ -404,9 +404,13 @@ in
 
     systemd.services.caddy.serviceConfig.EnvironmentFile = [ config.sops.templates."caddy-env".path ];
     systemd.services.caddy.wants = [ "network-online.target" ];
-    # Peaked at 394M (102M its own) on a 1.9 GiB VM.
-    systemd.services.caddy.serviceConfig.MemoryHigh = "320M";
-    systemd.services.caddy.serviceConfig.MemoryMax = "416M";
+    # For a 1 GiB VM: 169M its own at most (2026-12-10); the rest of its 320M
+    # peak was page cache, which it can give back.
+    systemd.services.caddy.serviceConfig.MemoryHigh = "240M";
+    systemd.services.caddy.serviceConfig.MemoryMax = "300M";
+    # Longer than grace_period below: at the default 5 s systemd killed Caddy
+    # on every stop with a connection open (2026-12-26).
+    systemd.services.caddy.serviceConfig.TimeoutStopSec = lib.mkForce "20s";
     systemd.services.caddy.after = [
       "network-online.target"
       "tailscaled.service"
@@ -431,6 +435,8 @@ in
       email = "a.mayers102@gmail.com";
       globalConfig = ''
         order rate_limit before basicauth
+        # The default waits for open connections forever.
+        grace_period 10s
         admin 127.0.0.1:2020 {
           origins 127.0.0.1:2020 localhost:2020
         }
