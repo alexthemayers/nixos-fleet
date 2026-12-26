@@ -51,7 +51,6 @@ decision a future reader would find surprising.
 | Sanoid snapshots every dataset daily, 7 kept, media included. | Operator's call, 2026-12-06: undo for deletes; deleted media frees its space a week later. |
 | The container is deployed by `scripts/deploy-container.sh` on the host, not deploy-rs; it shares the host's Nix store. | No SSH or Nix daemon needed inside. |
 | GitLab is our own copy of nixpkgs' packages (`packages/gitlab`), bumped to each release on the day with `make update-gitlab`, and runs in the proxmox container. | nixpkgs lags new minor releases by weeks; we follow every release for CVEs, and never downgrade. |
-| Immich is our own copy of nixpkgs' packages (`packages/immich`), overlaid in `services/immich.nix`. | nixpkgs was on 3.4.3 two days after 4.0 shipped. Drop the copy when nixpkgs catches up. |
 | GitLab dropped Git over SSH in the move. | No SSH logins in 30 days. |
 | Public images for CI come through four `distribution` caches (`services/registry-cache.nix`), not GitLab's registry. | Docker Hub's limit (100 pulls an hour) failed jobs. GitLab's registry ignores a proxy setting (tested 4.43.0, 2026-12-23), and `distribution` takes one upstream per process. The caches dropped in the GitLab move were unused because no runner pointed at them. |
 | ZFS pool, scrub, disk-error and dataset metrics come from `zpool`/`zfs` via `hardware-telemetry.py`, not node-exporter filesystem metrics. | Debian's node-exporter skips `/mnt`, and a dataset's size excludes its children, so the pool roots read 0% full. |

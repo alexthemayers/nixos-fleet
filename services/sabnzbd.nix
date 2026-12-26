@@ -51,10 +51,6 @@ in
         nzb_key = "@nzb_key@";
         # A request by name must use one of these Host headers.
         host_whitelist = "proxmox, sabnzbd.alexmayers.co.za";
-        # Edge requests carry the client's public IP in X-Forwarded-For,
-        # which SABnzbd would refuse; they reach it from 127.0.0.1 (the
-        # compress proxy), behind forward-auth.
-        verify_xff_header = 0;
         download_dir = "${dir}/incomplete";
         complete_dir = "${dir}/complete";
         # Pause below 2 TB free on hdd (~91% full, past ZfsPoolAlmostFull's
@@ -67,8 +63,9 @@ in
         # Rides out disk stalls: with its cache full SABnzbd slows the download.
         cache_limit = "1G";
         # nixpkgs pins 4, so SABnzbd's step 5 ran on every start and reset
-        # pipelining_requests to 1.
-        config_conversion_version = 5;
+        # pipelining_requests to 1. Step 6 (5.2.0) would mark the read-only
+        # ini for saving.
+        config_conversion_version = 6;
         # The ini is read-only. SABnzbd sets these itself when they are
         # missing, then fails to save them every 30 s, for ever.
         fixed_ports = 1;

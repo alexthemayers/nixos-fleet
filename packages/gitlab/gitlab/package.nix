@@ -20,6 +20,7 @@
   # gitlab-glfm-markdown
   buildRubyGem,
   cargo,
+  llvmPackages_21,
   rustc,
   rustPlatform,
 
@@ -184,7 +185,12 @@ let
           cargo
           rustc
           rustPlatform.cargoSetupHook
-          rustPlatform.bindgenHook
+          # Its old bindgen can't read libclang 23's output: no struct fields
+          # (fleet change).
+          (rustPlatform.bindgenHook.overrideAttrs {
+            libclang = lib.getLib llvmPackages_21.libclang;
+            clang = llvmPackages_21.clang;
+          })
         ];
 
         # The gem builder wrongly copies Cargo.lock within the gem, while it's missing in the outer rust project

@@ -17,7 +17,7 @@ let
     "fd7a:115c:a1e0::f936:5e02"
   ];
 
-  site = _: app: {
+  site = name: app: {
     name = "http://:${toString (app.port + 10000)}";
     # xcloud-caddy already logs every request.
     value.logFormat = null;
@@ -30,7 +30,14 @@ let
       request_header @notEdge -X-Auth-Request-Email
       request_header @notEdge -X-Auth-Request-Preferred-Username
       reverse_proxy 127.0.0.1:${toString app.port} {
-        header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+        # SABnzbd refuses a forwarded client that isn't local. Without the
+        # header it sees only this proxy; it sits behind forward-auth.
+        header_up ${
+          if name == "sabnzbd" then
+            "-X-Forwarded-For"
+          else
+            "X-Forwarded-For {http.request.header.X-Forwarded-For}"
+        }
         ${lib.optionalString (app.edge.flushInterval != null) "flush_interval ${app.edge.flushInterval}"}
       }
     '';

@@ -131,7 +131,7 @@ in
   };
 
   virtualisation.oci-containers.containers.wger-powersync = {
-    image = "docker.io/journeyapps/powersync-service:1.31.1@sha256:c08305a4f413291589de54b1b0ab08dcf41cac8eeb6bb07c81713271f65db62d";
+    image = "docker.io/journeyapps/powersync-service:1.32.4@sha256:4b6ea04c510abac8fd3854690cfa0445224cc8327afa3328b125e60adfc91a77";
     podman.user = "wger";
     cmd = [
       "start"

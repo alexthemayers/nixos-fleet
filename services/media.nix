@@ -62,6 +62,19 @@ in
   # Tdarr's flow (services/tdarr/).
   imports = [ ./tdarr ];
 
+  # Tdarr's package needs HandBrake (our flow doesn't), and HandBrake doesn't
+  # build on ffmpeg 8.1.4: NixOS/nixpkgs#607318. Drop this once that is closed.
+  nixpkgs.overlays = [
+    (final: prev: {
+      handbrake = prev.handbrake.override {
+        ffmpeg_8-full = prev.ffmpeg_8-full.override {
+          version = "8.1.3";
+          hash = "sha256-i2R/HKonZwmkqWWy2U5eY5zSMx1rPkXNHPljN3qUiKQ=";
+        };
+      };
+    })
+  ];
+
   users.groups.media = { };
 
   # Login is the edge's forward-auth: "External" turns off their own form.
